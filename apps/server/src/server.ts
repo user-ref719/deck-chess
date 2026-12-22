@@ -50,6 +50,8 @@ export const startServer = async (port: number, host: string, options: ServerOpt
     reportError,
   });
 
+  // Before the WebSocket plugin adds its own hook, which closes the connections without a reason.
+  app.addHook('preClose', async () => lobby.close());
   await app.register(websocket, {
     options: { maxPayload: settings.maxMessageBytes },
     // Broken connections are normal: the WebSocket library closes them by itself.
@@ -60,7 +62,6 @@ export const startServer = async (port: number, host: string, options: ServerOpt
   app.get('/ws', { websocket: true }, socket => {
     connectSocket(socket, settings.heartbeatMs, wire => new Session(lobby, wire));
   });
-  app.addHook('preClose', async () => lobby.close());
   app.addHook('onClose', async () => archive.close());
 
   await app.listen({ port, host });

@@ -125,6 +125,16 @@ describe('being reachable', () => {
   });
 });
 
+test('a server that shuts down tells the players that their room is closed', async () => {
+  await withServer({}, async ({ server, connect }) => {
+    const player = connect();
+    await player.send(CREATE);
+    await player.wait('room:created');
+    await server.close();
+    equal(await player.closed, 4001);
+  });
+});
+
 describe('errors inside the server', () => {
   test('are answered and logged without giving the setup away', async () => {
     const pickColor = (): never => {
