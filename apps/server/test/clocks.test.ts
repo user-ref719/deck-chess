@@ -66,6 +66,20 @@ describe('flag fall', () => {
     deepEqual(anna.last('game:end'), boris.last('game:end'));
   });
 
+  test('comes on time for a player with little time left, however much the opponent has', () => {
+    const players = runningGame();
+    const { test, anna, boris } = players;
+    play(players, 'e2e4');
+    test.time.advance(290_000);
+    boris.send({ type: 'move', uci: 'e7e5' });
+    test.time.advance(20_000);
+    anna.send({ type: 'move', uci: 'g1f3' });
+    test.time.advance(12_999);
+    equal(anna.count('game:end'), 0);
+    test.time.advance(1);
+    deepEqual([anna.last('game:end').result, anna.last('game:end').reason], ['1-0', 'timeout']);
+  });
+
   test('a move that comes after it is too late, even if the timer has not run yet', () => {
     const { test, anna, boris } = runningGame();
     test.time.advanceWithoutAlarms(300_000);
