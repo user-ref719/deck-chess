@@ -1,0 +1,205 @@
+# Deck Chess — Design Document
+
+Working name: **Deck Chess**. Status: v1 design, 2026-12-22.
+
+## 1. Summary
+
+Deck Chess is a chess variant in which each player builds their own back-rank setup before the game and brings it to the match without seeing the opponent's setup. Version 1 is a small website where friends play each other through invite links.
+
+**Core idea: a setup is a deck.** As in collectible card games, each player keeps a library of named setups; some setups do well against others, and over time a "meta" forms. This is the difference from Placement Chess (Bronstein / Pre-Chess), where pieces are placed one at a time during the game, alternately and in reaction to the opponent. Here the setup is fixed in advance and hidden.
+
+Other differences from Chess960: the king does not have to stand between the rooks, both bishops may stand on squares of the same colour, and castling is a relative rule that works the same way from every setup (Section 2.2).
+
+## 2. Rules
+
+Every rule other than castling is standard chess: pawn moves, en passant, promotion, check, checkmate, stalemate, the fifty-move rule and threefold repetition.
+
+### 2.1 Setup
+
+- Pawns stand on their usual ranks (2nd and 7th).
+- Each player places 8 pieces on their back rank: 1 king, 1 queen, 2 rooks, 2 bishops, 2 knights, in any order.
+- The king need not stand between the rooks; the two bishops may stand on squares of the same colour.
+- White's and Black's setups are independent; they do not have to mirror each other.
+
+**Setup code:** a setup is written as 8 letters from the a-file to the h-file, using `K Q R B N`, for example `RNBQKBNR` (the classical setup) or `NRKBBQRN`. The code is the same for both colours; the colour decides which rank it is placed on.
+
+### 2.2 Relative castling
+
+The king moves **two squares** towards the rook; the rook jumps over the king and lands on the square the king passed over. This is FIDE's own definition of classical castling. Target files never appear in the definition, so the rule carries over to every setup unchanged.
+
+| Start | Result | Note |
+| --- | --- | --- |
+| King e1, rook h1 | King g1, rook f1 | classical short castling |
+| King e1, rook a1 | King c1, rook d1 | classical long castling |
+| King b1, rook g1 | King d1, rook c1 | specific to this variant |
+
+Conditions:
+
+1. There must be **at least two squares** between the king and the rook, and every square between them must be empty. If the rook is one or two squares from the king, that rook cannot castle.
+2. Neither the king nor that rook may have moved.
+3. The king may not be in check, may not pass through an attacked square, and may not land on an attacked square.
+
+Consequences: there is at most one castling move in each direction, because the farther rook's path is blocked by the nearer one. Which side of the board the rook stands on does not change the rule.
+
+### 2.3 Notation and FEN
+
+- **SAN:** `O-O` = castling towards the h-file, `O-O-O` = castling towards the a-file. Since there is at most one castling move per direction, this is unambiguous.
+- **UCI / internal moves:** castling is encoded as "king captures own rook", as in Chess960 (for example `e1h1`). In the UI, dragging the king onto the rook or two squares towards it castles.
+- **FEN:** castling rights use Shredder-FEN, i.e. the file letters of the rooks that may still castle (for example `HAha`). In the classical setup this means the same as `KQkq`.
+
+## 3. Game modes and room flow
+
+Version 1 has two default modes. Both are played in a room created through an invite link. Matchmaking queues come later (Section 9).
+
+| Mode | Colour | Who knows the setups | What it rewards |
+| --- | --- | --- | --- |
+| Colour-blind | assigned at random after both setups are revealed | nobody, until the reveal | balanced setups that work with either colour |
+| Colour-choice | each player chooses a colour together with the setup | nobody, until the reveal | specialised White or Black setups |
+
+In colour-choice mode, if both players choose the same colour, colours are assigned at random and both players keep their setups unchanged. Players accept this by joining the room.
+
+### 3.1 Room flow
+
+1. A player creates a room: chooses the mode and time control (for example 5+3) and receives an invite link.
+2. The opponent joins through the link.
+3. **Setup phase:** each player picks a saved setup or builds a new one. The phase has a time limit (default 60 s); if it runs out, the player's default setup is used.
+4. The setup is sent to the server and **kept secret on the server**; a client never receives the opponent's setup before the reveal.
+5. When both setups have arrived, the server assigns colours (according to the mode) and reveals both setups at the same moment.
+6. The game is played with a normal chess clock. At the end, the result, the PGN and a "rematch" button are shown.
+
+### 3.2 Setup library
+
+Each player can name and save setups ("decks"). Version 1 has no accounts, so the library is stored in the browser (localStorage). Setups are exported and imported as setup codes.
+
+## 4. Interface and look
+
+The look follows Lichess: plain, dark theme by default, the board at the centre, no decoration.
+
+- **Board:** Chessground, Lichess's own board component. Dragging, last-move highlight, move destinations, premoves and arrows come ready.
+- **Piece and board themes:** open-source Lichess sets (for example the cburnett pieces and the brown or blue board). Each set's licence is checked and credited on the site.
+- **Game screen:** board on the left; on the right the two clocks with the move list between them, and resign/draw buttons below. On phones the clocks move above and below the board.
+- **Setup screen:** the board shows only the player's own half; the 8 pieces wait in a pocket under the board and are dragged onto the back rank. Next to it: "Random", "Classical", "Saved setups" and "Ready" buttons. Unusual choices (same-colour bishops, king not between rooks) get a small informational note, never a warning.
+- **Castling hints:** when the king is selected, the destination of every legal castling move and the square the rook will land on are highlighted, so players learn the rule by seeing it.
+- **Reveal moment:** both setups appear at the same time with a short animation. This is the one "show" moment, carrying the excitement of the hidden setup.
+
+**Licence note:** Chessground is GPL-3.0; a site that uses it must also publish its source code under the GPL. The repository is public from the start.
+
+## 5. Architecture
+
+Everything is written in TypeScript, in one repository (pnpm workspaces), as three parts. The rules engine runs with the same code on the server and in the browser: the server decides, the browser only uses it for move hints.
+
+| Part | Technology | Responsibility |
+| --- | --- | --- |
+| `packages/rules` | TypeScript + chessops | Board, move generation, relative castling, check/mate/stalemate, FEN and SAN. No UI or network dependencies. |
+| `apps/server` | Node.js + Fastify + WebSocket, SQLite | Rooms, secret setups, move validation, clocks. Finished games are written to SQLite as PGN. |
+| `apps/web` | Vite + TypeScript + Svelte + Chessground | Room, setup and game screens. |
+
+Why these choices:
+
+- **chessops:** Lichess's TypeScript rules library; board representation, attack tables, FEN and SAN are ready. It implements castling with fixed target squares (Chess960 style), so castling and castling rights are rewritten in a separate module inside `packages/rules`; everything else is reused from chessops.
+- **Server authority:** because setups are secret, the server never sends the opponent's setup to any client before the reveal, and it validates every move and the clock. The browser is not trusted.
+- **Svelte:** little code and readable components; easier to follow than React for someone with little coding experience.
+- **SQLite:** no separate database server; a single file that is easy to back up.
+- **Why not the Lichess server (lila):** it is written in Scala and far too large for one variant. A move to a fork of pychess-variants will be reconsidered at the "real site" stage.
+
+**Deployment:** one small server (for example Fly.io or Hetzner), one process, HTTPS. Rooms live in memory; if the server restarts, running games are lost. This is acceptable for version 1.
+
+### 5.1 Repository layout
+
+```
+deck-chess/
+  DESIGN.md
+  CLAUDE.md
+  package.json            # pnpm workspace root
+  packages/
+    rules/                # pure rules engine + tests
+  apps/
+    server/               # Fastify + WebSocket server + tests
+    web/                  # Vite + Svelte + Chessground client
+  e2e/                    # Playwright end-to-end tests
+```
+
+### 5.2 Server–client messages
+
+All messages are JSON over one WebSocket connection per player.
+
+| Message | Direction | Payload |
+| --- | --- | --- |
+| `room:create` | client → server | mode, time control |
+| `room:created` | server → client | room id, invite link |
+| `room:join` | client → server | room id, player name |
+| `room:state` | server → clients | players present, phase (setup / playing / finished) |
+| `setup:submit` | client → server | setup code, chosen colour (colour-choice mode only) |
+| `game:start` | server → both clients | both setup codes, colours, starting FEN, clocks |
+| `move` | client → server | UCI move |
+| `move:ok` | server → both clients | move, new FEN, remaining times |
+| `move:rejected` | server → sender | reason |
+| `draw:offer` / `draw:accept` / `resign` | client → server | — |
+| `game:end` | server → both clients | result, reason, PGN |
+
+## 6. Testing strategy
+
+The rules engine is written first, and no UI work starts until its tests pass. The relative castling rule makes testing easier: with the king on e1 and the rooks on a1 and h1, it is identical to classical castling, so the known numbers of classical chess serve as direct checks.
+
+1. **Perft tests:** count all legal move sequences up to depth k from a given position. From the standard start position and from well-known castling test positions (for example "Kiwipete"), the counts must match classical chess exactly. Any mismatch means a bug.
+2. **Castling unit tests:** every row of the table and every condition in Section 2.2 is a test: no castling when the rook is one or two squares away; none when a square between is occupied; none when the king passes through an attacked square; only the nearer rook when two rooks stand on the same side.
+3. **Differential random testing:** in random positions with the classical king and rook placement, the engine's legal move list is compared with chessops'; a single difference across thousands of positions counts as a bug.
+4. **Secrecy test:** a server test checks that no message sent to a client before the game starts contains the opponent's setup.
+5. **Clock tests:** flag fall, increment, and clock behaviour on disconnect.
+6. **End-to-end test:** an automated test (Playwright) opens two browser contexts: create a room, join, submit setups, play a few moves, resign.
+
+Tests run automatically on every push (GitHub Actions). No new feature is added while a test is red.
+
+## 7. Roadmap
+
+Six stages, each built on the previous one. A stage is not left until its exit criterion is met.
+
+1. **Rules engine.** `packages/rules`: board, move generation, relative castling, mate/stalemate/draws, FEN and SAN.
+    - Exit: tests 1–3 of Section 6 pass.
+2. **Local board.** One browser, two people taking turns (Chessground + rules engine), starting from two random setups.
+    - Exit: in a game played by hand, castling, en passant, promotion and mate all work.
+3. **Setup screen.** Drag-from-pocket setup building, Random/Classical buttons, saved setups in the browser.
+    - Exit: a built setup produces the correct starting FEN.
+4. **Online room and clock.** Server, invite link, secret setups, simultaneous reveal, server-side clock, resign/draw, rematch.
+    - Exit: secrecy and clock tests pass; a full game is played between two different devices.
+5. **Two modes.** Colour-blind and colour-choice modes, selectable in the room settings.
+    - Exit: the end-to-end test passes for both modes.
+6. **Polish and launch.** Lichess-style theme, phone layout, reveal animation, PGN download, deployment.
+    - Exit: one evening of games with friends runs without problems.
+
+## 8. Future plans
+
+Three larger extensions are kept out of version 1. Order: clock-bidding mode first, the real site if the player base grows, the analysis board last.
+
+### 8.1 Clock-bidding mode
+
+The advantage of knowing a setup is balanced with **clock time** instead of money or points, similar to time bidding in Armageddon chess.
+
+1. A player publicly posts a setup and the colour it will play: "I play this setup with Black; can you beat it with White?"
+2. Challengers submit secret bids: how many minutes they accept to play with against this setup.
+3. The lowest bid plays; the poster plays with the standard time.
+4. Later: multi-game series. Setup information revealed in each game affects the next bid; the series is scored with a point unit.
+
+No real money is ever involved; only in-app points and time. Details (bidding window, minimum time, ties) will be settled through play.
+
+### 8.2 Real site
+
+- Accounts, Glicko-2 ratings and a matchmaking queue per mode.
+- Server-side setup library and setup statistics: how often each setup is played and how well it scores with each colour. This makes the meta visible.
+- Alternative route: add the variant to a fork of pychess-variants; accounts, ratings and tournaments come ready.
+
+### 8.3 Analysis board and computer opponent
+
+- Analysis and play against the computer with Fairy-Stockfish; a WebAssembly build (ffish.js / Fairy-Stockfish WASM) can run in the browser.
+- Obstacle: Fairy-Stockfish's variant configuration most likely does not support relative castling; a small C++ change to the engine may be needed. Verify before starting.
+- The same engine could later answer setup questions such as "is this setup better with White or with Black?".
+
+## 9. Open questions
+
+These do not block version 1; each starts with the default answer and is revisited after play.
+
+- [ ] In colour-choice mode, if both players pick the same colour, is a random assignment fair enough, or should both be allowed to rebuild their setups? (Default: random, setups unchanged.)
+- [ ] How long should the setup phase be? (Default: 60 s.)
+- [ ] Should a disconnected player's clock keep running, and when may the opponent claim the win? (Default: the clock runs; after 60 s the opponent may claim the win.)
+- [ ] Does White's first-move advantage grow with hidden setups? White/Black results from friendly games will be collected; if a clear gap appears, a balancing rule will be considered.
+- [ ] Final name: "Deck Chess" is a working name.
