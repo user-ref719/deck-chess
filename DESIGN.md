@@ -243,6 +243,7 @@ The rules engine is written first, and no UI work starts until its tests pass. T
 5. **Clock tests:** flag fall, increment, and clock behaviour on disconnect.
 6. **End-to-end test:** an automated test (Playwright) opens two browser contexts: create a room, join, submit setups, play a few moves, resign. Two longer ones play a full series of 4 games, in which a forbidden king file is refused and a player loses the connection and comes back, and free play with two rematches with the same setups. Further tests cover coming back after a lost connection or a reload, the creator opening the own invite link, a sleeping server and a restarted one.
 7. **Series tests:** every rule of Section 3 has a test, including that exactly one king file is left in the last game of a series of 8.
+8. **Sound tests:** every row of the table in Section 4.1, their order of precedence, the results from each player's side, and the silence after a reload or a reconnection. An end-to-end test checks which sounds the browser really starts.
 
 Tests run automatically on every push (GitHub Actions). No new feature is added while a test is red.
 
