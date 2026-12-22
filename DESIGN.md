@@ -79,7 +79,7 @@ In colour-choice mode, if both players choose the same colour, colours are assig
 
 ### 3.2 Setup library
 
-Each player can name and save setups ("decks"). Version 1 has no accounts, so the library is stored in the browser (localStorage). Setups are exported and imported as setup codes.
+Each player can name and save setups ("decks"). Version 1 has no accounts, so the library is stored in the browser (localStorage). One saved setup can be marked as the default setup, which an online game uses when the setup phase runs out. Setups are exported and imported as setup codes.
 
 ## 4. Interface and look
 
@@ -88,6 +88,7 @@ The look follows Lichess: plain, dark theme by default, the board at the centre,
 - **Board:** Chessground, Lichess's own board component. Dragging, last-move highlight, move destinations, premoves and arrows come ready.
 - **Piece and board themes:** open-source Lichess sets (for example the cburnett pieces and the brown or blue board). Each set's licence is checked and credited on the site.
 - **Game screen:** board on the left; on the right the two clocks with the move list between them, and resign/draw buttons below. When a draw can be claimed (Section 2.4), the draw button becomes "Claim draw". On phones the clocks move above and below the board.
+- **Home screen:** two choices, playing online with a friend and playing on the same device. The second one works without the server.
 - **Setup screen:** the board shows only the player's own half; the 8 pieces wait in a pocket under the board and are dragged onto the back rank. Next to it: "Random", "Classical", "Saved setups" and "Ready" buttons. Unusual choices (same-colour bishops, king not between rooks) get a small informational note, never a warning.
 - **Castling hints:** when the king is selected, the destination of every legal castling move and the square the rook will land on are highlighted, so players learn the rule by seeing it.
 - **Claiming a draw:** the draw button becomes "Claim draw" whenever the player to move has a valid claim (Section 2.4). If the position on the board already qualifies, one click ends the game. Otherwise the click highlights only the moves that would create a qualifying position; choosing one claims the draw without playing the move, and clicking anywhere else cancels. An invalid claim is therefore impossible in the UI; the server rejects one without a time penalty.
@@ -113,9 +114,9 @@ Why these choices:
 - **SQLite:** no separate database server; a single file that is easy to back up.
 - **Why not the Lichess server (lila):** it is written in Scala and far too large for one variant. A move to a fork of pychess-variants will be reconsidered at the "real site" stage.
 
-**Deployment:** one small server (for example Fly.io or Hetzner), one process, HTTPS. Rooms live in memory; if the server restarts, running games are lost. This is acceptable for version 1. The first deployment happens in stage 4, because two devices cannot meet without a server.
+**Deployment (friends version):** the web app stays on GitHub Pages; the server runs on Render's free plan in Frankfurt, as a single process. The free server sleeps after 15 minutes without traffic, so the web app shows that it is waking up (about one minute). Its disk is not kept, so saved games may disappear; players can copy the PGN. Rooms live in memory; if the server restarts, running games are lost. This is acceptable for version 1. The first deployment happens in stage 4, because two devices cannot meet without a server.
 
-**Preview (stages 2–3):** the web app does not need a server yet, so GitHub Actions publishes it to GitHub Pages on every push to `main`.
+**Serious launch:** when the site opens to everyone, hosting is chosen again: a server that never sleeps, saved games on a permanent disk, limits per network address and an own domain. Until then no code may depend on Render; addresses, port and database path come from settings.
 
 ### 5.1 Repository layout
 
@@ -130,6 +131,7 @@ deck-chess/
     server/               # Fastify + WebSocket server + tests
     web/                  # Vite + Svelte + Chessground client
   e2e/                    # Playwright end-to-end tests
+  render.yaml             # how Render builds and starts the server
 ```
 
 ### 5.2 Server–client messages
@@ -144,6 +146,7 @@ All messages are JSON over one WebSocket connection per player.
 | `room:joined` | server → client | room id, player token |
 | `room:reconnect` | client → server | room id, player token |
 | `room:state` | server → clients | players present, phase (waiting / setup / playing / finished), who is ready, time left in the setup phase, when the win can be claimed against a disconnected player, who offers a rematch |
+| `setup:default` | client → server | the player's new default setup code, or none |
 | `setup:submit` | client → server | setup code, chosen colour (colour-choice mode only) |
 | `game:start` | server → both clients | both setup codes, colours, starting FEN, clocks |
 | `game:sync` | server → reconnected client | everything in `game:start`, moves so far, current FEN, open draw offer |
@@ -156,14 +159,20 @@ All messages are JSON over one WebSocket connection per player.
 | `win:claim` | client → server | — |
 | `game:end` | server → both clients | result, reason, PGN, final clocks |
 | `rematch:offer` / `rematch:accept` | client → server | — |
+| `keepalive` | client → server | — |
+| `heartbeat` | server → client | — |
 | `error` | server → sender | error code, fixed English text |
 
 - **Reconnecting:** the player token is a secret that the server gives to one player only; the browser keeps it. Whoever sends it with `room:reconnect` gets that player's seat back, and an older connection of the same player is closed. The room id, which is part of the invite link, is not enough.
-- **Default setup:** it is as secret as a submitted setup. The server needs it in advance, because the player may be disconnected when the setup phase runs out.
+- **Default setup:** it is as secret as a submitted setup. The server needs it in advance, because the player may be disconnected when the setup phase runs out. The player can choose another one at any time; it counts from the next reveal.
 - **Look time:** moves are rejected during the 10 seconds after the reveal, so both players really get them.
 - **Draw offer:** it stays open until the opponent accepts it or makes a move.
 - **Disconnected opponent:** the clock keeps running. `win:claim` succeeds once the opponent has been disconnected for 60 s without a break; time before White's clock starts does not count.
 - **Rematch:** when both players agree, the same room returns to the setup phase, with new setups and new random colours.
+- **Browser and seat:** the browser stores the player token together with the room id. Opening the invite link again in the same browser therefore leads back to the player's own seat, never to the opponent's.
+- **Keepalive:** as long as a player's page is open in a room, it sends `keepalive` every 4 minutes, so that the server does not fall asleep while somebody thinks or waits. Pages outside a room send nothing.
+- **Heartbeat:** the server sends `heartbeat` every 15 seconds. A client that hears nothing for 40 seconds treats the connection as lost and connects again.
+- **Waking the server:** before connecting, the web app asks the server's `/health` address. Until it answers, the page shows that the server is waking up, and then continues by itself.
 - **Errors:** an error text never repeats what a client sent, so it cannot give a setup away.
 
 ## 6. Testing strategy
@@ -175,7 +184,7 @@ The rules engine is written first, and no UI work starts until its tests pass. T
 3. **Differential random testing:** in random positions with the classical king and rook placement, the engine's legal move list is compared with chessops'; a single difference across thousands of positions counts as a bug.
 4. **Secrecy test:** a server test checks that no message sent to a client before the game starts contains the opponent's setup.
 5. **Clock tests:** flag fall, increment, and clock behaviour on disconnect.
-6. **End-to-end test:** an automated test (Playwright) opens two browser contexts: create a room, join, submit setups, play a few moves, resign.
+6. **End-to-end test:** an automated test (Playwright) opens two browser contexts: create a room, join, submit setups, play a few moves, resign. Further tests cover coming back after a lost connection or a reload, the creator opening the own invite link, a sleeping server and a restarted one.
 
 Tests run automatically on every push (GitHub Actions). No new feature is added while a test is red.
 
