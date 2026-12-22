@@ -1,12 +1,20 @@
 import { expect, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
+import type { ClientMessage } from '../../apps/server/src/protocol.ts';
 
 const FILES = 'abcdefgh';
+
+export interface RoomChoice {
+  timeControl?: string;
+  /** The number of games; without it the room is for free play. */
+  seriesLength?: 4 | 6 | 8;
+}
 
 /** One person with a browser of their own. */
 export class Player {
   readonly page: Page;
   readonly name: string;
   readonly #connections: WebSocketRoute[] = [];
+  #server: WebSocketRoute | undefined;
   #isOffline = false;
 
   private constructor(page: Page, name: string) {
@@ -31,13 +39,19 @@ export class Player {
     return this.page.getByText(text);
   }
 
-  async createRoom(timeControl = '5+3'): Promise<string> {
+  async createRoom({ timeControl = '5+3', seriesLength }: RoomChoice = {}): Promise<string> {
     await this.page.goto('/');
     await this.button(/Play online with a friend/).click();
     await this.page.getByLabel('Your name').fill(this.name);
+    await this.chooseFormat(seriesLength);
     await this.page.getByRole('radio', { name: timeControl }).check();
     await this.button('Create the room').click();
     return await this.page.locator('.link').innerText();
+  }
+
+  async chooseFormat(seriesLength: RoomChoice['seriesLength']): Promise<void> {
+    if (!seriesLength) return await this.page.getByRole('radio', { name: 'Free play' }).check();
+    await this.page.getByRole('radio', { name: `${seriesLength} games` }).check();
   }
 
   async join(inviteLink: string): Promise<void> {
@@ -53,9 +67,41 @@ export class Player {
 
   async submitSetup(code: string): Promise<void> {
     await this.button('Saved setups').click();
+    await this.importSetup(code);
+    await this.button('Ready').click();
+  }
+
+  /** The saved setups have to be open. */
+  async importSetup(code: string): Promise<void> {
     await this.page.getByLabel('Setup code to import').fill(code);
     await this.button('Import').click();
-    await this.button('Ready').click();
+  }
+
+  /** Takes a piece out of the pocket and presses a square with it, as on a phone. */
+  async placeFromPocket(piece: string, square: string): Promise<void> {
+    await this.button(piece).first().click();
+    await this.#pressSquare(square);
+  }
+
+  async resign(): Promise<void> {
+    await this.button('Resign').click();
+    await this.button('Yes, resign').click();
+  }
+
+  async expectScore(gameNumber: string, score: string): Promise<void> {
+    await expect(this.page.getByLabel('Score')).toHaveText(new RegExp(`^${gameNumber}\\s*\\S.*\\s${score}\\s`));
+  }
+
+  /** The codes in one of the lists of earlier setups, the latest one first. */
+  async expectEarlierSetups(label: string, codes: readonly string[]): Promise<void> {
+    const strips = this.page.getByRole('list', { name: label }).getByRole('img');
+    await expect(strips).toHaveCount(codes.length);
+    for (const [index, code] of codes.entries()) await expect(strips.nth(index)).toHaveAccessibleName(code);
+  }
+
+  /** Goes around the page, as somebody would who wants to cheat. */
+  sendToServer(message: ClientMessage): void {
+    this.#server?.send(JSON.stringify(message));
   }
 
   /** Clicks the two squares of a move on the board, from whichever side this player sees it. */
@@ -90,7 +136,7 @@ export class Player {
     await this.page.route('**/health', route => (this.#isOffline ? route.abort() : route.continue()));
     await this.page.routeWebSocket('**/ws', connection => {
       this.#connections.push(connection);
-      connection.connectToServer();
+      this.#server = connection.connectToServer();
     });
   }
 }

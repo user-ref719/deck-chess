@@ -1,7 +1,7 @@
 import { deepEqual, equal } from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { CLASSICAL_SETUP, isValidSetupCode } from 'rules';
-import { LocalSetupPhase } from '../src/localSetupPhase.ts';
+import { LocalPlay } from '../src/localPlay.ts';
 import { EMPTY_DRAFT, keepPieces, placePiece, pocketSlots, swapSquares } from '../src/setupDraft.ts';
 import { SetupLibrary } from '../src/setupLibrary.ts';
 
@@ -40,12 +40,13 @@ describe('building a setup', () => {
 });
 
 test('setups built piece by piece give the correct starting FEN', () => {
-  const phase = new LocalSetupPhase(new SetupLibrary(undefined));
+  const play = new LocalPlay(null, new SetupLibrary(undefined), () => 0);
   const white = swapSquares(placeAll('BKNNQRBR'), 5, 6);
   const black = placePiece(takeBack(placePiece(placeAll('NRKBBQR'), 'N', 7), 7), 'N', 7);
-  equal(phase.submit(white), undefined);
+  play.submitSetup(white);
+  play.submitSetup(black);
   equal(
-    phase.submit(black)?.toFen(),
+    play.view.game?.startFen,
     // White castles only with g1 and h1; Black's rook on b8 is too close to the king on c8.
     'nrkbbqrn/pppppppp/8/8/8/8/PPPPPPPP/BKNNQBRR w HGg - 0 1',
   );

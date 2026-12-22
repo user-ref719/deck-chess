@@ -5,7 +5,7 @@ import { Rejection } from '../src/rejection.ts';
 
 const ROOM = {
   type: 'room:create',
-  mode: 'colorBlind',
+  seriesLength: 4,
   timeControl: { initialSeconds: 300, incrementSeconds: 3 },
   playerName: 'Anna',
 };
@@ -36,7 +36,7 @@ test('nonsense is refused', () => {
   for (const text of nonsense) equal(refusal(text), 'invalidMessage', text);
 });
 
-test('names, setups, modes and time controls are checked', () => {
+test('names, setups, series lengths and time controls are checked', () => {
   for (const playerName of ['', '   ', 'x'.repeat(31), 'a\nb', 'a\u202Eb', undefined, 5]) {
     equal(refusal({ ...ROOM, playerName }), 'invalidName', String(playerName));
   }
@@ -46,7 +46,10 @@ test('names, setups, modes and time controls are checked', () => {
   equal(refusal({ ...ROOM, defaultSetup: 'KKKKKKKK' }), 'invalidSetup');
   equal(refusal({ type: 'setup:default', setup: 'KKKKKKKK' }), 'invalidSetup');
   equal(refusal({ type: 'setup:default' }), 'accepted');
-  equal(refusal({ ...ROOM, mode: 'colorChoice' }), 'modeNotAvailable');
+  for (const seriesLength of [undefined, 0, 1, 5, 10, '4', [4]]) {
+    equal(refusal({ ...ROOM, seriesLength }), 'invalidSeriesLength', String(seriesLength));
+  }
+  for (const seriesLength of [null, 4, 6, 8]) equal(refusal({ ...ROOM, seriesLength }), 'accepted');
   for (const initialSeconds of [0, 14, 1.5, -300, 1e9, '300', null]) {
     const timeControl = { initialSeconds, incrementSeconds: 0 };
     equal(refusal({ ...ROOM, timeControl }), 'invalidTimeControl', String(initialSeconds));

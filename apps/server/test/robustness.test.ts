@@ -4,7 +4,7 @@ import { describe, test } from 'node:test';
 import { BLITZ, FakeConnection, setupPhase, submitSetups, TestLobby } from './support/fakePlayers.ts';
 import { withServer } from './support/onlinePlayers.ts';
 
-const CREATE = { type: 'room:create', mode: 'colorBlind', timeControl: BLITZ, playerName: 'Anna' } as const;
+const CREATE = { type: 'room:create', seriesLength: null, timeControl: BLITZ, playerName: 'Anna' } as const;
 const SECRET = 'BNRKQNRB';
 
 describe('bad messages do not disturb the server', () => {

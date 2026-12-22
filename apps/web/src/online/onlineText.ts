@@ -1,6 +1,5 @@
-import type { Color } from 'rules';
+import { type Color, type Outcome, type PlayedGame, type PlayerNumber, type SeriesLength, setupAtTimeout, type TimeoutSetup } from 'rules';
 import type { Clocks, GameResult, TimeControl } from 'server/protocol';
-import type { GameOutcome } from '../gameText.ts';
 import type { LinkStatus } from './connection.ts';
 import type { Problem } from './onlineRoom.ts';
 
@@ -29,6 +28,24 @@ export const problemText = ({ code, message }: Problem): string =>
 export const timeControlText = ({ initialSeconds, incrementSeconds }: TimeControl): string =>
   `${initialSeconds / 60}+${incrementSeconds}`;
 
+const TIMEOUT_TEXTS: Record<Exclude<TimeoutSetup['kind'], 'default'>, string> = {
+  classical: 'the classical setup',
+  previous: 'your previous setup',
+  mirrored: 'the mirror image of your previous setup',
+};
+
+/** Which setup the server plays for a player who does not submit one in time. */
+export const timeoutText = (
+  games: readonly PlayedGame[],
+  seriesLength: SeriesLength | null,
+  player: PlayerNumber,
+  defaultSetup: { name: string; code: string } | undefined,
+): string => {
+  const setup = setupAtTimeout(games, seriesLength, player, defaultSetup?.code);
+  if (!setup) return 'a random setup that the king rule allows';
+  return setup.kind === 'default' ? `your default setup “${defaultSetup?.name}”` : TIMEOUT_TEXTS[setup.kind];
+};
+
 const pad = (number: number): string => String(number).padStart(2, '0');
 
 /** Full seconds are rounded up, so that a countdown shows 0:00 only when it is over. */
@@ -56,7 +73,7 @@ export const clockNow = (clocks: Clocks, readAt: number, color: Color, now: numb
   return clocks.running === color ? timeLeft(ms, readAt + clocks.startsInMs, now) : ms;
 };
 
-export const outcomeOf = ({ result, reason }: GameResult): GameOutcome => ({
+export const outcomeOf = ({ result, reason }: GameResult): Outcome => ({
   reason,
   winner: result === '1/2-1/2' ? undefined : result === '1-0' ? 'white' : 'black',
 });

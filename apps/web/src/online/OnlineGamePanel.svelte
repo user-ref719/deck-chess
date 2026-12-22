@@ -1,10 +1,11 @@
 <script lang="ts">
   import type { RoomState } from 'server/protocol';
-  import CopyButton from '../CopyButton.svelte';
-  import { COLOR_NAMES, endText, scoreText } from '../gameText.ts';
+  import { COLOR_NAMES } from '../gameText.ts';
+  import Question from '../Question.svelte';
+  import LeaveSeries from './LeaveSeries.svelte';
   import type { OnlineGameView } from './onlineGame.ts';
-  import { type OnlineView, opponentIn } from './onlineRoom.ts';
-  import { countdownText, outcomeOf, timeLeft } from './onlineText.ts';
+  import { isSeriesRunning, type OnlineView, opponentIn, type RoomRequest } from './onlineRoom.ts';
+  import { countdownText, timeLeft } from './onlineText.ts';
 
   interface Props {
     view: OnlineView;
@@ -12,22 +13,23 @@
     game: OnlineGameView;
     /** Whether it is the player's turn to act. */
     isActive: boolean;
+    /** Whether the server can be reached now. */
+    isLinked: boolean;
     /** What is left of the time to look at the revealed position. */
     lookMs: number;
     claiming: boolean;
     now: number;
     onclaim: () => void;
-    onrequest: (request: 'draw:offer' | 'draw:accept' | 'resign' | 'win:claim' | 'rematch:offer') => void;
+    onrequest: (request: RoomRequest) => void;
   }
 
-  const { view, room, game, isActive, lookMs, claiming, now, onclaim, onrequest }: Props = $props();
+  const { view, room, game, isActive, isLinked, lookMs, claiming, now, onclaim, onrequest }: Props = $props();
 
   let isResigning = $state(false);
 
   const opponent = $derived(opponentIn(room));
   const opponentName = $derived(opponent?.name ?? 'Your opponent');
-  const isLinked = $derived(view.link === 'connected' && !view.problem);
-  const outcome = $derived(game.result && outcomeOf(game.result));
+  const isSeries = $derived(isSeriesRunning(room));
   const { claim, position } = $derived(game.snapshot);
   const canClaim = $derived(isActive && (claim.forPosition || claim.moves.length > 0));
   const hasOfferedDraw = $derived(game.drawOfferedBy === game.you);
@@ -35,8 +37,6 @@
   const winClaimMs = $derived(
     opponent && opponent.winClaimInMs !== null ? timeLeft(opponent.winClaimInMs, view.roomReadAt, now) : undefined,
   );
-  const hasOfferedRematch = $derived(room.rematchOfferedBy === room.you);
-  const isOfferedRematch = $derived(room.rematchOfferedBy !== null && !hasOfferedRematch);
 
   const resign = (): void => {
     isResigning = false;
@@ -46,17 +46,7 @@
 
 <section class="panel">
   <div class="status" role="status">
-    {#if outcome}
-      <strong>{scoreText(outcome)}</strong>
-      <p>
-        {endText(outcome)}{#if outcome.winner}. {outcome.winner === game.you ? 'You won!' : 'You lost.'}{/if}
-      </p>
-      {#if isOfferedRematch}
-        <p>{opponentName} wants a rematch.</p>
-      {:else if hasOfferedRematch}
-        <p>Waiting for {opponentName} to accept the rematch…</p>
-      {/if}
-    {:else if lookMs > 0}
+    {#if lookMs > 0}
       <strong>You play {COLOR_NAMES[game.you]}</strong>
       <p>Look at the position. White’s clock starts in {countdownText(lookMs)}.</p>
     {:else if claiming}
@@ -81,19 +71,14 @@
     </div>
   {/if}
 
-  {#if game.result}
-    <div class="buttons">
-      <button disabled={!isLinked || hasOfferedRematch} onclick={() => onrequest('rematch:offer')}>
-        {isOfferedRematch ? 'Accept the rematch' : hasOfferedRematch ? 'Rematch offered' : 'Rematch'}
-      </button>
-      <CopyButton text={game.result.pgn} label="Copy PGN" />
-    </div>
-  {:else if isResigning}
-    <p class="question">Do you really want to resign?</p>
-    <div class="buttons">
-      <button class="danger" disabled={!isLinked} onclick={resign}>Yes, resign</button>
-      <button onclick={() => (isResigning = false)}>Keep playing</button>
-    </div>
+  {#if isResigning}
+    <Question
+      question="Do you really want to resign{isSeries ? ' this game' : ''}?"
+      answers={[{ label: 'Yes, resign', onchoose: resign }]}
+      cancelLabel="Keep playing"
+      oncancel={() => (isResigning = false)}
+      disabled={!isLinked}
+    />
   {:else}
     <div class="buttons">
       {#if isOfferedDraw}
@@ -108,24 +93,16 @@
       <button disabled={!isLinked} onclick={() => (isResigning = true)}>Resign</button>
     </div>
   {/if}
+  {#if isSeries}
+    <LeaveSeries {opponentName} {isLinked} onleave={() => onrequest('series:leave')} />
+  {/if}
 </section>
 
 <style>
   .status {
     min-height: 4.4rem;
-    padding: 0.7rem 1rem;
   }
 
-  .status strong {
-    display: block;
-    font-size: 1.2rem;
-  }
-
-  p {
-    margin: 0.2rem 0;
-  }
-
-  .question,
   .away p {
     margin: 0;
     padding: 0.7rem 1rem;
@@ -136,13 +113,4 @@
     border-top: 1px solid var(--line);
   }
 
-  .buttons {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    border-top: 1px solid var(--line);
-  }
-
-  .danger {
-    color: #e88;
-  }
 </style>

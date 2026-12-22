@@ -5,7 +5,8 @@
   import MoveList from '../MoveList.svelte';
   import OnlineGamePanel from './OnlineGamePanel.svelte';
   import type { OnlineGameView } from './onlineGame.ts';
-  import { type OnlineRoom, type OnlineView, opponentIn } from './onlineRoom.ts';
+  import OnlineResultPanel from './OnlineResultPanel.svelte';
+  import { type OnlineRoom, type OnlineView, opponentIn, type RoomRequest } from './onlineRoom.ts';
   import { clockNow, timeLeft } from './onlineText.ts';
   import PlayerBar from './PlayerBar.svelte';
   import { ticks } from './ticks.svelte.ts';
@@ -30,6 +31,7 @@
   const isActive = $derived(isLinked && !game.result && lookMs === 0 && snapshot.position.turn === game.you);
 
   const remaining = (color: Color): number => clockNow(game.clocks, game.clocksReadAt, color, time.now);
+  const request = (type: RoomRequest): void => onlineRoom.request(type);
   const isRunning = (color: Color): boolean => game.clocks.running === color && lookMs === 0;
 </script>
 
@@ -62,17 +64,22 @@
     />
   </div>
   <div class="controls">
-    <OnlineGamePanel
-      {view}
-      {room}
-      {game}
-      {isActive}
-      {lookMs}
-      {claiming}
-      now={time.now}
-      onclaim={() => board.pressClaimButton()}
-      onrequest={request => onlineRoom.request(request)}
-    />
+    {#if game.result}
+      <OnlineResultPanel {view} {room} {game} result={game.result} {isLinked} now={time.now} onrequest={request} />
+    {:else}
+      <OnlineGamePanel
+        {view}
+        {room}
+        {game}
+        {isActive}
+        {isLinked}
+        {lookMs}
+        {claiming}
+        now={time.now}
+        onclaim={() => board.pressClaimButton()}
+        onrequest={request}
+      />
+    {/if}
   </div>
   <div class="moves"><MoveList sans={snapshot.sans} /></div>
 </main>

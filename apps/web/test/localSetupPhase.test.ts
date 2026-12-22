@@ -5,27 +5,27 @@ import { SetupLibrary } from '../src/setupLibrary.ts';
 
 const names = (phase: LocalSetupPhase): string[] => phase.savedSetups().map(({ name }) => name);
 
-test('White builds first, then Black, and then the game starts', () => {
+test('one player builds first, then the other, and then both setups are known', () => {
   const phase = new LocalSetupPhase(new SetupLibrary(undefined));
-  equal(phase.color, 'white');
+  equal(phase.builder, 0);
   equal(phase.submit('RNBQKBNR'), undefined);
-  equal(phase.color, 'black');
-  equal(phase.submit('BKNNQBRR')?.toFen(), 'bknnqbrr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w HAhg - 0 1');
+  equal(phase.builder, 1);
+  deepEqual(phase.submit('BKNNQBRR'), ['RNBQKBNR', 'BKNNQBRR']);
 });
 
-test('Black does not see what White has just saved, but keeps the rest of the library', () => {
+test('the second player does not see what the first one has just saved, but keeps the rest of the library', () => {
   const library = new SetupLibrary(undefined);
   library.save('Old', 'RNBQKBNR');
   const phase = new LocalSetupPhase(library);
-  library.save('By White', 'BKNNQBRR');
-  deepEqual(names(phase), ['Old', 'By White']);
+  library.save('By first', 'BKNNQBRR');
+  deepEqual(names(phase), ['Old', 'By first']);
   equal(phase.hidesSavedSetups, false);
 
   phase.submit('BKNNQBRR');
   equal(phase.hidesSavedSetups, true);
-  library.save('By Black', 'NRKBBQRN');
-  deepEqual(names(phase), ['Old', 'By Black']);
+  library.save('By second', 'NRKBBQRN');
+  deepEqual(names(phase), ['Old', 'By second']);
 
   phase.submit('NRKBBQRN');
-  deepEqual(names(new LocalSetupPhase(library)), ['Old', 'By White', 'By Black']);
+  deepEqual(names(new LocalSetupPhase(library)), ['Old', 'By first', 'By second']);
 });

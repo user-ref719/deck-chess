@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import type { Result } from './protocol.ts';
+import type { Result } from 'rules';
 
 export interface FinishedGame {
   finishedAt: Date;

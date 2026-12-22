@@ -176,7 +176,7 @@ All messages are JSON over one WebSocket connection per player.
 | `room:join` | client → server | room id, player name, default setup code (optional) |
 | `room:joined` | server → client | room id, player token |
 | `room:reconnect` | client → server | room id, player token |
-| `room:state` | server → clients | series length, players present, phase (waiting / setup / playing / finished), number of the game, the receiver's colour once it is known, who is ready, time left in the setup phase or until the next game, when the win can be claimed against a disconnected player, who offers a rematch, how the series ended |
+| `room:state` | server → clients | series length, players present, phase (waiting / setup / playing / finished), number of the game, who is ready, time left in the setup phase or until the next game, when the win can be claimed against a disconnected player, who offers a rematch, how the series ended |
 | `room:history` | server → clients | all finished games of the room or series: both setups, who played White, winner, reason, PGN |
 | `setup:default` | client → server | the player's new default setup code, or none |
 | `setup:submit` | client → server | setup code |
@@ -204,7 +204,7 @@ All messages are JSON over one WebSocket connection per player.
 - **Disconnected opponent:** the clock keeps running. `win:claim` succeeds once the opponent has been disconnected for 60 s without a break; time before White's clock starts does not count.
 - **Rematch:** when both players agree, the same room returns to the setup phase. In free play the history goes on; after a series it is emptied and new colours are drawn.
 - **King rule:** the server checks it for every submitted setup. A refusal goes to the sender only; the opponent does not learn of the attempt.
-- **History:** it is sent after every game, at the start of a new series and, before `room:state`, after a reconnection. Score, used king files and earlier setups all follow from it, so a player who comes back sees them again. It never contains a setup of a game that has not been revealed.
+- **History:** it is sent after every game, at the start of a new series and, before `room:state`, after a reconnection. Score, colours, used king files and earlier setups all follow from it, so a player who comes back sees them again. It never contains a setup of a game that has not been revealed.
 - **Ready:** in the setup phase it means that a setup has been submitted, and after a game of a series that "Next game" has been pressed. It never tells more than that.
 - **Browser and seat:** the browser stores the player token together with the room id. Opening the invite link again in the same browser therefore leads back to the player's own seat, never to the opponent's.
 - **Keepalive:** as long as a player's page is open in a room, it sends `keepalive` every 4 minutes, so that the server does not fall asleep while somebody thinks or waits. Pages outside a room send nothing.

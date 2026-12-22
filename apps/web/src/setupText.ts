@@ -3,6 +3,8 @@ import { hasSameColoredBishops, isKingBetweenRooks, isValidSetupCode } from 'rul
 export const INVALID_CODE_MESSAGE =
   'This is not a setup code. A code has 8 letters: one K, one Q, two R, two B and two N, for example RNBQKBNR.';
 
+export const KING_BARRED_MESSAGE = 'In this setup the king stands on a file on which it has already started in this series.';
+
 /** The setup code in a pasted text, or undefined. Spaces and small letters do not matter. */
 export const readSetupCode = (text: string): string | undefined => {
   const code = text.replace(/\s/g, '').toUpperCase();

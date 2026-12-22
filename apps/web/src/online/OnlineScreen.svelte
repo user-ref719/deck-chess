@@ -1,15 +1,18 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { showTopOfPage } from '../page.ts';
+  import ScoreLine from '../ScoreLine.svelte';
+  import SeriesSummary from '../SeriesSummary.svelte';
   import type { SetupLibrary } from '../setupLibrary.ts';
   import InvitePanel from './InvitePanel.svelte';
   import type { Network } from './network.ts';
   import OnlineGameScreen from './OnlineGameScreen.svelte';
-  import { type Entry, OnlineRoom, type OnlineView, opponentIn } from './onlineRoom.ts';
+  import { type Entry, namesIn, OnlineRoom, type OnlineView, opponentIn } from './onlineRoom.ts';
   import OnlineSetupScreen from './OnlineSetupScreen.svelte';
   import { LINK_TEXTS, problemText } from './onlineText.ts';
   import type { PlayerMemory } from './playerMemory.ts';
   import RoomForm from './RoomForm.svelte';
+  import SeriesLeftScreen from './SeriesLeftScreen.svelte';
 
   interface Props {
     network: Network;
@@ -31,7 +34,8 @@
     const hasNewPhase = view?.room?.phase !== next.room?.phase;
     view = next;
     if (hasEntered) onenter(hasEntered.roomId);
-    if (hasNewPhase && next.room?.phase !== 'finished') showTopOfPage();
+    // The result of a game appears next to the board, where the players are already looking.
+    if (hasNewPhase && !next.game?.result) showTopOfPage();
   };
 
   const enter = (entry: Entry): void => {
@@ -61,6 +65,7 @@
   const title = $derived.by(() => {
     const { room, game } = view ?? {};
     if (room?.phase === 'setup') return `${opponentIn(room)?.name} is here – build your setup`;
+    if (room && room.nextGameInMs !== null) return 'The next game starts soon – Deck Chess';
     if (room?.phase === 'playing' && game?.snapshot.position.turn === game?.you) return 'Your move – Deck Chess';
     return 'Deck Chess';
   });
@@ -92,21 +97,26 @@
     <p role="status">{LINK_TEXTS[view.link]}</p>
   </main>
 {:else}
+  {#if view.room.phase !== 'waiting'}
+    <ScoreLine names={namesIn(view.room)} games={view.games} gameNumber={view.room.gameNumber} seriesLength={view.room.seriesLength} />
+  {/if}
   {#if view.room.phase === 'waiting'}
     <InvitePanel {view} room={view.room} />
   {:else if view.room.phase === 'setup'}
-    <OnlineSetupScreen
-      {view}
-      room={view.room}
-      {library}
-      onready={code => onlineRoom?.submitSetup(code)}
-      ondefaultchange={() => onlineRoom?.sendDefaultSetup()}
-    />
+    <!-- After a long absence this may be another game than before, with other files closed to the king. -->
+    {#key view.room.gameNumber}
+      <OnlineSetupScreen {view} room={view.room} {library} {onlineRoom} />
+    {/key}
   {:else if view.game}
     <!-- The board is built for one side. After a long absence this may be another game than before. -->
     {#key view.game.you}
       <OnlineGameScreen {view} room={view.room} game={view.game} {onlineRoom} />
     {/key}
+  {:else if view.room.seriesEnd}
+    <SeriesLeftScreen {view} room={view.room} {onlineRoom} />
+  {/if}
+  {#if view.room.seriesEnd && view.games.length > 0}
+    <SeriesSummary games={view.games} names={namesIn(view.room)} />
   {/if}
   {#if view.problem || view.link !== 'connected'}
     <div class="banner" role="status">

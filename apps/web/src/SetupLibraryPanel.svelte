@@ -2,7 +2,8 @@
   import { copyText } from './copyText.ts';
   import SavedSetupRow from './SavedSetupRow.svelte';
   import { MAX_NAME_LENGTH, type SavedSetup, type SetupLibrary } from './setupLibrary.ts';
-  import { INVALID_CODE_MESSAGE, readSetupCode } from './setupText.ts';
+  import { isKingOn } from './setupDraft.ts';
+  import { INVALID_CODE_MESSAGE, KING_BARRED_MESSAGE, readSetupCode } from './setupText.ts';
 
   interface Props {
     library: SetupLibrary;
@@ -11,11 +12,13 @@
     note: string | undefined;
     /** The setup on the board, once it is complete. */
     code: string | undefined;
+    /** Setups with the king on one of these files cannot be loaded. */
+    barredKingFiles: readonly number[];
     onload: (code: string) => void;
     onchange: (() => void) | undefined;
   }
 
-  const { library, savedSetups, note, code, onload, onchange }: Props = $props();
+  const { library, savedSetups, note, code, barredKingFiles, onload, onchange }: Props = $props();
 
   let setups = $derived(savedSetups());
   let isPersistent = $derived(library.isPersistent);
@@ -56,8 +59,10 @@
   const importCode = (event: SubmitEvent): void => {
     event.preventDefault();
     const imported = readSetupCode(pastedCode);
-    importError = imported ? '' : INVALID_CODE_MESSAGE;
-    if (!imported) return;
+    importError = '';
+    if (!imported) importError = INVALID_CODE_MESSAGE;
+    else if (isKingOn(imported, barredKingFiles)) importError = KING_BARRED_MESSAGE;
+    if (!imported || importError) return;
     pastedCode = '';
     onload(imported);
   };
@@ -104,6 +109,7 @@
     {#each setups as setup (setup.id)}
       <SavedSetupRow
         {setup}
+        isBarred={isKingOn(setup.code, barredKingFiles)}
         onload={() => onload(setup.code)}
         oncopy={() => copy(setup.code)}
         onrename={newName => rename(setup.id, newName)}
