@@ -14,6 +14,8 @@ Other differences from Chess960: the king does not have to stand between the roo
 
 Every rule other than castling is standard chess: pawn moves, en passant, promotion, check, checkmate, stalemate, the fifty-move rule and threefold repetition.
 
+Checkmate, stalemate and insufficient material end the game automatically. Threefold repetition and the fifty-move rule do not: the player whose turn it is may **claim** the draw while the condition holds on the board, and if nobody claims, the game goes on.
+
 ### 2.1 Setup
 
 - Pawns stand on their usual ranks (2nd and 7th).
@@ -77,7 +79,7 @@ The look follows Lichess: plain, dark theme by default, the board at the centre,
 
 - **Board:** Chessground, Lichess's own board component. Dragging, last-move highlight, move destinations, premoves and arrows come ready.
 - **Piece and board themes:** open-source Lichess sets (for example the cburnett pieces and the brown or blue board). Each set's licence is checked and credited on the site.
-- **Game screen:** board on the left; on the right the two clocks with the move list between them, and resign/draw buttons below. On phones the clocks move above and below the board.
+- **Game screen:** board on the left; on the right the two clocks with the move list between them, and resign/draw buttons below. When a draw can be claimed (Section 2), the draw button becomes "Claim draw". On phones the clocks move above and below the board.
 - **Setup screen:** the board shows only the player's own half; the 8 pieces wait in a pocket under the board and are dragged onto the back rank. Next to it: "Random", "Classical", "Saved setups" and "Ready" buttons. Unusual choices (same-colour bishops, king not between rooks) get a small informational note, never a warning.
 - **Castling hints:** when the king is selected, the destination of every legal castling move and the square the rook will land on are highlighted, so players learn the rule by seeing it.
 - **Reveal moment:** both setups appear at the same time with a short animation. This is the one "show" moment, carrying the excitement of the hidden setup.
@@ -134,7 +136,7 @@ All messages are JSON over one WebSocket connection per player.
 | `move` | client → server | UCI move |
 | `move:ok` | server → both clients | move, new FEN, remaining times |
 | `move:rejected` | server → sender | reason |
-| `draw:offer` / `draw:accept` / `resign` | client → server | — |
+| `draw:offer` / `draw:accept` / `draw:claim` / `resign` | client → server | — |
 | `game:end` | server → both clients | result, reason, PGN |
 
 ## 6. Testing strategy
