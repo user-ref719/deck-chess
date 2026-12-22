@@ -26,8 +26,24 @@ export const fenFromSetups = (whiteCode: string, blackCode: string): string => {
   return `${board} w ${castling} - 0 1`;
 };
 
-/** Every distinct setup is equally likely. `random` returns numbers from 0 up to, but not including, 1. */
-export const randomSetupCode = (random: () => number = Math.random): string => {
-  const rest = [...CLASSICAL_SETUP];
-  return Array.from(CLASSICAL_SETUP, () => rest.splice(Math.floor(random() * rest.length), 1).join('')).join('');
+export const FILES: readonly number[] = Array.from(CLASSICAL_SETUP, (_, file) => file);
+
+/** Counted from 0 for the a-file. */
+export const kingFile = (code: string): number => code.indexOf('K');
+
+export const mirroredSetup = (code: string): string => [...code].reverse().join('');
+
+/**
+ * Every distinct setup whose king is not on one of `barredKingFiles` is equally likely. `random` returns
+ * numbers from 0 up to, but not including, 1.
+ */
+export const randomSetupCode = (
+  random: () => number = Math.random,
+  barredKingFiles: readonly number[] = [],
+): string => {
+  const take = <T>(items: T[]): T[] => items.splice(Math.floor(random() * items.length), 1);
+  const [king] = take(FILES.filter(file => !barredKingFiles.includes(file)));
+  if (king === undefined) throw new Error('No file is left for the king');
+  const others = [...CLASSICAL_SETUP.replace('K', '')];
+  return FILES.map(file => (file === king ? 'K' : take(others).join(''))).join('');
 };
