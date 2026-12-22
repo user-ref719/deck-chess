@@ -6,6 +6,7 @@
   import SetupScreen from '../SetupScreen.svelte';
   import OnlineLeaveSeries from './OnlineLeaveSeries.svelte';
   import { isSeriesRunning, type OnlineRoom, type OnlineView, opponentIn } from './onlineRoom.ts';
+  import { hasSubmittedSetup } from './onlineSounds.ts';
   import { countdownText, timeLeft, timeoutText } from './onlineText.ts';
   import { ticks } from './ticks.svelte.ts';
 
@@ -24,7 +25,7 @@
   const opponent = $derived(opponentIn(room));
   const opponentName = $derived(opponent?.name ?? 'Your opponent');
   const context = $derived(setupContext(view.games, room.seriesLength, room.you));
-  const isReady = $derived(view.submittedSetup !== undefined || room.players[room.you]?.ready === true);
+  const isReady = $derived(hasSubmittedSetup(view));
   const countdown = $derived(countdownText(timeLeft(room.setupEndsInMs ?? 0, view.roomReadAt, time.now)));
 
   const libraryChanged = (): void => {

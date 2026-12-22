@@ -28,7 +28,8 @@
     align-items: baseline;
     justify-content: center;
     margin: 0;
-    padding: 0.35rem 0.8rem;
+    /* Leaves the corner to the sound switch. */
+    padding: 0.35rem 2.75rem;
     background: var(--panel);
     line-height: 1.3;
     white-space: nowrap;

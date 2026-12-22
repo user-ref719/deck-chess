@@ -107,6 +107,11 @@ export class Player {
   /** Clicks the two squares of a move on the board, from whichever side this player sees it. */
   async move(from: string, to: string): Promise<void> {
     await expect(this.text('Your move')).toBeVisible({ timeout: 15_000 });
+    await this.press(from, to);
+  }
+
+  /** The same on one device, where there is no turn to wait for. */
+  async press(from: string, to: string): Promise<void> {
     await this.#pressSquare(from);
     await this.#pressSquare(to);
   }

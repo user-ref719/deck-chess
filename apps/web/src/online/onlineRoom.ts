@@ -1,9 +1,11 @@
 import { makeUci, type NormalMove } from 'rules';
-import type { ErrorCode, HistoryEntry, PlayerState, RoomOptions, RoomState, ServerMessage } from 'server/protocol';
+import type { ErrorCode, GameStart, HistoryEntry, PlayerState, RoomOptions, RoomState, ServerMessage } from 'server/protocol';
 import type { PlayerNames } from '../seriesText.ts';
+import type { Sounds } from '../soundCues.ts';
 import { Connection, type EndOfConnection, type LinkStatus } from './connection.ts';
 import type { Network } from './network.ts';
 import { OnlineGame, type OnlineGameView } from './onlineGame.ts';
+import { OnlineSounds } from './onlineSounds.ts';
 import type { PlayerMemory, SavedSeat } from './playerMemory.ts';
 
 /** How the player gets into the room. `return` needs a seat that the browser remembers. */
@@ -45,6 +47,7 @@ export interface OnlineView {
 export interface RoomSurroundings {
   network: Network;
   memory: PlayerMemory;
+  sounds: Sounds;
   defaultSetup(): string | undefined;
   onchange(view: OnlineView): void;
 }
@@ -68,6 +71,7 @@ export class OnlineRoom {
   readonly #entry: Entry;
   readonly #surroundings: RoomSurroundings;
   readonly #connection: Connection;
+  readonly #sounds: OnlineSounds;
   #game: OnlineGame | undefined;
   /** Whether the next room state is the first one after (re)connecting. */
   #hasJustConnected = false;
@@ -76,6 +80,7 @@ export class OnlineRoom {
   constructor(entry: Entry, surroundings: RoomSurroundings) {
     this.#entry = entry;
     this.#surroundings = surroundings;
+    this.#sounds = new OnlineSounds(surroundings.network, surroundings.sounds);
     this.#connection = new Connection(surroundings.network, {
       opened: () => this.#enter(),
       received: message => this.#receive(message),
@@ -111,6 +116,7 @@ export class OnlineRoom {
   play(move: NormalMove): void {
     if (!this.#game) return;
     this.#connection.send({ type: 'move', uci: this.#game.play(move) });
+    this.#sounds.moved(this.#game.view.snapshot);
     this.#update({});
   }
 
@@ -128,6 +134,7 @@ export class OnlineRoom {
   }
 
   leave(): void {
+    this.#sounds.stop();
     this.#connection.close();
   }
 
@@ -164,19 +171,21 @@ export class OnlineRoom {
       case 'room:history':
         return this.#update({ games: message.games });
       case 'game:start':
-        this.#game = new OnlineGame(message, now);
+        this.#game = this.#openGame(message, now);
+        this.#sounds.notify();
         break;
       case 'game:sync':
         this.#resumeGame(message, now);
         break;
       case 'move:ok':
-        this.#game?.confirmMove(message.uci, message, now);
+        if (this.#game?.confirmMove(message.uci, message, now)) this.#sounds.moved(this.#game.view.snapshot);
         break;
       case 'move:rejected':
         this.#game?.rejectMove();
         break;
       case 'draw:offered':
         this.#game?.offerDraw(message.by);
+        if (this.#game && message.by !== this.#game.view.you) this.#sounds.notify();
         break;
       case 'game:end':
         this.#game?.finish(message, now);
@@ -203,12 +212,19 @@ export class OnlineRoom {
     const submittedSetup = isForSameGame ? this.#view.submittedSetup : undefined;
     const isLost = this.#hasJustConnected && submittedSetup !== undefined && !room.players[room.you]?.ready;
     if (isLost) this.#connection.send({ type: 'setup:submit', setup: submittedSetup });
+    // What the page only learns by connecting again is not happening now, so it stays silent.
+    if (this.#view.room && !this.#hasJustConnected) this.#sounds.roomChanged(this.#view.room, room, this.#view.games);
     this.#hasJustConnected = false;
     this.#update({ room, roomReadAt: now, submittedSetup });
   }
 
+  #openGame(start: GameStart, now: number): OnlineGame {
+    this.#sounds.gameOpened();
+    return new OnlineGame(start, now);
+  }
+
   #resumeGame(message: Extract<ServerMessage, { type: 'game:sync' }>, now: number): void {
-    const game = this.#game?.isStillRunning(message) ? this.#game : new OnlineGame(message, now);
+    const game = this.#game?.isStillRunning(message) ? this.#game : this.#openGame(message, now);
     this.#game = game;
     const lostMove = game.resume(message.moves, message, now);
     if (lostMove) this.#connection.send({ type: 'move', uci: lostMove });
@@ -223,6 +239,7 @@ export class OnlineRoom {
 
   #update(changes: Partial<OnlineView>): void {
     this.#view = { ...this.#view, ...changes, link: this.#connection.status, game: this.#game?.view };
+    this.#sounds.show(this.#view);
     this.#surroundings.onchange(this.#view);
   }
 }

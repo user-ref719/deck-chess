@@ -5,9 +5,11 @@
   import LocalGamePanel from './LocalGamePanel.svelte';
   import { LOCAL_NAMES, type LocalGame } from './localPlay.ts';
   import MoveList from './MoveList.svelte';
+  import { moveCues, type Sounds } from './soundCues.ts';
 
   interface Props {
     game: LocalGame;
+    sounds: Sounds;
     isSeries: boolean;
     onfinish: (outcome: Outcome) => void;
     onleave: (player: PlayerNumber) => void;
@@ -15,7 +17,7 @@
     result: Snippet;
   }
 
-  const { game, isSeries, onfinish, onleave, result }: Props = $props();
+  const { game, sounds, isSeries, onfinish, onleave, result }: Props = $props();
 
   const record = $derived(game.record);
   const names = $derived({ white: LOCAL_NAMES[game.white], black: LOCAL_NAMES[otherPlayer(game.white)] });
@@ -24,19 +26,17 @@
   let claiming = $state(false);
   let board: GameBoard;
 
-  const showRecord = (): void => {
-    snapshot = record.snapshot();
-    if (snapshot.end) onfinish(snapshot.end);
-  };
-
   const play = (move: NormalMove): void => {
     record.play(move);
-    showRecord();
+    snapshot = record.snapshot();
+    sounds.play(moveCues(snapshot));
+    if (snapshot.end) onfinish(snapshot.end);
   };
 
   const claimDraw = (nextMove?: NormalMove): void => {
     record.claimDraw(nextMove);
-    showRecord();
+    snapshot = record.snapshot();
+    if (snapshot.end) onfinish(snapshot.end);
   };
 </script>
 

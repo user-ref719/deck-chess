@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { browserAudio, onTouch } from './browserAudio.ts';
   import HomeScreen from './HomeScreen.svelte';
   import LocalScreen from './LocalScreen.svelte';
   import { browserNetwork, readServerUrl } from './online/network.ts';
@@ -6,6 +8,8 @@
   import { PlayerMemory } from './online/playerMemory.ts';
   import { showTopOfPage } from './page.ts';
   import { browserStorage, SetupLibrary } from './setupLibrary.ts';
+  import { SoundPlayer } from './soundPlayer.ts';
+  import SoundSwitch from './SoundSwitch.svelte';
 
   // During development the server runs on the same computer as the site, also when a phone opens it.
   const DEVELOPMENT_SERVER = import.meta.env.DEV ? `http://${location.hostname}:3000` : undefined;
@@ -13,11 +17,21 @@
 
   const library = new SetupLibrary(browserStorage());
   const memory = new PlayerMemory(browserStorage());
+  const sounds = new SoundPlayer(browserAudio, memory.isMuted);
   const serverUrl = readServerUrl(import.meta.env.VITE_SERVER_URL) ?? readServerUrl(DEVELOPMENT_SERVER);
   const network = serverUrl && browserNetwork(serverUrl);
 
+  let isMuted = $state(memory.isMuted);
   let roomId = $state(new URLSearchParams(location.search).get(ROOM_PARAMETER) ?? undefined);
   let screen = $derived<'home' | 'online' | 'local'>(roomId ? 'online' : 'home');
+
+  onMount(() => onTouch(() => sounds.wake()));
+
+  const toggleSounds = (): void => {
+    isMuted = !isMuted;
+    memory.isMuted = isMuted;
+    sounds.isMuted = isMuted;
+  };
 
   const open = (next: 'online' | 'local'): void => {
     screen = next;
@@ -33,10 +47,12 @@
   };
 </script>
 
+<SoundSwitch {isMuted} ontoggle={toggleSounds} />
+
 {#if screen === 'online' && network}
-  <OnlineScreen {network} {library} {memory} {roomId} onenter={showRoomInAddress} />
+  <OnlineScreen {network} {library} {memory} {sounds} {roomId} onenter={showRoomInAddress} />
 {:else if screen === 'local'}
-  <LocalScreen {library} />
+  <LocalScreen {library} {sounds} />
 {:else}
   <HomeScreen isOnlineAvailable={network !== undefined} ononline={() => open('online')} onlocal={() => open('local')} />
 {/if}
@@ -46,6 +62,7 @@
   Deck Chess is free software under the GPL (<a href="https://github.com/user-ref719/deck-chess">source code</a>).
   Board: <a href="https://github.com/lichess-org/chessground">Chessground</a> by Lichess, GPL-3.0-or-later.
   Pieces: cburnett by Colin M.L. Burnett, GPL-2.0-or-later.
+  Sounds: JJTaynos and Kenney, CC0; PyChess, GPL-3.0.
 </footer>
 
 <style>
