@@ -1,6 +1,15 @@
 import { equal, throws } from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { fenFromSetups, isValidSetupCode, makeUci, Position, randomSetupCode } from '../src/index.ts';
+import {
+  CLASSICAL_SETUP,
+  fenFromSetups,
+  hasSameColoredBishops,
+  isKingBetweenRooks,
+  isValidSetupCode,
+  makeUci,
+  Position,
+  randomSetupCode,
+} from '../src/index.ts';
 import { uci } from './support/moves.ts';
 import { seededRandom } from './support/random.ts';
 
@@ -25,6 +34,15 @@ describe('setup codes', () => {
 
   test('rooks that are too close to the king get no castling right', () => {
     equal(Position.fromSetups('NRKBBQRN', 'KRRBNBNQ').toFen().split(' ')[2], 'G');
+  });
+
+  test('unusual setups are recognised', () => {
+    equal(hasSameColoredBishops(CLASSICAL_SETUP), false);
+    equal(hasSameColoredBishops('BRBQKNNR'), true);
+    equal(hasSameColoredBishops('RBNBQKNR'), true);
+    equal(isKingBetweenRooks(CLASSICAL_SETUP), true);
+    equal(isKingBetweenRooks('KRRBNBNQ'), false);
+    equal(isKingBetweenRooks('RRNBQKBN'), false);
   });
 
   test('random codes are valid and reach every one of the 8! / (2! 2! 2!) = 5040 setups', () => {

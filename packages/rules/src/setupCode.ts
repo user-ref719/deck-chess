@@ -1,9 +1,17 @@
-const CLASSICAL_SETUP = 'RNBQKBNR';
+export const CLASSICAL_SETUP = 'RNBQKBNR';
 
 const sortLetters = (code: string): string => [...code].sort().join('');
 
 export const isValidSetupCode = (code: string): boolean =>
   sortLetters(code) === sortLetters(CLASSICAL_SETUP);
+
+export const hasSameColoredBishops = (code: string): boolean =>
+  (code.indexOf('B') + code.lastIndexOf('B')) % 2 === 0;
+
+export const isKingBetweenRooks = (code: string): boolean => {
+  const king = code.indexOf('K');
+  return code.indexOf('R') < king && king < code.lastIndexOf('R');
+};
 
 const rookFiles = (code: string): string =>
   [...'ABCDEFGH'].filter((_, file) => code[file] === 'R').join('');
