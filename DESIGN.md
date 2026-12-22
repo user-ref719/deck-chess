@@ -55,6 +55,7 @@ Draws follow the FIDE Laws of Chess exactly.
 - **On claim only:** threefold repetition, and 50 moves by each side without a capture or pawn move. The game continues unless a player claims. Only the player to move may claim, either for the position on the board or for the position that their next move will create.
 - **By agreement:** one player offers, the other accepts.
 - **Flag fall:** a player who runs out of time loses, unless the opponent has no possible way to give checkmate; then the game is a draw.
+- **Known exception:** blocked positions in which neither side can ever give checkmate are not detected; they end by agreement, by claim or by the 75-move rule.
 
 ## 3. Game modes and room flow
 
@@ -89,6 +90,7 @@ The look follows Lichess: plain, dark theme by default, the board at the centre,
 - **Game screen:** board on the left; on the right the two clocks with the move list between them, and resign/draw buttons below. When a draw can be claimed (Section 2.4), the draw button becomes "Claim draw". On phones the clocks move above and below the board.
 - **Setup screen:** the board shows only the player's own half; the 8 pieces wait in a pocket under the board and are dragged onto the back rank. Next to it: "Random", "Classical", "Saved setups" and "Ready" buttons. Unusual choices (same-colour bishops, king not between rooks) get a small informational note, never a warning.
 - **Castling hints:** when the king is selected, the destination of every legal castling move and the square the rook will land on are highlighted, so players learn the rule by seeing it.
+- **Claiming a draw:** the draw button becomes "Claim draw" whenever the player to move has a valid claim (Section 2.4). If the position on the board already qualifies, one click ends the game. Otherwise the click highlights only the moves that would create a qualifying position; choosing one claims the draw without playing the move, and clicking anywhere else cancels. An invalid claim is therefore impossible in the UI; the server rejects one without a time penalty.
 - **Reveal moment:** both setups appear at the same time with a short animation. This is the one "show" moment, carrying the excitement of the hidden setup.
 
 **Licence note:** Chessground is GPL-3.0; a site that uses it must also publish its source code under the GPL. The repository is public from the start.
@@ -112,6 +114,8 @@ Why these choices:
 - **Why not the Lichess server (lila):** it is written in Scala and far too large for one variant. A move to a fork of pychess-variants will be reconsidered at the "real site" stage.
 
 **Deployment:** one small server (for example Fly.io or Hetzner), one process, HTTPS. Rooms live in memory; if the server restarts, running games are lost. This is acceptable for version 1.
+
+**Preview (stages 2–3):** the web app does not need a server yet, so GitHub Actions publishes it to GitHub Pages on every push to `main`.
 
 ### 5.1 Repository layout
 
