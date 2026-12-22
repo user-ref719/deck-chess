@@ -39,3 +39,56 @@ cg-board square.claim-origin {
 .cg-wrap cg-auto-pieces piece {
   opacity: 0.6;
 }
+
+/*
+ * Coordinates stand next to the board, where no piece covers them. Chessground's own colours alternate
+ * and are hard to read; the :nth-child(n) only makes these rules strong enough to override them.
+ */
+.cg-wrap coords {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 1;
+}
+
+.cg-wrap coords.files coord:nth-child(n),
+.cg-wrap coords.ranks coord:nth-child(n) {
+  color: var(--text);
+  transform: none;
+}
+
+.cg-wrap coords.files {
+  top: calc(100% + 4px);
+  bottom: auto;
+  left: 0;
+  height: auto;
+}
+
+.cg-wrap coords.files coord {
+  flex-basis: 0;
+}
+
+.cg-wrap coords.ranks {
+  top: 0;
+  left: -14px;
+}
+
+.cg-wrap coords.ranks coord {
+  display: flex;
+  flex-basis: 0;
+  align-items: center;
+}
+
+/* No room next to the board on phones: the numbers move into the corners of the squares. */
+@media (max-width: 800px) {
+  .cg-wrap coords.ranks {
+    top: 2px;
+    left: 2px;
+    z-index: 3;
+  }
+
+  .cg-wrap coords.ranks coord:nth-child(n) {
+    align-items: start;
+    color: #3d2b16;
+  }
+}
