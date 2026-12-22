@@ -1,0 +1,23 @@
+# How Render builds and starts the game server (Section 5 of DESIGN.md).
+services:
+  - type: web
+    name: deck-chess-server
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    # Waits until all tests on GitHub have passed.
+    autoDeployTrigger: checksPass
+    # Corepack comes with Node 22 and provides the pnpm version named in package.json.
+    buildCommand: corepack pnpm install --frozen-lockfile --prod --filter "server..."
+    startCommand: node --disable-warning=ExperimentalWarning apps/server/src/main.ts
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.0
+      # Invite links lead to this address.
+      - key: WEB_URL
+        value: https://user-ref719.github.io/deck-chess/
+      # The free plan has no permanent disk, so this file is empty again after every restart.
+      - key: DATABASE_PATH
+        value: games.sqlite
