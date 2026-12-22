@@ -124,8 +124,28 @@ The look follows Lichess: plain, dark theme by default, the board at the centre,
 - **Claiming a draw:** the draw button becomes "Claim draw" whenever the player to move has a valid claim (Section 2.4). If the position on the board already qualifies, one click ends the game. Otherwise the click highlights only the moves that would create a qualifying position; choosing one claims the draw without playing the move, and clicking anywhere else cancels. An invalid claim is therefore impossible in the UI; the server rejects one without a time penalty.
 - **Reveal moment:** both setups appear at the same time with a short animation. This is the one "show" moment, carrying the excitement of the hidden setup.
 - **Series summary:** one row per game with both setups side by side in the colours in which they were played, and the result between them.
+- **Sounds:** both players hear every move; Section 4.1 says what is played when. A button on every screen turns all sounds off, and the browser remembers the choice.
 
 **Licence note:** Chessground is GPL-3.0; a site that uses it must also publish its source code under the GPL. The repository is public from the start.
+
+### 4.1 Sounds
+
+There are six short sounds: move, capture, win, loss, draw and notification. They belong to the site and are loaded before they are needed. In the table, "piece" is the move or the capture sound, whichever fits the move (en passant is a capture); `@` gives the start in seconds, speed and volume are 1 unless given.
+
+| Move | Sounds |
+| --- | --- |
+| Any other move | piece @ 0 |
+| Castling | move @ 0; move @ 0.13, speed 0.94, volume 0.85 |
+| Check | piece @ 0; notification @ 0.09 (after a capture @ 0.2), speed 1.5, volume 0.5 |
+| Promotion | piece @ 0; notification @ 0.10, 0.20 and 0.30 with speeds 1.2, 1.5 and 1.8, volume 0.45 (after a capture 0.1 later) |
+| Stalemate | piece @ 0; move @ 0.18, speed 0.7, volume 0.7; result @ 0.65 |
+| Checkmate | piece @ 0; move @ 0.18, speed 0.6; move @ 0.32, speed 0.5; result @ 0.75 |
+
+- **One pattern per move:** if several fit, the first of checkmate, stalemate, promotion, check, castling is played. The one exception is castling with check: after the two strokes the check notification follows @ 0.22.
+- **Result:** the winner hears the win, the loser the loss, and after a draw both hear the draw sound. If a move ended the game in another way than by checkmate or stalemate, the result starts @ 0.65. If the game also ends the series, only the result of the series counts. On one device a win by either player plays the win sound.
+- **Notification:** when the opponent enters the room, at the reveal, and when the opponent offers a draw or a rematch. Two in a row, once per game, when the own clock falls to 20 seconds.
+- **Setup phase:** a quiet move sound (volume 0.4) in each of the last 5 seconds, unless the own setup has been submitted.
+- **Nothing old:** what happened while the page was closed or disconnected stays silent, and so does everything before the first touch, because browsers forbid it.
 
 ## 5. Architecture
 
