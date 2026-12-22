@@ -1,0 +1,41 @@
+:root {
+  --page: #161512;
+  --panel: #262421;
+  --raised: #302e2c;
+  --line: #404040;
+  --text: #bababa;
+  --dim: #8c8c8c;
+  --accent: #3692e7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: 'Noto Sans', system-ui, sans-serif;
+}
+
+a {
+  color: var(--accent);
+}
+
+/* Squares that Chessground draws, marked by boardConfig.ts. */
+cg-board square.castling-king {
+  background-color: rgb(54 146 231 / 60%);
+}
+
+cg-board square.castling-rook {
+  background-color: rgb(230 145 0 / 60%);
+}
+
+cg-board square.claim-origin {
+  background-color: rgb(54 146 231 / 50%);
+}
+
+.cg-wrap cg-auto-pieces piece {
+  opacity: 0.6;
+}

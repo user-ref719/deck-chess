@@ -1,0 +1,70 @@
+<script lang="ts">
+  import type { Color, NormalMove } from 'rules';
+  import type { BoardKey } from './boardMoves.ts';
+
+  interface Props {
+    square: BoardKey;
+    color: Color;
+    moves: readonly NormalMove[];
+    onchoose: (move: NormalMove) => void;
+    oncancel: () => void;
+  }
+
+  const { square, color, moves, onchoose, oncancel }: Props = $props();
+
+  const file = $derived('abcdefgh'.indexOf(square.charAt(0)));
+</script>
+
+<!-- The cg-wrap class gives the buttons the same piece images as the board. -->
+<div class="chooser cg-wrap" role="dialog" aria-label="Promote to">
+  <button class="backdrop" aria-label="Cancel promotion" onclick={oncancel}></button>
+  {#each moves as move, index (move.promotion)}
+    <button
+      class="choice"
+      aria-label={move.promotion}
+      style:left="{file * 12.5}%"
+      style:top="{(color === 'white' ? index : 7 - index) * 12.5}%"
+      onclick={() => onchoose(move)}
+    >
+      <piece class="{color} {move.promotion}"></piece>
+    </button>
+  {/each}
+</div>
+
+<style>
+  .chooser {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+  }
+
+  button {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .backdrop {
+    inset: 0;
+    background: rgb(22 21 18 / 60%);
+  }
+
+  .choice {
+    width: 12.5%;
+    height: 12.5%;
+    border-radius: 50%;
+    background: radial-gradient(#fff, #999);
+  }
+
+  .choice:hover,
+  .choice:focus-visible {
+    border-radius: 0;
+    background: radial-gradient(#ffd59a, #d64f00);
+  }
+
+  .choice piece {
+    width: 100%;
+    height: 100%;
+  }
+</style>

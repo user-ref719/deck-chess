@@ -1,0 +1,23 @@
+{
+  "name": "web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "pnpm typecheck && node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@lichess-org/chessground": "^10.5.0",
+    "rules": "workspace:*"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "svelte": "^5.63.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

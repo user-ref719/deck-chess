@@ -17,3 +17,9 @@ export const fenFromSetups = (whiteCode: string, blackCode: string): string => {
   const castling = rookFiles(whiteCode) + rookFiles(blackCode).toLowerCase();
   return `${board} w ${castling} - 0 1`;
 };
+
+/** Every distinct setup is equally likely. `random` returns numbers from 0 up to, but not including, 1. */
+export const randomSetupCode = (random: () => number = Math.random): string => {
+  const rest = [...CLASSICAL_SETUP];
+  return Array.from(CLASSICAL_SETUP, () => rest.splice(Math.floor(random() * rest.length), 1).join('')).join('');
+};
