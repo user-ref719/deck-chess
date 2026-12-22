@@ -55,6 +55,8 @@ export const startServer = async (port: number, host: string, options: ServerOpt
     // Broken connections are normal: the WebSocket library closes them by itself.
     errorHandler: () => {},
   });
+  // The web app comes from another address and may only read the answer if this header allows it.
+  app.get('/health', (_request, reply) => reply.header('access-control-allow-origin', '*').send({ status: 'ok' }));
   app.get('/ws', { websocket: true }, socket => {
     connectSocket(socket, settings.heartbeatMs, wire => new Session(lobby, wire));
   });

@@ -81,6 +81,21 @@ describe('setup phase', () => {
     test.time.advance(60_000);
     equal(boris.last('game:start').setups.white, 'NRKBBQRN');
   });
+
+  test('the default setup can be changed or withdrawn at any time, for the next reveal', () => {
+    const players = setupPhase({ annasDefault: 'BBNNRRQK' });
+    const { test, anna, boris } = players;
+    anna.send({ type: 'setup:default', setup: 'NRKBBQRN' });
+    test.time.advance(60_000);
+    equal(boris.last('game:start').setups.white, 'NRKBBQRN');
+
+    anna.send({ type: 'setup:default', setup: undefined });
+    anna.send({ type: 'resign' });
+    anna.send({ type: 'rematch:offer' });
+    boris.send({ type: 'rematch:accept' });
+    test.time.advance(60_000);
+    equal(boris.last('game:start').setups.white, 'RNBQKBNR');
+  });
 });
 
 describe('rematch', () => {

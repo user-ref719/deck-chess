@@ -15,11 +15,13 @@ const beforeStart = (messages: ServerMessage[]): ServerMessage[] => {
 const comparable = (messages: ServerMessage[], random: string[]): string =>
   random.reduce((text, secret) => text.replaceAll(secret, '*'), JSON.stringify(messages));
 
+type Way = 'submitted' | 'default' | 'changed default';
+
 /**
  * Anna uses `secret` in every way there is before the reveal, while Boris and a stranger try
  * everything that could make the server talk. Returns all they received.
  */
-const whatOthersLearn = (secret: string, how: 'submitted' | 'default', setups: RoomSetup = {}): string => {
+const whatOthersLearn = (secret: string, how: Way, setups: RoomSetup = {}): string => {
   const players = setupPhase({ ...setups, ...(how === 'default' && { annasDefault: secret }) });
   const { test, roomId, anna, boris } = players;
   const stranger = test.connect();
@@ -27,6 +29,7 @@ const whatOthersLearn = (secret: string, how: 'submitted' | 'default', setups: R
   const annasToken = anna.last('room:created').playerToken;
   const borissToken = boris.last('room:joined').playerToken;
 
+  if (how === 'changed default') anna.send({ type: 'setup:default', setup: secret });
   if (how === 'submitted') {
     anna.send({ type: 'setup:submit', setup: secret });
     equal(anna.refused({ type: 'setup:submit', setup: secret }), 'setupAlreadySubmitted');
@@ -51,7 +54,7 @@ const whatOthersLearn = (secret: string, how: 'submitted' | 'default', setups: R
 
   // The reveal itself: everything before `game:start` still has to be silent.
   borisAgain.send({ type: 'setup:submit', setup: 'RNBQKBNR' });
-  if (how === 'default') test.time.advance(60_000);
+  if (how !== 'submitted') test.time.advance(60_000);
   equal(borisAgain.last('game:start').setups.white, secret);
 
   const received = others.flatMap(({ received }) => beforeStart(received));
@@ -60,7 +63,8 @@ const whatOthersLearn = (secret: string, how: 'submitted' | 'default', setups: R
 };
 
 describe('nobody learns a setup before the reveal', () => {
-  for (const [how, secrets] of [['submitted', SECRETS], ['default', DEFAULT_SECRETS]] as const) {
+  const ways = [['submitted', SECRETS], ['default', DEFAULT_SECRETS], ['changed default', DEFAULT_SECRETS]] as const;
+  for (const [how, secrets] of ways) {
     test(`${how}: it is in no message`, () => {
       for (const secret of secrets) {
         const learned = whatOthersLearn(secret, how).toUpperCase();

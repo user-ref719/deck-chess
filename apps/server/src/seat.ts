@@ -16,7 +16,7 @@ export interface Seat {
   /** Secret: whoever knows it is this player. */
   readonly token: string;
   /** Secret until the reveal, like `setup`. */
-  readonly defaultSetup: string | undefined;
+  defaultSetup: string | undefined;
   setup: string | undefined;
   color: Color | undefined;
   client: Client | undefined;

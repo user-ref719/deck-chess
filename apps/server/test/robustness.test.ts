@@ -99,6 +99,32 @@ test('a connection that has silently died is noticed', async () => {
   });
 });
 
+describe('being reachable', () => {
+  test('any web page may ask whether the server is awake', async () => {
+    await withServer({}, async ({ server }) => {
+      const answer = await fetch(`http://127.0.0.1:${server.port}/health`);
+      equal(answer.status, 200);
+      equal(answer.headers.get('access-control-allow-origin'), '*');
+    });
+  });
+
+  test('a connected page hears a heartbeat, also outside a room', async () => {
+    await withServer({ settings: { heartbeatMs: 20 } }, async ({ connect }) => {
+      await connect().wait('heartbeat', 2);
+    });
+  });
+
+  test('a keepalive is taken without an answer, in a room and outside', () => {
+    const { test, anna, boris } = setupPhase();
+    const stranger = test.connect();
+    for (const player of [anna, boris, stranger]) {
+      const before = player.received.length;
+      player.send({ type: 'keepalive' });
+      equal(player.received.length, before);
+    }
+  });
+});
+
 describe('errors inside the server', () => {
   test('are answered and logged without giving the setup away', async () => {
     const pickColor = (): never => {

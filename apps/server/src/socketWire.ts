@@ -1,3 +1,4 @@
+import type { ServerMessage } from './protocol.ts';
 import type { CloseReason } from './seat.ts';
 import type { Session, Wire } from './session.ts';
 
@@ -16,6 +17,9 @@ const CLOSE_CODES: Record<CloseReason, number> = { tooManyMessages: 1008, replac
 
 const NOT_A_MESSAGE = '';
 
+/** Pings do not reach the code of a web page, so the browser gets a message of its own to watch for. */
+const HEARTBEAT = JSON.stringify({ type: 'heartbeat' } satisfies ServerMessage);
+
 /** Pings regularly: a phone that loses its network does not close the connection by itself. */
 const dropWhenSilent = (socket: Socket, heartbeatMs: number): void => {
   let answered = true;
@@ -23,6 +27,7 @@ const dropWhenSilent = (socket: Socket, heartbeatMs: number): void => {
     if (!answered) return socket.terminate();
     answered = false;
     socket.ping();
+    socket.send(HEARTBEAT);
   }, heartbeatMs);
   socket.on('pong', () => {
     answered = true;

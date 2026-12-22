@@ -94,6 +94,11 @@ export class Room {
     this.#announceState();
   }
 
+  /** Counts from the next reveal, so it can be changed even while a game is running. */
+  changeDefaultSetup(seat: Seat, setup: string | undefined): void {
+    seat.defaultSetup = setup;
+  }
+
   submitSetup(seat: Seat, setup: string): void {
     if (this.phase !== 'setup') throw new Rejection('notInSetupPhase');
     if (seat.setup !== undefined) throw new Rejection('setupAlreadySubmitted');
