@@ -82,11 +82,11 @@
   {/if}
 
   {#if game.result}
-    <div class="column">
-      <CopyButton text={game.result.pgn} label="Copy PGN" />
+    <div class="buttons">
       <button disabled={!isLinked || hasOfferedRematch} onclick={() => onrequest('rematch:offer')}>
         {isOfferedRematch ? 'Accept the rematch' : hasOfferedRematch ? 'Rematch offered' : 'Rematch'}
       </button>
+      <CopyButton text={game.result.pgn} label="Copy PGN" />
     </div>
   {:else if isResigning}
     <p class="question">Do you really want to resign?</p>
@@ -131,8 +131,7 @@
     padding: 0.7rem 1rem;
   }
 
-  .away,
-  .column {
+  .away {
     display: grid;
     border-top: 1px solid var(--line);
   }

@@ -28,7 +28,11 @@ export const readServerUrl = (text: string | undefined): URL | undefined => {
   const address = text?.trim();
   if (!address) return undefined;
   const withScheme = /^https?:\/\//i.test(address) ? address : `https://${address}`;
-  return URL.canParse(withScheme) ? new URL(withScheme) : undefined;
+  try {
+    return new URL(withScheme);
+  } catch {
+    return undefined;
+  }
 };
 
 const socketUrl = (serverUrl: URL): URL => {

@@ -17,6 +17,12 @@
 {/if}
 
 <style>
+  /* Below the buttons, if they stand in a grid. */
+  p,
+  textarea {
+    grid-column: 1 / -1;
+  }
+
   p {
     margin: 0.6rem 1rem;
     font-size: 0.85rem;
