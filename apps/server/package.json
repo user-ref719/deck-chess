@@ -1,0 +1,20 @@
+{
+  "name": "server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "pnpm typecheck && node --disable-warning=ExperimentalWarning --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@fastify/websocket": "^11.3.8",
+    "fastify": "^5.12.10",
+    "rules": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}

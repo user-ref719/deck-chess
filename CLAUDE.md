@@ -43,6 +43,8 @@ Keep this section up to date as the project grows.
 - Install: `pnpm install`
 - All tests: `pnpm test`
 - Rules engine tests: `pnpm --filter rules test`
+- Server tests: `pnpm --filter server test`
 - Web app tests: `pnpm --filter web test`
 - Run locally: `pnpm dev`, then open the address it prints
+- Run the server locally: `pnpm --filter server start` (settings: `PORT`, `HOST`, `DATABASE_PATH`, `WEB_URL`)
 - Build the site: `pnpm build` (GitHub Actions publishes it on every push to `main`)

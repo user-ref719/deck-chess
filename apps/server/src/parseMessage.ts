@@ -1,0 +1,107 @@
+import { isValidSetupCode } from 'rules';
+import type { ClientMessage, TimeControl } from './protocol.ts';
+import { type ErrorCode, Rejection } from './rejection.ts';
+
+type Fields = Readonly<Record<string, unknown>>;
+
+type Parsers = { [Type in ClientMessage['type']]: (fields: Fields) => ClientMessage };
+
+const MAX_NAME_LENGTH = 30;
+const FORBIDDEN_IN_NAMES = /[\p{Cc}\p{Cs}\p{Bidi_Control}]/u;
+const INITIAL_SECONDS = { min: 15, max: 3 * 60 * 60 };
+const INCREMENT_SECONDS = { min: 0, max: 3 * 60 };
+
+const isFields = (value: unknown): value is Fields =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const text = (value: unknown, code: ErrorCode = 'invalidMessage'): string => {
+  if (typeof value !== 'string') throw new Rejection(code);
+  return value;
+};
+
+const optional = <T>(value: unknown, parse: (value: unknown) => T): T | undefined =>
+  value === undefined || value === null ? undefined : parse(value);
+
+const playerName = (value: unknown): string => {
+  const name = text(value, 'invalidName').trim();
+  if (name.length === 0 || name.length > MAX_NAME_LENGTH || FORBIDDEN_IN_NAMES.test(name)) {
+    throw new Rejection('invalidName');
+  }
+  return name;
+};
+
+const setupCode = (value: unknown): string => {
+  const code = text(value, 'invalidSetup');
+  if (!isValidSetupCode(code)) throw new Rejection('invalidSetup');
+  return code;
+};
+
+const wholeNumber = (value: unknown, { min, max }: { min: number; max: number }): number => {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
+    throw new Rejection('invalidTimeControl');
+  }
+  return value;
+};
+
+const timeControl = (value: unknown): TimeControl => {
+  if (!isFields(value)) throw new Rejection('invalidTimeControl');
+  return {
+    initialSeconds: wholeNumber(value.initialSeconds, INITIAL_SECONDS),
+    incrementSeconds: wholeNumber(value.incrementSeconds, INCREMENT_SECONDS),
+  };
+};
+
+const colorBlindMode = (value: unknown): 'colorBlind' => {
+  if (value !== 'colorBlind') throw new Rejection('modeNotAvailable');
+  return value;
+};
+
+const PARSERS: Parsers = {
+  'room:create': fields => ({
+    type: 'room:create',
+    mode: colorBlindMode(fields.mode),
+    timeControl: timeControl(fields.timeControl),
+    playerName: playerName(fields.playerName),
+    defaultSetup: optional(fields.defaultSetup, setupCode),
+  }),
+  'room:join': fields => ({
+    type: 'room:join',
+    roomId: text(fields.roomId),
+    playerName: playerName(fields.playerName),
+    defaultSetup: optional(fields.defaultSetup, setupCode),
+  }),
+  'room:reconnect': fields => ({
+    type: 'room:reconnect',
+    roomId: text(fields.roomId),
+    playerToken: text(fields.playerToken),
+  }),
+  'setup:submit': fields => ({ type: 'setup:submit', setup: setupCode(fields.setup) }),
+  move: fields => ({ type: 'move', uci: text(fields.uci) }),
+  'draw:claim': fields => ({ type: 'draw:claim', uci: optional(fields.uci, text) }),
+  'draw:offer': () => ({ type: 'draw:offer' }),
+  'draw:accept': () => ({ type: 'draw:accept' }),
+  resign: () => ({ type: 'resign' }),
+  'win:claim': () => ({ type: 'win:claim' }),
+  'rematch:offer': () => ({ type: 'rematch:offer' }),
+  'rematch:accept': () => ({ type: 'rematch:accept' }),
+};
+
+const isMessageType = (value: string): value is ClientMessage['type'] => Object.hasOwn(PARSERS, value);
+
+const parseJson = (json: string): unknown => {
+  try {
+    return JSON.parse(json);
+  } catch {
+    // The original error quotes the message, which may contain a setup.
+    throw new Rejection('invalidMessage');
+  }
+};
+
+/** Trusts nothing about `json`; throws a `Rejection` unless it is a complete, well-formed message. */
+export const parseMessage = (json: string): ClientMessage => {
+  const fields = parseJson(json);
+  if (!isFields(fields)) throw new Rejection('invalidMessage');
+  const type = text(fields.type);
+  if (!isMessageType(type)) throw new Rejection('invalidMessage');
+  return PARSERS[type](fields);
+};

@@ -162,7 +162,7 @@ All messages are JSON over one WebSocket connection per player.
 - **Default setup:** it is as secret as a submitted setup. The server needs it in advance, because the player may be disconnected when the setup phase runs out.
 - **Look time:** moves are rejected during the 10 seconds after the reveal, so both players really get them.
 - **Draw offer:** it stays open until the opponent accepts it or makes a move.
-- **Disconnected opponent:** the clock keeps running. `win:claim` succeeds once the opponent has been disconnected for 60 s without a break; time before the start of the game does not count.
+- **Disconnected opponent:** the clock keeps running. `win:claim` succeeds once the opponent has been disconnected for 60 s without a break; time before White's clock starts does not count.
 - **Rematch:** when both players agree, the same room returns to the setup phase, with new setups and new random colours.
 - **Errors:** an error text never repeats what a client sent, so it cannot give a setup away.
 

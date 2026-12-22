@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // WebWorker describes the web-standard globals that Node also has: timers, URL, crypto, WebSocket.
+    "lib": ["ES2023", "WebWorker"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": []
+  },
+  "include": ["src", "test", "../../packages/rules/test/support/node-test.d.ts"]
+}
