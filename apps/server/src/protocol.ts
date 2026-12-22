@@ -1,6 +1,8 @@
 import type { Color, GameEnd } from 'rules';
 import type { ErrorCode } from './rejection.ts';
 
+export type { ErrorCode };
+
 /** The messages of Section 5.2 of DESIGN.md. Colour-choice mode comes in stage 5. */
 export type Mode = 'colorBlind';
 

@@ -1,8 +1,14 @@
-import type { Color, GameEnd } from 'rules';
+import type { Color } from 'rules';
+import type { EndReason } from 'server/protocol';
+
+export interface GameOutcome {
+  reason: EndReason;
+  winner: Color | undefined;
+}
 
 export const COLOR_NAMES: Record<Color, string> = { white: 'White', black: 'Black' };
 
-const END_REASONS: Record<GameEnd['reason'], string> = {
+const END_REASONS: Record<EndReason, string> = {
   checkmate: 'Checkmate',
   stalemate: 'Stalemate',
   insufficientMaterial: 'Insufficient material',
@@ -10,16 +16,20 @@ const END_REASONS: Record<GameEnd['reason'], string> = {
   fivefoldRepetition: 'Fivefold repetition',
   fiftyMoveRule: '50-move rule',
   seventyFiveMoveRule: '75-move rule',
+  resignation: 'Resignation',
+  abandonment: 'The opponent left',
+  timeout: 'Time out',
+  agreement: 'Agreement',
 };
 
 export const turnText = (turn: Color): string => `${COLOR_NAMES[turn]} to move`;
 
-export const scoreText = ({ winner }: GameEnd): string => {
+export const scoreText = ({ winner }: GameOutcome): string => {
   if (!winner) return '½–½';
   return winner === 'white' ? '1–0' : '0–1';
 };
 
-export const endText = ({ reason, winner }: GameEnd): string =>
+export const endText = ({ reason, winner }: GameOutcome): string =>
   `${END_REASONS[reason]} · ${winner ? `${COLOR_NAMES[winner]} wins` : 'Draw'}`;
 
 export interface MoveRow {

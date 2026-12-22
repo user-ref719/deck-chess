@@ -5,14 +5,17 @@
   interface Props {
     square: BoardKey;
     color: Color;
+    orientation: Color;
     moves: readonly NormalMove[];
     onchoose: (move: NormalMove) => void;
     oncancel: () => void;
   }
 
-  const { square, color, moves, onchoose, oncancel }: Props = $props();
+  const { square, color, orientation, moves, onchoose, oncancel }: Props = $props();
 
   const file = $derived('abcdefgh'.indexOf(square.charAt(0)));
+  const column = $derived(orientation === 'white' ? file : 7 - file);
+  const isAtTop = $derived(color === orientation);
 </script>
 
 <!-- The cg-wrap class gives the buttons the same piece images as the board. -->
@@ -22,8 +25,8 @@
     <button
       class="choice"
       aria-label={move.promotion}
-      style:left="{file * 12.5}%"
-      style:top="{(color === 'white' ? index : 7 - index) * 12.5}%"
+      style:left="{column * 12.5}%"
+      style:top="{(isAtTop ? index : 7 - index) * 12.5}%"
       onclick={() => onchoose(move)}
     >
       <piece class="{color} {move.promotion}"></piece>

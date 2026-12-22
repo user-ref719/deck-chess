@@ -1,7 +1,7 @@
 import { deepEqual, equal, throws } from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { makeUci, type NormalMove, parseUciMove, Position } from 'rules';
-import { LocalGame } from '../src/localGame.ts';
+import { GameRecord } from '../src/gameRecord.ts';
 
 const KNIGHTS_OUT_AND_BACK = 'g1f3 g8f6 f3g1 f6g8';
 
@@ -11,8 +11,8 @@ const uci = (text: string): NormalMove => {
   return move;
 };
 
-const classicalGame = (moves: string): LocalGame => {
-  const game = new LocalGame(Position.fromSetups('RNBQKBNR', 'RNBQKBNR'));
+const classicalGame = (moves: string): GameRecord => {
+  const game = new GameRecord(Position.fromSetups('RNBQKBNR', 'RNBQKBNR'));
   for (const move of moves.split(' ')) game.play(uci(move));
   return game;
 };

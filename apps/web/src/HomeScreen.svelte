@@ -1,0 +1,48 @@
+<script lang="ts">
+  interface Props {
+    /** Whether this copy of the site knows the address of a game server. */
+    isOnlineAvailable: boolean;
+    ononline: () => void;
+    onlocal: () => void;
+  }
+
+  const { isOnlineAvailable, ononline, onlocal }: Props = $props();
+</script>
+
+<main class="card">
+  <h1>Deck Chess</h1>
+  <p>Chess in which you build your own back rank, hidden from your opponent.</p>
+  <div class="choices panel">
+    <button disabled={!isOnlineAvailable} onclick={ononline}>
+      <strong>Play online with a friend</strong>
+      {isOnlineAvailable ? 'Create a room and send your friend the link.' : 'Online play is not set up on this site yet.'}
+    </button>
+    <button onclick={onlocal}>
+      <strong>Play on this device</strong>
+      Two players take turns on one screen.
+    </button>
+  </div>
+</main>
+
+<style>
+  .choices {
+    margin-top: 1.5rem;
+  }
+
+  button {
+    padding: 1.3rem 1rem;
+    color: var(--dim);
+    text-align: left;
+  }
+
+  button + button {
+    border-top: 1px solid var(--line);
+  }
+
+  strong {
+    display: block;
+    margin-bottom: 0.3rem;
+    color: var(--text);
+    font-size: 1.15rem;
+  }
+</style>

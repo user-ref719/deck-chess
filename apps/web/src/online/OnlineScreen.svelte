@@ -1,0 +1,132 @@
+<script lang="ts">
+  import { onDestroy } from 'svelte';
+  import { showTopOfPage } from '../page.ts';
+  import type { SetupLibrary } from '../setupLibrary.ts';
+  import InvitePanel from './InvitePanel.svelte';
+  import type { Network } from './network.ts';
+  import OnlineGameScreen from './OnlineGameScreen.svelte';
+  import { type Entry, OnlineRoom, type OnlineView, opponentIn } from './onlineRoom.ts';
+  import OnlineSetupScreen from './OnlineSetupScreen.svelte';
+  import { LINK_TEXTS, problemText } from './onlineText.ts';
+  import type { PlayerMemory } from './playerMemory.ts';
+  import RoomForm from './RoomForm.svelte';
+
+  interface Props {
+    network: Network;
+    library: SetupLibrary;
+    memory: PlayerMemory;
+    /** The room in the page's address, if there is one. */
+    roomId: string | undefined;
+    /** The player has a seat in this room now, so the page's address should lead there. */
+    onenter: (roomId: string) => void;
+  }
+
+  const { network, library, memory, roomId, onenter }: Props = $props();
+
+  let onlineRoom = $state.raw<OnlineRoom>();
+  let view = $state.raw<OnlineView>();
+
+  const showView = (next: OnlineView): void => {
+    const hasEntered = !view?.seat && next.seat;
+    const hasNewPhase = view?.room?.phase !== next.room?.phase;
+    view = next;
+    if (hasEntered) onenter(hasEntered.roomId);
+    if (hasNewPhase && next.room?.phase !== 'finished') showTopOfPage();
+  };
+
+  const enter = (entry: Entry): void => {
+    onlineRoom?.leave();
+    onlineRoom = new OnlineRoom(entry, {
+      network,
+      memory,
+      defaultSetup: () => library.defaultSetup()?.code,
+      onchange: showView,
+    });
+    view = onlineRoom.view;
+  };
+
+  const returnToSeat = (): void => {
+    const seat = roomId === undefined ? undefined : memory.seat(roomId);
+    if (seat) enter({ how: 'return', seat });
+  };
+
+  returnToSeat();
+  onDestroy(() => onlineRoom?.leave());
+
+  const checkConnection = (): void => {
+    if (!document.hidden) onlineRoom?.checkConnection();
+  };
+
+  /** Tells a player who is looking at another tab what is going on. */
+  const title = $derived.by(() => {
+    const { room, game } = view ?? {};
+    if (room?.phase === 'setup') return `${opponentIn(room)?.name} is here – build your setup`;
+    if (room?.phase === 'playing' && game?.snapshot.position.turn === game?.you) return 'Your move – Deck Chess';
+    return 'Deck Chess';
+  });
+</script>
+
+<svelte:head><title>{title}</title></svelte:head>
+<svelte:window ononline={checkConnection} />
+<svelte:document onvisibilitychange={checkConnection} />
+
+{#if !onlineRoom || !view || (view.problem && !view.seat)}
+  <RoomForm
+    {network}
+    {memory}
+    invitedTo={roomId}
+    error={view?.problem && problemText(view.problem)}
+    onsubmit={enter}
+  />
+{:else if view.problem && !view.game?.result}
+  <main class="card panel">
+    <p role="alert">{problemText(view.problem)}</p>
+    {#if view.problem.code === 'replaced'}
+      <button class="active" onclick={returnToSeat}>Play here</button>
+    {:else}
+      <p><a href="./">Back to the start page</a></p>
+    {/if}
+  </main>
+{:else if !view.room}
+  <main class="card panel">
+    <p role="status">{LINK_TEXTS[view.link]}</p>
+  </main>
+{:else}
+  {#if view.room.phase === 'waiting'}
+    <InvitePanel {view} room={view.room} />
+  {:else if view.room.phase === 'setup'}
+    <OnlineSetupScreen
+      {view}
+      room={view.room}
+      {library}
+      onready={code => onlineRoom?.submitSetup(code)}
+      ondefaultchange={() => onlineRoom?.sendDefaultSetup()}
+    />
+  {:else if view.game}
+    <!-- The board is built for one side. After a long absence this may be another game than before. -->
+    {#key view.game.you}
+      <OnlineGameScreen {view} room={view.room} game={view.game} {onlineRoom} />
+    {/key}
+  {/if}
+  {#if view.problem || view.link !== 'connected'}
+    <div class="banner" role="status">
+      {view.problem ? problemText(view.problem) : LINK_TEXTS[view.link]}
+      {#if view.problem?.code === 'replaced'}<button onclick={returnToSeat}>Play here</button>{/if}
+    </div>
+  {/if}
+{/if}
+
+<style>
+  /* Lies over the page, so that the board does not move while somebody is dragging a piece. */
+  .banner {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    padding: 0.8rem 1rem;
+    background: #7a2420;
+    color: #fff;
+    text-align: center;
+  }
+</style>

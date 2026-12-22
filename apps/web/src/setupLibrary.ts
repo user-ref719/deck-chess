@@ -4,6 +4,8 @@ export interface SavedSetup {
   id: string;
   name: string;
   code: string;
+  /** The setup an online game uses when the setup phase runs out; at most one has this mark. */
+  isDefault?: boolean;
 }
 
 export type SetupStorage = Pick<Storage, 'getItem' | 'setItem'>;
@@ -65,12 +67,21 @@ export class SetupLibrary {
     return this.#setups;
   }
 
+  defaultSetup(): SavedSetup | undefined {
+    return this.list().find(({ isDefault }) => isDefault === true);
+  }
+
   save(name: string, code: string): void {
     this.#replace([...this.list(), { id: newId(), name, code }]);
   }
 
   rename(id: string, name: string): void {
     this.#replace(this.list().map(setup => (setup.id === id ? { ...setup, name } : setup)));
+  }
+
+  /** Without an id no setup is the default any more. */
+  setDefault(id: string | undefined): void {
+    this.#replace(this.list().map(({ isDefault, ...setup }) => (setup.id === id ? { ...setup, isDefault: true } : setup)));
   }
 
   remove(id: string): void {

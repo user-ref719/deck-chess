@@ -1,0 +1,30 @@
+<script lang="ts">
+  import { copyText } from './copyText.ts';
+
+  const { text, label }: { text: string; label: string } = $props();
+
+  let outcome = $state<'copied' | 'blocked'>();
+
+  const copy = async (): Promise<void> => {
+    outcome = (await copyText(text)) ? 'copied' : 'blocked';
+  };
+</script>
+
+<button class="active" onclick={copy}>{outcome === 'copied' ? 'Copied ✓' : label}</button>
+{#if outcome === 'blocked'}
+  <p role="alert">The browser blocked copying. Select the text and copy it by hand:</p>
+  <textarea readonly rows="3" aria-label={label} onfocus={event => event.currentTarget.select()}>{text}</textarea>
+{/if}
+
+<style>
+  p {
+    margin: 0.6rem 1rem;
+    font-size: 0.85rem;
+  }
+
+  textarea {
+    margin: 0 1rem 0.8rem;
+    background: var(--page);
+    color: inherit;
+  }
+</style>

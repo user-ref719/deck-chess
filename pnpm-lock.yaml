@@ -36,6 +36,9 @@ importers:
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.4.0
         version: 7.4.0(svelte@5.63.0)(vite@8.4.5)
+      server:
+        specifier: workspace:*
+        version: link:../server
       svelte:
         specifier: ^5.63.0
         version: 5.63.0
