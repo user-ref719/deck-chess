@@ -59,6 +59,27 @@ describe('insufficient material', () => {
   });
 });
 
+describe('whether one player could still give checkmate', () => {
+  const canWhiteMate = (blackRank: string, whiteRank: string): boolean =>
+    Position.fromFen(`${blackRank}/8/8/8/8/8/8/${whiteRank} w - - 0 1`).hasMatingMaterial('white');
+
+  test('not with a lone king, a lone minor piece or bishops on one colour', () => {
+    for (const white of ['4K3', '4KN2', '4KB2', 'B1B1K3']) equal(canWhiteMate('q3k3', white), false, white);
+  });
+
+  test('a lone minor piece is enough when the opponent has pieces that can stand in the way', () => {
+    equal(canWhiteMate('r3k3', '4KN2'), true);
+    equal(canWhiteMate('n3k3', '4KB2'), true);
+    equal(canWhiteMate('1b2k3', '4KB2'), true);
+    equal(canWhiteMate('b3k3', '4KB2'), false);
+  });
+
+  test('always with a queen, a rook, a pawn or two bishops on different colours', () => {
+    for (const white of ['Q3K3', 'R3K3', 'BB2K3', 'NN2K3']) equal(canWhiteMate('4k3', white), true, white);
+    equal(Position.fromFen('4k3/8/8/8/8/8/P7/4K3 w - - 0 1').hasMatingMaterial('white'), true);
+  });
+});
+
 describe('repetition', () => {
   test('the third occurrence can be claimed, the game continues without a claim', () => {
     equal(playedGame(CLASSICAL, `${KNIGHTS_OUT_AND_BACK} g1f3 g8f6 f3g1`).claimableDraw('black'), undefined);
