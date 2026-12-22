@@ -69,9 +69,9 @@ export class Session implements Client {
   #handle(message: ClientMessage): void {
     switch (message.type) {
       case 'room:create': {
-        const { mode, timeControl, playerName, defaultSetup } = message;
+        const { seriesLength, timeControl, playerName, defaultSetup } = message;
         return this.#takeSeat(
-          () => this.#lobby.createRoom({ mode, timeControl }),
+          () => this.#lobby.createRoom({ seriesLength, timeControl }),
           room => room.enter(this, playerName, defaultSetup),
         );
       }
@@ -123,6 +123,10 @@ export class Session implements Client {
         return room.offerRematch(seat);
       case 'rematch:accept':
         return room.acceptRematch(seat);
+      case 'game:next':
+        return room.requestNextGame(seat);
+      case 'series:leave':
+        return room.leaveSeries(seat);
     }
   }
 }

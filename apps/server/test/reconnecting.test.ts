@@ -40,7 +40,7 @@ describe('coming back', () => {
     anna.loseConnection();
     boris.send({ type: 'resign' });
     const again = test.reconnect(roomId, anna.last('room:created').playerToken);
-    deepEqual(again.received.map(({ type }) => type), ['room:state', 'game:sync', 'game:end']);
+    deepEqual(again.received.map(({ type }) => type), ['room:history', 'room:state', 'game:sync', 'game:end']);
     equal(again.last('game:end').result, '1-0');
   });
 

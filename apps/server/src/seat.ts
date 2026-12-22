@@ -1,5 +1,5 @@
-import type { Color } from 'rules';
-import type { PlayerNumber, ServerMessage } from './protocol.ts';
+import type { Color, PlayerNumber } from 'rules';
+import type { ServerMessage } from './protocol.ts';
 
 /** The connection through which one player can be reached at the moment. */
 export interface Client {
@@ -18,7 +18,9 @@ export interface Seat {
   /** Secret until the reveal, like `setup`. */
   defaultSetup: string | undefined;
   setup: string | undefined;
+  /** In the current or, during the setup phase, the coming game; undefined until the colours are drawn. */
   color: Color | undefined;
+  wantsNextGame: boolean;
   client: Client | undefined;
   awaySince: number | undefined;
 }

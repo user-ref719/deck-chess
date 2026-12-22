@@ -2,6 +2,8 @@ export interface Settings {
   setupPhaseMs: number;
   /** Time to look at the position between the reveal and the start of White's clock. */
   lookMs: number;
+  /** How long the players of a series can look at the result before the next setup phase starts. */
+  nextGameMs: number;
   /** How long a player must be disconnected before the opponent may claim the win. */
   winClaimMs: number;
   /** How long a room without a running game survives after the last player has left. */
@@ -24,6 +26,7 @@ const MINUTE = 60 * SECOND;
 export const DEFAULT_SETTINGS: Settings = {
   setupPhaseMs: 60 * SECOND,
   lookMs: 10 * SECOND,
+  nextGameMs: 30 * SECOND,
   winClaimMs: 60 * SECOND,
   emptyRoomMs: 30 * MINUTE,
   finishedRoomMs: 120 * MINUTE,

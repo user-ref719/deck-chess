@@ -10,7 +10,7 @@ test('two players meet, build setups, play a few moves; one resigns and they pla
   const anna = await newPlayer('Anna', CLIPBOARD);
   const boris = await newPlayer('Boris', phone);
 
-  const inviteLink = await anna.createRoom('3+2');
+  const inviteLink = await anna.createRoom({ timeControl: '3+2' });
   await anna.button('Copy link').click();
   expect(await anna.page.evaluate(() => navigator.clipboard.readText())).toBe(inviteLink);
   await boris.join(inviteLink);
@@ -54,6 +54,7 @@ test('two players meet, build setups, play a few moves; one resigns and they pla
   await boris.submitClassicalSetup();
   await expect(anna.text(/White’s clock starts/)).toBeVisible();
   await expect(boris.text(/White’s clock starts/)).toBeVisible();
+  await expect(boris.text('You play White')).toBeVisible();
 });
 
 test('a draw can be agreed', async ({ gameServer, newPlayer }) => {
@@ -130,10 +131,27 @@ test('two people can play on one device without the server', async ({ newPlayer 
   const { page } = players;
   await page.goto('/');
   await players.button(/Play on this device/).click();
-  for (const color of ['White', 'Black']) {
-    await expect(page.getByText(`${color}: build your setup`)).toBeVisible();
-    await players.button('Classical').click();
-    await players.button('Ready').click();
+  await expect(page.getByRole('radio', { name: '4 games' })).toBeChecked();
+  await players.button('Start').click();
+  for (const name of ['Player 1', 'Player 2']) {
+    await expect(page.getByText(`${name}: build your setup`)).toBeVisible();
+    await players.submitClassicalSetup();
   }
   await expect(page.getByText('White to move')).toBeVisible();
+  await players.button('Agree a draw').click();
+  await players.button('Yes, draw').click();
+  await players.expectScore('Game 1 of 4', '½ – ½');
+
+  await players.button('Next game').click();
+  await expect(players.button('Classical')).toBeDisabled();
+  await players.expectEarlierSetups('Earlier setups of Player 2', ['RNBQKBNR']);
+  await players.submitSetup('KRRBNBNQ');
+  await expect(page.getByText('Player 2: build your setup')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'KRRBNBNQ' })).toHaveCount(0);
+  await players.button('Leave the series').click();
+  await players.button('Player 2 leaves').click();
+  await expect(page.getByText('Player 2 has left the series. Player 1 wins it.')).toBeVisible();
+  await expect(page.getByLabel('Summary of the series').getByRole('listitem')).toHaveCount(1);
+  await players.button('Rematch').click();
+  await players.expectScore('Game 1 of 4', '0 – 0');
 });

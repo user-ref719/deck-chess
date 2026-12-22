@@ -7,7 +7,7 @@ import { GAME_SERVER_PORT, SITE_URL } from './addresses.ts';
 export class GameServer {
   #running: RunningServer | undefined;
 
-  /** The room's creator plays White, unless the test wants it otherwise. */
+  /** The room's creator plays White in the first game, unless the test wants it otherwise. */
   async start(settings: Partial<Settings> = {}, creatorColor: Color = 'white'): Promise<void> {
     this.#running = await startServer(GAME_SERVER_PORT, '127.0.0.1', {
       databasePath: ':memory:',

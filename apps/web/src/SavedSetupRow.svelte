@@ -3,6 +3,8 @@
 
   interface Props {
     setup: SavedSetup;
+    /** Whether the king rule forbids this setup in the next game. */
+    isBarred: boolean;
     onload: () => void;
     oncopy: () => void;
     onrename: (name: string) => void;
@@ -10,7 +12,7 @@
     onremove: () => void;
   }
 
-  const { setup, onload, oncopy, onrename, ondefaultchange, onremove }: Props = $props();
+  const { setup, isBarred, onload, oncopy, onrename, ondefaultchange, onremove }: Props = $props();
 
   let mode = $state<'show' | 'rename' | 'delete'>('show');
   let newName = $state('');
@@ -40,8 +42,12 @@
       </div>
     </form>
   {:else}
-    <button class="load" onclick={onload}>
-      <span>{setup.name}{#if setup.isDefault}<small>default</small>{/if}</span>
+    <button class="load" disabled={isBarred} onclick={onload}>
+      <span>
+        {setup.name}
+        {#if setup.isDefault}<small>default</small>{/if}
+        {#if isBarred}<small>king file used</small>{/if}
+      </span>
       <code>{setup.code}</code>
     </button>
     <div class="actions">
@@ -84,6 +90,10 @@
     width: 100%;
     padding: 0.7rem 1rem 0.3rem;
     text-align: left;
+  }
+
+  .load:disabled:disabled {
+    opacity: 0.45;
   }
 
   .load span {

@@ -3,17 +3,18 @@
   import type { Api } from '@lichess-org/chessground/api';
   import { charToRole, type Color, roleToChar } from 'rules';
   import { onMount } from 'svelte';
-  import { backRankFile, backRankSquare, pocketHints, setupBoardConfig } from './setupBoardConfig.ts';
-  import { keepPieces, placePiece, type SetupDraft, swapSquares } from './setupDraft.ts';
+  import { backRankFile, backRankSquare, setupBoardConfig, squareHints } from './setupBoardConfig.ts';
+  import { isKingOn, keepPieces, placePiece, type SetupDraft, swapSquares } from './setupDraft.ts';
   import SetupPocket from './SetupPocket.svelte';
 
   interface Props {
     color: Color;
     draft: SetupDraft;
+    barredKingFiles: readonly number[];
     onchange: (draft: SetupDraft) => void;
   }
 
-  const { color, draft, onchange }: Props = $props();
+  const { color, draft, barredKingFiles, onchange }: Props = $props();
 
   let element: HTMLElement;
   let api = $state.raw<Api>();
@@ -22,7 +23,7 @@
 
   const showDraft = (): void => {
     api?.cancelMove();
-    api?.set(setupBoardConfig(draft, color));
+    api?.set(setupBoardConfig(draft, color, barredKingFiles));
   };
 
   /** Also redraws an unchanged draft, because Chessground has already moved the piece on its own board. */
@@ -34,7 +35,8 @@
 
   const place = (letter: string, square: string): void => {
     const file = backRankFile(color, square);
-    change(file === undefined ? draft : placePiece(draft, letter, file));
+    const next = file === undefined ? draft : placePiece(draft, letter, file);
+    change(isKingOn(next, barredKingFiles) ? draft : next);
   };
 
   const swap = (from: string, to: string): void => {
@@ -93,7 +95,7 @@
   });
 
   $effect(showDraft);
-  $effect(() => api?.set(pocketHints(color, held !== undefined)));
+  $effect(() => api?.set(squareHints(color, held, barredKingFiles)));
 </script>
 
 <svelte:document onpointerdown={pressElsewhere} />

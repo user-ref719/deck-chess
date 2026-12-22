@@ -68,9 +68,37 @@ a {
   font: inherit;
 }
 
+.panel .status {
+  padding: 0.7rem 1rem;
+}
+
+.panel .status strong {
+  display: block;
+  font-size: 1.2rem;
+}
+
+.panel .status p {
+  margin: 0.2rem 0;
+}
+
+.panel .buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
+}
+
+/* A button without a neighbour. */
+.panel .buttons > button:only-child {
+  grid-column: 1 / -1;
+}
+
+.panel .danger:enabled {
+  color: #e88;
+}
+
 /* A board with a column next to it; on phones the column moves below the board. */
 .board-screen {
-  --board-size: min(100vh - 7rem, 100vw - 24rem);
+  --board-size: min(100vh - 9rem, 100vw - 24rem);
 
   display: grid;
   grid-template-columns: var(--board-size) 19rem;
@@ -79,8 +107,14 @@ a {
   padding: 1.5rem 1.5rem 0;
 }
 
+/* Half a board, but with the pocket below it and the opponent's earlier setups above it. */
+.board-screen.setup {
+  --board-size: min((100vh - 9rem) / 1.2, 100vw - 24rem);
+}
+
 @media (max-width: 800px) {
-  .board-screen {
+  .board-screen,
+  .board-screen.setup {
     --board-size: 100vw;
 
     grid-template-columns: 100%;
@@ -120,7 +154,11 @@ a {
   color: #e88;
 }
 
-/* Squares that Chessground draws, marked by boardConfig.ts. */
+/* Squares that Chessground draws, marked by boardConfig.ts and setupBoardConfig.ts. */
+cg-board square.king-barred {
+  background-image: repeating-linear-gradient(135deg, rgb(160 30 25 / 75%) 0 5px, transparent 5px 11px);
+}
+
 cg-board square.castling-king {
   background-color: rgb(54 146 231 / 60%);
 }

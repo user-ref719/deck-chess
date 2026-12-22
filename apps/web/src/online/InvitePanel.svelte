@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { RoomState } from 'server/protocol';
   import CopyButton from '../CopyButton.svelte';
+  import { formatText } from '../seriesText.ts';
   import type { OnlineView } from './onlineRoom.ts';
   import { timeControlText } from './onlineText.ts';
 
@@ -12,11 +13,11 @@
   {#if view.seat?.inviteLink}
     <p>Send this link to your friend:</p>
     <p class="link">{view.seat.inviteLink}</p>
-    <CopyButton text={view.seat.inviteLink} label="Copy link" />
+    <CopyButton text={view.seat.inviteLink} label="Copy link" isMain />
   {/if}
   <p role="status">Waiting for your friend…</p>
   <p class="hint">
-    Time control {timeControlText(room.timeControl)}. Keep this page open: as soon as your friend joins, you both have one
+    {formatText(room.seriesLength)}, time control {timeControlText(room.timeControl)}. Keep this page open: as soon as your friend joins, you both have one
     minute to build your setups.
   </p>
 </main>

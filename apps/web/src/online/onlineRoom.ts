@@ -1,5 +1,6 @@
 import { makeUci, type NormalMove } from 'rules';
-import type { ErrorCode, PlayerState, RoomState, ServerMessage, TimeControl } from 'server/protocol';
+import type { ErrorCode, HistoryEntry, PlayerState, RoomOptions, RoomState, ServerMessage } from 'server/protocol';
+import type { PlayerNames } from '../seriesText.ts';
 import { Connection, type EndOfConnection, type LinkStatus } from './connection.ts';
 import type { Network } from './network.ts';
 import { OnlineGame, type OnlineGameView } from './onlineGame.ts';
@@ -7,9 +8,19 @@ import type { PlayerMemory, SavedSeat } from './playerMemory.ts';
 
 /** How the player gets into the room. `return` needs a seat that the browser remembers. */
 export type Entry =
-  | { how: 'create'; playerName: string; timeControl: TimeControl }
+  | ({ how: 'create'; playerName: string } & RoomOptions)
   | { how: 'join'; playerName: string; roomId: string }
   | { how: 'return'; seat: SavedSeat };
+
+/** Offering a rematch back to an opponent who has already offered one accepts it. */
+export type RoomRequest =
+  | 'draw:offer'
+  | 'draw:accept'
+  | 'resign'
+  | 'win:claim'
+  | 'rematch:offer'
+  | 'game:next'
+  | 'series:leave';
 
 /** Why this page is not in the room, or not any more. */
 export interface Problem {
@@ -24,6 +35,8 @@ export interface OnlineView {
   room: RoomState | undefined;
   /** When `room` arrived; its countdowns have been running since. */
   roomReadAt: number;
+  /** The finished games of the room or the series. */
+  games: readonly HistoryEntry[];
   submittedSetup: string | undefined;
   game: OnlineGameView | undefined;
   problem: Problem | undefined;
@@ -36,10 +49,19 @@ export interface RoomSurroundings {
   onchange(view: OnlineView): void;
 }
 
+/** The server has refused the setup, so the player has to choose another one. */
+const SETUP_IS_REFUSED: readonly string[] = ['kingFileUsed', 'invalidSetup'];
+
 /** These answers mean that the remembered seat does not exist any more. */
 const SEAT_IS_GONE: readonly string[] = ['roomNotFound', 'wrongPlayerToken', 'roomClosed'];
 
 export const opponentIn = (room: RoomState): PlayerState | undefined => room.players[1 - room.you];
+
+/** In the order of the player numbers. */
+export const namesIn = ({ players }: RoomState): PlayerNames => [players[0]?.name ?? '', players[1]?.name ?? ''];
+
+export const isSeriesRunning = ({ seriesLength, seriesEnd }: RoomState): boolean =>
+  seriesLength !== null && seriesEnd === null;
 
 /** One player's side of a room: turns the server's messages into a view and the player's wishes into messages. */
 export class OnlineRoom {
@@ -65,6 +87,7 @@ export class OnlineRoom {
       seat: entry.how === 'return' ? entry.seat : undefined,
       room: undefined,
       roomReadAt: 0,
+      games: [],
       submittedSetup: undefined,
       game: undefined,
       problem: undefined,
@@ -95,8 +118,7 @@ export class OnlineRoom {
     this.#connection.send({ type: 'draw:claim', uci: nextMove && makeUci(nextMove) });
   }
 
-  /** Offering a rematch back to an opponent who has already offered one accepts it. */
-  request(type: 'draw:offer' | 'draw:accept' | 'resign' | 'win:claim' | 'rematch:offer'): void {
+  request(type: RoomRequest): void {
     this.#connection.send({ type });
   }
 
@@ -118,8 +140,8 @@ export class OnlineRoom {
     }
     const defaultSetup = this.#surroundings.defaultSetup();
     if (this.#entry.how === 'create') {
-      const { playerName, timeControl } = this.#entry;
-      this.#connection.send({ type: 'room:create', mode: 'colorBlind', timeControl, playerName, defaultSetup });
+      const { playerName, seriesLength, timeControl } = this.#entry;
+      this.#connection.send({ type: 'room:create', seriesLength, timeControl, playerName, defaultSetup });
     } else if (this.#entry.how === 'join') {
       const { playerName, roomId } = this.#entry;
       this.#connection.send({ type: 'room:join', roomId, playerName, defaultSetup });
@@ -139,6 +161,8 @@ export class OnlineRoom {
         return this.#sitDown({ roomId: message.roomId, playerToken: message.playerToken });
       case 'room:state':
         return this.#showRoom(message, now);
+      case 'room:history':
+        return this.#update({ games: message.games });
       case 'game:start':
         this.#game = new OnlineGame(message, now);
         break;
@@ -158,6 +182,7 @@ export class OnlineRoom {
         this.#game?.finish(message, now);
         break;
       case 'error':
+        if (SETUP_IS_REFUSED.includes(message.code)) this.#update({ submittedSetup: undefined });
         // In a room the rest are harmless: they come when two things cross on the way, and the
         // server's other messages already tell how things stand.
         if (!this.#view.seat || SEAT_IS_GONE.includes(message.code)) this.#stop(message);
@@ -173,7 +198,9 @@ export class OnlineRoom {
 
   #showRoom(room: RoomState, now: number): void {
     if (room.phase === 'setup') this.#game = undefined;
-    const submittedSetup = room.phase === 'setup' ? this.#view.submittedSetup : undefined;
+    // After a long absence the players may already be building for a later game.
+    const isForSameGame = room.phase === 'setup' && room.gameNumber === this.#view.room?.gameNumber;
+    const submittedSetup = isForSameGame ? this.#view.submittedSetup : undefined;
     const isLost = this.#hasJustConnected && submittedSetup !== undefined && !room.players[room.you]?.ready;
     if (isLost) this.#connection.send({ type: 'setup:submit', setup: submittedSetup });
     this.#hasJustConnected = false;

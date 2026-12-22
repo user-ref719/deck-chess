@@ -37,7 +37,7 @@ test('two players create a room, build setups, play until mate and find the game
       const anna = connect();
       await anna.send({
         type: 'room:create',
-        mode: 'colorBlind',
+        seriesLength: 4,
         timeControl: { initialSeconds: 180, incrementSeconds: 2 },
         playerName: 'Anna',
       });

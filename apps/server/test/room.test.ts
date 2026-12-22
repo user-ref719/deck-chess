@@ -82,19 +82,13 @@ describe('setup phase', () => {
     equal(boris.last('game:start').setups.white, 'NRKBBQRN');
   });
 
-  test('the default setup can be changed or withdrawn at any time, for the next reveal', () => {
-    const players = setupPhase({ annasDefault: 'BBNNRRQK' });
-    const { test, anna, boris } = players;
-    anna.send({ type: 'setup:default', setup: 'NRKBBQRN' });
-    test.time.advance(60_000);
-    equal(boris.last('game:start').setups.white, 'NRKBBQRN');
-
-    anna.send({ type: 'setup:default', setup: undefined });
-    anna.send({ type: 'resign' });
-    anna.send({ type: 'rematch:offer' });
-    boris.send({ type: 'rematch:accept' });
-    test.time.advance(60_000);
-    equal(boris.last('game:start').setups.white, 'RNBQKBNR');
+  test('the default setup can be changed or withdrawn until the reveal', () => {
+    for (const setup of ['NRKBBQRN', undefined]) {
+      const { test, anna, boris } = setupPhase({ annasDefault: 'BBNNRRQK' });
+      anna.send({ type: 'setup:default', setup });
+      test.time.advance(60_000);
+      equal(boris.last('game:start').setups.white, setup ?? 'RNBQKBNR');
+    }
   });
 });
 
@@ -117,7 +111,6 @@ describe('rematch', () => {
     deepEqual([phase, rematchOfferedBy, setupEndsInMs], ['setup', null, 60_000]);
     deepEqual(states.map(({ ready }) => ready), [false, false]);
 
-    test.firstPlayerColor = 'black';
     submitSetups(players, 'BBNNRRQK', 'QKRRNNBB');
     deepEqual(anna.last('game:start').setups, { white: 'QKRRNNBB', black: 'BBNNRRQK' });
     test.time.advance(10_000);
@@ -144,7 +137,7 @@ describe('closing rooms', () => {
   test('an empty waiting room disappears after a while, an occupied one stays', () => {
     const test = new TestLobby();
     const anna = test.connect();
-    anna.send({ type: 'room:create', mode: 'colorBlind', timeControl: BLITZ, playerName: 'Anna' });
+    anna.send({ type: 'room:create', seriesLength: null, timeControl: BLITZ, playerName: 'Anna' });
     test.time.advance(10 * emptyRoomMs);
     equal(test.lobby.roomCount, 1);
     anna.loseConnection();
@@ -181,7 +174,7 @@ describe('closing rooms', () => {
 
   test('no more rooms than the server can hold', () => {
     const { test } = setupPhase({ test: new TestLobby({ maxRooms: 1 }) });
-    const message = { type: 'room:create', mode: 'colorBlind', timeControl: BLITZ, playerName: 'Eve' } as const;
+    const message = { type: 'room:create', seriesLength: null, timeControl: BLITZ, playerName: 'Eve' } as const;
     equal(test.connect().refused(message), 'serverFull');
   });
 });

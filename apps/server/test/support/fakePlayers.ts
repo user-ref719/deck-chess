@@ -1,5 +1,5 @@
 import { equal } from 'node:assert/strict';
-import type { Color } from 'rules';
+import type { Color, SeriesLength } from 'rules';
 import type { FinishedGame } from '../../src/gameArchive.ts';
 import { Lobby } from '../../src/lobby.ts';
 import type { ClientMessage, ServerMessage, TimeControl } from '../../src/protocol.ts';
@@ -103,15 +103,17 @@ export interface TwoPlayers {
 export interface RoomSetup {
   test?: TestLobby;
   timeControl?: TimeControl;
+  /** Free play, unless the test wants a series. */
+  seriesLength?: SeriesLength | null;
   annasDefault?: string;
   borissDefault?: string;
 }
 
 export const setupPhase = ({
-  test = new TestLobby(), timeControl = BLITZ, annasDefault, borissDefault,
+  test = new TestLobby(), timeControl = BLITZ, seriesLength = null, annasDefault, borissDefault,
 }: RoomSetup = {}): TwoPlayers => {
   const anna = test.connect();
-  anna.send({ type: 'room:create', mode: 'colorBlind', timeControl, playerName: 'Anna', defaultSetup: annasDefault });
+  anna.send({ type: 'room:create', seriesLength, timeControl, playerName: 'Anna', defaultSetup: annasDefault });
   const { roomId } = anna.last('room:created');
   const boris = test.connect();
   boris.send({ type: 'room:join', roomId, playerName: 'Boris', defaultSetup: borissDefault });

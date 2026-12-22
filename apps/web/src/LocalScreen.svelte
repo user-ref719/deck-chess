@@ -1,56 +1,107 @@
 <script lang="ts">
-  import type { Color } from 'rules';
-  import { GameRecord } from './gameRecord.ts';
-  import { COLOR_NAMES } from './gameText.ts';
+  import type { SeriesLength } from 'rules';
+  import CopyPgnButtons from './CopyPgnButtons.svelte';
+  import FormatChooser, { PRESELECTED_LENGTH } from './FormatChooser.svelte';
   import LocalGameScreen from './LocalGameScreen.svelte';
-  import { LocalSetupPhase } from './localSetupPhase.ts';
+  import LocalLeaveSeries from './LocalLeaveSeries.svelte';
+  import LocalNextStep from './LocalNextStep.svelte';
+  import { LOCAL_NAMES, LocalPlay, type LocalView } from './localPlay.ts';
+  import LocalSetupScreen from './LocalSetupScreen.svelte';
   import { showTopOfPage } from './page.ts';
+  import ResultPanel from './ResultPanel.svelte';
+  import ScoreLine from './ScoreLine.svelte';
+  import SeriesSummary from './SeriesSummary.svelte';
   import type { SetupLibrary } from './setupLibrary.ts';
-  import SetupScreen from './SetupScreen.svelte';
 
   const { library }: { library: SetupLibrary } = $props();
 
-  let setupPhase = $derived(new LocalSetupPhase(library));
-  let builder = $state<Color>('white');
-  let record = $state.raw<GameRecord>();
+  let seriesLength = $state<SeriesLength | null>(PRESELECTED_LENGTH);
+  let play = $state.raw<LocalPlay>();
+  let view = $state.raw<LocalView>();
 
-  const openSetup = (): void => {
-    setupPhase = new LocalSetupPhase(library);
-    builder = 'white';
-    record = undefined;
+  const isSeriesRunning = $derived(play?.seriesLength != null && !view?.seriesEnd);
+
+  const start = (event: SubmitEvent): void => {
+    event.preventDefault();
+    play = new LocalPlay(seriesLength, library);
+    view = play.view;
     showTopOfPage();
   };
 
-  const submitSetup = (code: string): void => {
-    const start = setupPhase.submit(code);
-    builder = setupPhase.color;
-    if (start) record = new GameRecord(start);
-    showTopOfPage();
+  const change = (action: (play: LocalPlay) => void): void => {
+    if (!play) return;
+    action(play);
+    view = play.view;
+    // The result of a game appears next to the board, where the players are already looking.
+    if (!view.game?.outcome) showTopOfPage();
   };
 </script>
 
-<main class="board-screen">
-  {#if record}
-    <LocalGameScreen {record} onnewgame={openSetup} />
+{#snippet nextStep()}
+  {#if play && view}
+    <LocalNextStep {view} seriesLength={play.seriesLength} onnext={() => change(play => play.startNextGame())} />
+  {/if}
+{/snippet}
+
+{#snippet leaving()}
+  {#if isSeriesRunning}<LocalLeaveSeries onleave={player => change(play => play.leaveSeries(player))} />{/if}
+{/snippet}
+
+{#if !play || !view}
+  <main class="card panel">
+    <form onsubmit={start}>
+      <h1>Play on this device</h1>
+      <FormatChooser bind:seriesLength />
+      <button class="active">Start</button>
+    </form>
+  </main>
+{:else}
+  <ScoreLine names={LOCAL_NAMES} games={view.games} gameNumber={view.gameNumber} seriesLength={play.seriesLength} />
+  {#if view.game}
+    <LocalGameScreen
+      game={view.game}
+      isSeries={play.seriesLength !== null}
+      onfinish={outcome => change(play => play.finishGame(outcome))}
+      onleave={player => change(play => play.leaveSeries(player))}
+    >
+      {#snippet result()}
+        {#if view?.game?.outcome}
+          <ResultPanel
+            outcome={view.game.outcome}
+            pgn={view.games.at(-1)?.pgn ?? ''}
+            games={view.games}
+            next={nextStep}
+            footer={leaving}
+          />
+        {/if}
+      {/snippet}
+    </LocalGameScreen>
+  {:else if view.seriesEnd}
+    <main class="card panel">
+      <h1>The series is over</h1>
+      {@render nextStep()}
+      <CopyPgnButtons games={view.games} />
+    </main>
   {:else}
     <!-- A new screen for each player, so that nothing the first one did can stay visible. -->
-    {#key builder}
-      <SetupScreen
+    {#key view.setupPhase.builder}
+      <LocalSetupScreen
         {library}
-        savedSetups={() => setupPhase.savedSetups()}
-        libraryNote={setupPhase.hidesSavedSetups
-          ? 'Setups that White has just saved are hidden until the game starts.'
-          : undefined}
-        color={builder}
-        onready={submitSetup}
-      >
-        <strong>{COLOR_NAMES[builder]}: build your setup</strong>
-        {#if builder === 'white'}
-          Black builds next and does not see your setup.
-        {:else}
-          White is ready. Both setups appear when the game starts.
-        {/if}
-      </SetupScreen>
+        {view}
+        seriesLength={play.seriesLength}
+        onready={code => change(play => play.submitSetup(code))}
+        footer={leaving}
+      />
     {/key}
   {/if}
-</main>
+  {#if view.seriesEnd && view.games.length > 0}
+    <SeriesSummary games={view.games} names={LOCAL_NAMES} />
+  {/if}
+{/if}
+
+<style>
+  form {
+    display: grid;
+    gap: 1.1rem;
+  }
+</style>

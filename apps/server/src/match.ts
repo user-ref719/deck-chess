@@ -1,13 +1,7 @@
-import { type Color, Game, type GameEnd, makeUci, type NormalMove, parseUciMove, Position } from 'rules';
+import { type Color, Game, makeUci, type NormalMove, type Outcome, parseUciMove, Position } from 'rules';
 import { ChessClock } from './chessClock.ts';
 import type { GameProgress, TimeControl } from './protocol.ts';
 import { Rejection } from './rejection.ts';
-
-export type MatchEnd =
-  | GameEnd
-  | { reason: 'resignation' | 'abandonment'; winner: Color }
-  | { reason: 'timeout'; winner: Color | undefined }
-  | { reason: 'agreement'; winner: undefined };
 
 export const opponentOf = (color: Color): Color => (color === 'white' ? 'black' : 'white');
 
@@ -24,7 +18,7 @@ export class Match {
   readonly #moves: string[] = [];
   readonly #sans: string[] = [];
   #drawOfferedBy: Color | undefined;
-  #end: MatchEnd | undefined;
+  #end: Outcome | undefined;
 
   constructor(setups: Record<Color, string>, timeControl: TimeControl, clockStartsAt: number) {
     const start = Position.fromSetups(setups.white, setups.black);
@@ -35,7 +29,7 @@ export class Match {
     this.#game = new Game(start);
   }
 
-  get end(): MatchEnd | undefined {
+  get end(): Outcome | undefined {
     return this.#end;
   }
 
@@ -137,7 +131,7 @@ export class Match {
     if (end) this.#finish(end, now);
   }
 
-  #finish(end: MatchEnd, now: number): void {
+  #finish(end: Outcome, now: number): void {
     this.#end = end;
     this.clock.stop(now);
   }

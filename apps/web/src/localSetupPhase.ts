@@ -1,16 +1,16 @@
-import { type Color, Position } from 'rules';
+import type { PlayerNumber } from 'rules';
 import type { SavedSetup, SetupLibrary } from './setupLibrary.ts';
 
 /**
- * Two people build their setups in one browser: White first, then Black. White's setup stays in
- * here until Black is ready, and so do the setups White saved meanwhile: the library is shared, and
- * a new entry in it would give White's setup away.
+ * Two people build their setups in one browser, one after the other. The first setup stays in here
+ * until the second one is ready, and so do the setups the first player saved meanwhile: the library is
+ * shared, and a new entry in it would give the first setup away.
  */
 export class LocalSetupPhase {
   readonly #library: SetupLibrary;
   readonly #knownIds: ReadonlySet<string>;
   #hiddenIds: ReadonlySet<string> = new Set();
-  #whiteCode: string | undefined;
+  #firstCode: string | undefined;
 
   constructor(library: SetupLibrary) {
     this.#library = library;
@@ -18,8 +18,8 @@ export class LocalSetupPhase {
   }
 
   /** The player who is building now. */
-  get color(): Color {
-    return this.#whiteCode === undefined ? 'white' : 'black';
+  get builder(): PlayerNumber {
+    return this.#firstCode === undefined ? 0 : 1;
   }
 
   get hidesSavedSetups(): boolean {
@@ -30,10 +30,10 @@ export class LocalSetupPhase {
     return this.#library.list().filter(({ id }) => !this.#hiddenIds.has(id));
   }
 
-  /** Takes the setup of the player who is building; returns the starting position after the second one. */
-  submit(code: string): Position | undefined {
-    if (this.#whiteCode !== undefined) return Position.fromSetups(this.#whiteCode, code);
-    this.#whiteCode = code;
+  /** Takes the setup of the player who is building; returns both setups after the second one. */
+  submit(code: string): [string, string] | undefined {
+    if (this.#firstCode !== undefined) return [this.#firstCode, code];
+    this.#firstCode = code;
     const newIds = this.#library.list().map(({ id }) => id).filter(id => !this.#knownIds.has(id));
     this.#hiddenIds = new Set(newIds);
     return undefined;

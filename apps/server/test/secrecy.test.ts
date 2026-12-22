@@ -93,7 +93,7 @@ describe('nobody learns a setup before the reveal', () => {
     const texts = JSON.stringify([...boris.received.slice(before), ...again.received]).toUpperCase();
     equal(texts.includes(SECRETS[0]!), false);
     equal(texts.includes(DEFAULT_SECRETS[0]!), false);
-    deepEqual(again.received.map(({ type }) => type), ['room:state']);
+    deepEqual(again.received.map(({ type }) => type), ['room:history', 'room:state']);
   });
 
   test('both players learn both setups in the same moment', () => {
@@ -102,6 +102,65 @@ describe('nobody learns a setup before the reveal', () => {
     const setups = { white: SECRETS[0], black: SECRETS[1] };
     deepEqual(players.anna.last('game:start').setups, setups);
     deepEqual(players.boris.last('game:start').setups, setups);
+  });
+});
+
+describe('from the second game on, the opponent sees only that a player is ready', () => {
+  const PREVIOUS = 'NNRRBBKQ';
+  const [CHANGED, BARRED] = ['BBNNRRQK', 'QBBRRNKN'];
+
+  /** Everything Boris receives while Anna sends `setups`, up to the reveal, also after a reconnection. */
+  const whatBorisLearns = (seriesLength: 4 | null, setups: string[], annasDefault?: string): string => {
+    const players = setupPhase({ seriesLength, ...(annasDefault && { annasDefault }) });
+    const { test, roomId, anna, boris } = players;
+    submitSetups(players, PREVIOUS);
+    anna.send({ type: 'resign' });
+    for (const player of [anna, boris]) player.send({ type: seriesLength === null ? 'rematch:offer' : 'game:next' });
+    const before = boris.received.length;
+    for (const setup of setups) anna.send({ type: 'setup:submit', setup });
+    boris.refused({ type: 'setup:submit', setup: 'KKKKKKKK' });
+    boris.loseConnection();
+    const again = test.reconnect(roomId, boris.last('room:joined').playerToken);
+    test.time.advance(60_000);
+    equal(again.count('game:start'), 1);
+    return comparable([...boris.received.slice(before), ...beforeStart(again.received)], [roomId]);
+  };
+
+  test('in free play: not whether the setup was changed', () => {
+    const unchanged = whatBorisLearns(null, [PREVIOUS]);
+    equal(whatBorisLearns(null, [CHANGED]), unchanged);
+    equal(whatBorisLearns(null, [BARRED]), unchanged);
+    equal(unchanged.includes(CHANGED), false);
+  });
+
+  test('in a series: neither the setup nor a refused attempt', () => {
+    const changed = whatBorisLearns(4, [CHANGED]);
+    equal(whatBorisLearns(4, ['KNNRRBBQ']), changed);
+    equal(whatBorisLearns(4, [BARRED, PREVIOUS, CHANGED]), changed);
+    equal(changed.includes(CHANGED), false);
+  });
+
+  test('a setup that will be played because the time runs out stays secret, too', () => {
+    for (const seriesLength of [4, null] as const) {
+      const nothing = whatBorisLearns(seriesLength, []);
+      equal(whatBorisLearns(seriesLength, [], CHANGED), nothing);
+      equal(whatBorisLearns(seriesLength, seriesLength === null ? [] : [BARRED], PREVIOUS), nothing);
+      equal(whatBorisLearns(seriesLength, [CHANGED]) === nothing, false);
+    }
+  });
+
+  test('a refusal names no square and no setup', () => {
+    const players = setupPhase({ seriesLength: 4 });
+    submitSetups(players, PREVIOUS);
+    players.anna.send({ type: 'resign' });
+    players.test.time.advance(30_000);
+    players.anna.send({ type: 'setup:submit', setup: BARRED });
+    deepEqual(players.anna.last('error'), {
+      type: 'error',
+      code: 'kingFileUsed',
+      message: 'Your king has already started on this file in this series.',
+    });
+    equal(players.boris.count('error'), 0);
   });
 });
 

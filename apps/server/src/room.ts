@@ -1,15 +1,14 @@
-import { CLASSICAL_SETUP, type Color } from 'rules';
+import { type Color, colorOf, type Outcome } from 'rules';
+import { Contest } from './contest.ts';
 import type { GameArchive } from './gameArchive.ts';
-import { Match, opponentOf } from './match.ts';
-import type { GameResult, Mode, Phase, PlayerNumber, ServerMessage, TimeControl } from './protocol.ts';
-import { randomText } from './randomness.ts';
+import { Match } from './match.ts';
+import type { GameResult, Phase, RoomOptions, ServerMessage } from './protocol.ts';
 import { Rejection } from './rejection.ts';
-import { byColor, gameResult, gameStart, playerState } from './roomView.ts';
+import { byColor, gameResult, gameStart, historyEntry, playerState, roomState } from './roomView.ts';
 import type { Client, Seat } from './seat.ts';
+import { Seats } from './seats.ts';
 import type { Settings } from './settings.ts';
 import type { Time } from './time.ts';
-
-const TOKEN_LENGTH = 32;
 
 export interface RoomServices {
   time: Time;
@@ -20,22 +19,18 @@ export interface RoomServices {
   reportError(error: unknown): void;
 }
 
-export interface RoomOptions {
-  mode: Mode;
-  timeControl: TimeControl;
-}
-
-/** Two seats and everything that happens between their players, from the invitation to the rematch. */
+/** Two seats and everything that happens between their players, from the invitation to the last rematch. */
 export class Room {
   readonly id: string;
   readonly #options: RoomOptions;
   readonly #services: RoomServices;
-  readonly #seats: Seat[] = [];
+  readonly #seats = new Seats();
+  readonly #contest: Contest;
   #setupEndsAt: number | undefined;
+  #nextGameAt: number | undefined;
   #match: Match | undefined;
   #result: GameResult | undefined;
-  #finishedAt: number | undefined;
-  #emptySince: number | undefined;
+  #finishedAt = 0;
   #rematchOfferedBy: Seat | undefined;
   #cancelTimer: () => void = () => {};
 
@@ -43,25 +38,23 @@ export class Room {
     this.id = id;
     this.#options = options;
     this.#services = services;
+    this.#contest = new Contest(options.seriesLength);
   }
 
   get phase(): Phase {
-    if (this.#match) return this.#match.end ? 'finished' : 'playing';
-    return this.#setupEndsAt === undefined ? 'waiting' : 'setup';
+    if (this.#setupEndsAt !== undefined) return 'setup';
+    if (this.#match && !this.#match.end) return 'playing';
+    // Without a match if somebody left the series while the players were building.
+    return this.#match || this.#contest.end ? 'finished' : 'waiting';
   }
 
   enter(client: Client, name: string, defaultSetup: string | undefined): Seat {
-    const number = this.#freeSeatNumber();
-    const token = randomText(TOKEN_LENGTH);
-    const seat: Seat = {
-      number, name, token, defaultSetup, client,
-      setup: undefined, color: undefined, awaySince: undefined,
-    };
-    this.#seats.push(seat);
+    const seat = this.#seats.add(client, name, defaultSetup);
+    const { number, token: playerToken } = seat;
     client.send(
       number === 0
-        ? { type: 'room:created', roomId: this.id, inviteLink: this.#services.inviteLink(this.id), playerToken: token }
-        : { type: 'room:joined', roomId: this.id, playerToken: token },
+        ? { type: 'room:created', roomId: this.id, inviteLink: this.#services.inviteLink(this.id), playerToken }
+        : { type: 'room:joined', roomId: this.id, playerToken },
     );
     if (number === 1) this.#startSetupPhase();
     else this.#announceState();
@@ -69,29 +62,21 @@ export class Room {
   }
 
   reconnect(client: Client, token: string): Seat {
-    const seat = this.#seats.find(candidate => candidate.token === token);
-    if (!seat) throw new Rejection('wrongPlayerToken');
-    const previousClient = seat.client;
-    seat.client = client;
-    seat.awaySince = undefined;
-    previousClient?.close('replaced');
+    const seat = this.#seats.reconnect(client, token);
+    // First, because the setup screen shows the earlier setups from the start.
+    client.send(this.#history());
     this.#announceState();
     if (this.#match) {
       const now = this.#now();
-      const start = gameStart(seat, this.#seats, this.#match, now);
+      const start = gameStart(seat, this.#seats.all, this.#match, now);
       client.send({ type: 'game:sync', ...start, ...this.#match.progress(now), moves: [...this.#match.moves] });
     }
     if (this.#result) client.send({ type: 'game:end', ...this.#result });
     return seat;
   }
 
-  /** Does nothing if the player already came back through another connection. */
   disconnect(seat: Seat, client: Client): void {
-    if (seat.client !== client) return;
-    seat.client = undefined;
-    seat.awaySince = this.#now();
-    if (this.#isEmpty()) this.#emptySince = seat.awaySince;
-    this.#announceState();
+    if (this.#seats.disconnect(seat, client, this.#now())) this.#announceState();
   }
 
   /** Counts from the next reveal, so it can be changed even while a game is running. */
@@ -102,22 +87,23 @@ export class Room {
   submitSetup(seat: Seat, setup: string): void {
     if (this.phase !== 'setup') throw new Rejection('notInSetupPhase');
     if (seat.setup !== undefined) throw new Rejection('setupAlreadySubmitted');
+    this.#contest.requireKingRule(seat.number, setup);
     seat.setup = setup;
-    if (this.#seats.every(({ setup }) => setup !== undefined)) this.#startMatch();
+    if (this.#seats.all.every(({ setup }) => setup !== undefined)) this.#startMatch();
     else this.#announceState();
   }
 
   move(seat: Seat, uci: string): void {
     this.#act(seat, (match, color, now) => {
       const played = match.play(color, uci, now);
-      this.#broadcast(() => ({ type: 'move:ok', ...played, ...match.progress(now) }));
+      this.#seats.broadcast(() => ({ type: 'move:ok', ...played, ...match.progress(now) }));
       this.#awaitFlagFall(match);
     });
   }
 
   offerDraw(seat: Seat): void {
     this.#act(seat, (match, color, now) => {
-      if (match.offerDraw(color, now)) this.#broadcast(() => ({ type: 'draw:offered', by: color }));
+      if (match.offerDraw(color, now)) this.#seats.broadcast(() => ({ type: 'draw:offered', by: color }));
     });
   }
 
@@ -135,68 +121,96 @@ export class Room {
 
   claimWin(seat: Seat): void {
     this.#act(seat, (match, color, now) => {
-      const isOpponentAway = this.#seats.some(other => other !== seat && this.#winClaimInMs(other) === 0);
+      const isOpponentAway = this.#seats.all.some(other => other !== seat && this.#winClaimInMs(other) === 0);
       match.claimAbandonedWin(color, isOpponentAway, now);
     });
   }
 
   /** Offering back to an opponent who has already offered accepts the rematch. */
   offerRematch(seat: Seat): void {
-    if (this.phase !== 'finished') throw new Rejection('gameNotFinished');
-    if (this.#rematchOfferedBy && this.#rematchOfferedBy !== seat) return this.#startSetupPhase();
+    this.#requireNoGameLeft();
+    if (this.#rematchOfferedBy && this.#rematchOfferedBy !== seat) return this.#startRematch();
     this.#rematchOfferedBy = seat;
     this.#announceState();
   }
 
   acceptRematch(seat: Seat): void {
-    if (this.phase !== 'finished') throw new Rejection('gameNotFinished');
+    this.#requireNoGameLeft();
     if (!this.#rematchOfferedBy || this.#rematchOfferedBy === seat) throw new Rejection('noRematchOffer');
-    this.#startSetupPhase();
+    this.#startRematch();
   }
 
-  /** Rooms in the setup phase or with a running game never expire: their timers always end them. */
+  requestNextGame(seat: Seat): void {
+    if (this.#nextGameAt === undefined) throw new Rejection('noNextGame');
+    seat.wantsNextGame = true;
+    if (this.#seats.all.every(({ wantsNextGame }) => wantsNextGame)) this.#startSetupPhase();
+    else this.#announceState();
+  }
+
+  /** Loses the whole series and with it a running game. */
+  leaveSeries(seat: Seat): void {
+    if (this.phase === 'waiting' || !this.#contest.isSeriesRunning) throw new Rejection('seriesNotRunning');
+    this.#contest.leave(seat.number);
+    if (this.phase === 'playing') {
+      return this.#act(seat, (match, color, now) => {
+        match.checkFlag(now);
+        if (!match.end) match.resign(color, now);
+      });
+    }
+    this.#cancelTimer();
+    this.#setupEndsAt = undefined;
+    this.#nextGameAt = undefined;
+    this.#finishedAt = this.#now();
+    this.#announceState();
+  }
+
+  /** Rooms with a running game or series never expire: their timers always end them. */
   isExpired(now: number): boolean {
-    if (this.phase === 'setup' || this.phase === 'playing') return false;
+    if (this.phase === 'setup' || this.phase === 'playing' || this.#nextGameAt !== undefined) return false;
     const { emptyRoomMs, finishedRoomMs } = this.#services.settings;
-    const finishedAt = this.#finishedAt ?? 0;
-    if (this.#isEmpty() && now - Math.max(this.#emptySince ?? 0, finishedAt) >= emptyRoomMs) return true;
-    return this.phase === 'finished' && now - finishedAt >= finishedRoomMs;
+    const { emptySince } = this.#seats;
+    if (emptySince !== undefined && now - Math.max(emptySince, this.#finishedAt) >= emptyRoomMs) return true;
+    return this.phase === 'finished' && now - this.#finishedAt >= finishedRoomMs;
   }
 
   close(): void {
     this.#cancelTimer();
-    for (const { client } of this.#seats) client?.close('roomClosed');
+    this.#seats.close();
   }
 
   #now(): number {
     return this.#services.time.now();
   }
 
-  #isEmpty(): boolean {
-    return this.#seats.every(({ client }) => !client);
-  }
-
-  #freeSeatNumber(): PlayerNumber {
-    if (this.#seats.length === 0) return 0;
-    if (this.#seats.length === 1) return 1;
-    throw new Rejection('roomFull');
-  }
-
-  /** A room waits for at most one thing at a time: the end of the setup phase or a flag fall. */
+  /** A room waits for at most one thing at a time: the end of the setup phase, a flag fall or the next game. */
   #setTimer(delayMs: number, callback: () => void): void {
     this.#cancelTimer();
     this.#cancelTimer = this.#services.time.after(delayMs, callback);
+  }
+
+  #requireNoGameLeft(): void {
+    if (this.phase !== 'finished') throw new Rejection('gameNotFinished');
+    if (this.#contest.isSeriesRunning) throw new Rejection('seriesNotFinished');
+  }
+
+  #startRematch(): void {
+    if (this.#contest.end) {
+      this.#contest.restart();
+      this.#seats.broadcast(() => this.#history());
+    }
+    this.#startSetupPhase();
   }
 
   #startSetupPhase(): void {
     const { setupPhaseMs } = this.#services.settings;
     this.#match = undefined;
     this.#result = undefined;
-    this.#finishedAt = undefined;
+    this.#nextGameAt = undefined;
     this.#rematchOfferedBy = undefined;
-    for (const seat of this.#seats) {
+    for (const seat of this.#seats.all) {
       seat.setup = undefined;
-      seat.color = undefined;
+      seat.wantsNextGame = false;
+      seat.color = this.#contest.nextColor(seat.number);
     }
     this.#setupEndsAt = this.#now() + setupPhaseMs;
     this.#setTimer(setupPhaseMs, () => this.#startMatch());
@@ -204,16 +218,25 @@ export class Room {
   }
 
   #startMatch(): void {
-    const firstColor = this.#services.pickColor();
-    for (const seat of this.#seats) seat.color = seat.number === 0 ? firstColor : opponentOf(firstColor);
-    const setups = byColor(this.#seats, seat => seat.setup ?? seat.defaultSetup ?? CLASSICAL_SETUP);
+    this.#drawMissingColors();
+    const contest = this.#contest;
+    const setups = byColor(
+      this.#seats.all,
+      ({ setup, number, defaultSetup }) => setup ?? contest.setupAtTimeout(number, defaultSetup),
+    );
     const now = this.#now();
     const match = new Match(setups, this.#options.timeControl, now + this.#services.settings.lookMs);
     this.#match = match;
     this.#setupEndsAt = undefined;
     this.#awaitFlagFall(match);
     this.#announceState();
-    this.#broadcast(seat => ({ type: 'game:start', ...gameStart(seat, this.#seats, match, now) }));
+    this.#seats.broadcast(seat => ({ type: 'game:start', ...gameStart(seat, this.#seats.all, match, now) }));
+  }
+
+  #drawMissingColors(): void {
+    if (this.#seats.all.every(({ color }) => color)) return;
+    const white = this.#services.pickColor() === 'white' ? 0 : 1;
+    for (const seat of this.#seats.all) seat.color = colorOf(seat.number, white);
   }
 
   /** Runs a player's action in the current game and, if it ended the game, tells both players. */
@@ -224,7 +247,7 @@ export class Room {
       action(match, seat.color, this.#now());
     } finally {
       // Also after a rejection: the action may have come after the player's flag had fallen.
-      this.#finishIfOver(match);
+      if (match.end) this.#finishMatch(match, match.end);
     }
   }
 
@@ -233,21 +256,27 @@ export class Room {
     if (flagFallsAt === undefined) return;
     this.#setTimer(Math.max(1, Math.ceil(flagFallsAt - this.#now())), () => {
       match.checkFlag(this.#now());
-      this.#finishIfOver(match);
-      this.#awaitFlagFall(match);
+      if (match.end) this.#finishMatch(match, match.end);
+      else this.#awaitFlagFall(match);
     });
   }
 
-  #finishIfOver(match: Match): void {
-    const { end } = match;
-    if (!end || this.#result) return;
+  #finishMatch(match: Match, outcome: Outcome): void {
     this.#cancelTimer();
-    const { archive, time, reportError } = this.#services;
-    const date = time.date();
-    this.#finishedAt = this.#now();
-    const result = gameResult(end, this.#seats, match, this.#finishedAt, date);
+    const { archive, time, reportError, settings } = this.#services;
+    const { seriesLength, games } = this.#contest;
+    const [now, date] = [this.#now(), time.date()];
+    const game = historyEntry(outcome, this.#seats.all, match, { gameNumber: games.length + 1, seriesLength, date });
+    const result = gameResult(outcome, game.pgn, match, now);
+    this.#contest.record(game);
+    this.#finishedAt = now;
     this.#result = result;
-    this.#broadcast(() => ({ type: 'game:end', ...result }));
+    if (this.#contest.isSeriesRunning) {
+      this.#nextGameAt = now + settings.nextGameMs;
+      this.#setTimer(settings.nextGameMs, () => this.#startSetupPhase());
+    }
+    this.#seats.broadcast(() => ({ type: 'game:end', ...result }));
+    this.#seats.broadcast(() => this.#history());
     this.#announceState();
     try {
       archive.save({ finishedAt: date, result: result.result, reason: result.reason, pgn: result.pgn });
@@ -259,27 +288,26 @@ export class Room {
   #winClaimInMs({ awaySince }: Seat): number | null {
     const match = this.#match;
     if (awaySince === undefined || !match || match.end) return null;
-    const countedFrom = Math.max(awaySince, match.clock.startsAt);
-    return Math.max(0, Math.ceil(countedFrom + this.#services.settings.winClaimMs - this.#now()));
+    return this.#msUntil(Math.max(awaySince, match.clock.startsAt) + this.#services.settings.winClaimMs);
+  }
+
+  #history(): ServerMessage {
+    return { type: 'room:history', games: this.#contest.games };
   }
 
   #announceState(): void {
     const { phase } = this;
-    const players = this.#seats.map(seat => playerState(seat, this.#winClaimInMs(seat)));
-    const setupEndsInMs =
-      this.#setupEndsAt === undefined ? null : Math.max(0, Math.ceil(this.#setupEndsAt - this.#now()));
-    this.#broadcast(({ number }) => ({
-      type: 'room:state',
+    const progress = {
       phase,
-      ...this.#options,
-      you: number,
-      players,
-      setupEndsInMs,
+      setupEndsInMs: this.#msUntil(this.#setupEndsAt),
+      nextGameInMs: this.#msUntil(this.#nextGameAt),
       rematchOfferedBy: this.#rematchOfferedBy?.number ?? null,
-    }));
+      players: this.#seats.all.map(seat => playerState(seat, phase, this.#winClaimInMs(seat))),
+    };
+    this.#seats.broadcast(seat => ({ type: 'room:state', ...roomState(seat, this.#options, this.#contest, progress) }));
   }
 
-  #broadcast(messageFor: (seat: Seat) => ServerMessage): void {
-    for (const seat of this.#seats) seat.client?.send(messageFor(seat));
+  #msUntil(moment: number | undefined): number | null {
+    return moment === undefined ? null : Math.max(0, Math.ceil(moment - this.#now()));
   }
 }

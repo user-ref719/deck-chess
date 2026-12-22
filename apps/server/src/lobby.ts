@@ -1,6 +1,7 @@
+import type { RoomOptions } from './protocol.ts';
 import { randomText } from './randomness.ts';
 import { Rejection } from './rejection.ts';
-import { Room, type RoomOptions, type RoomServices } from './room.ts';
+import { Room, type RoomServices } from './room.ts';
 
 /** Long enough that nobody can find a room by guessing. */
 const ROOM_ID_LENGTH = 12;

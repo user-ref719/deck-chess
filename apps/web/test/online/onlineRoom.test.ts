@@ -1,13 +1,13 @@
 import { deepEqual, equal } from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { makeUci, parseUciMove } from 'rules';
-import type { Clocks, GameStart, RoomState, ServerMessage } from 'server/protocol';
+import type { Clocks, GameStart, HistoryEntry, RoomState, ServerMessage } from 'server/protocol';
 import { type Entry, OnlineRoom, type OnlineView } from '../../src/online/onlineRoom.ts';
 import { PlayerMemory } from '../../src/online/playerMemory.ts';
 import { FakeNetwork } from './fakeNetwork.ts';
 
 const TIME_CONTROL = { initialSeconds: 300, incrementSeconds: 3 };
-const CREATE: Entry = { how: 'create', playerName: 'Anna', timeControl: TIME_CONTROL };
+const CREATE: Entry = { how: 'create', playerName: 'Anna', seriesLength: 4, timeControl: TIME_CONTROL };
 const JOIN: Entry = { how: 'join', playerName: 'Boris', roomId: 'room1' };
 const CLOCKS: Clocks = { whiteMs: 300_000, blackMs: 300_000, running: 'white', startsInMs: 0 };
 
@@ -19,15 +19,18 @@ const START: GameStart = {
   clocks: CLOCKS,
 };
 
-const roomState = (phase: RoomState['phase'], isReady = false): ServerMessage => ({
+const roomState = (phase: RoomState['phase'], isReady = false, gameNumber = 1): ServerMessage => ({
   type: 'room:state',
   phase,
-  mode: 'colorBlind',
+  seriesLength: 4,
   timeControl: TIME_CONTROL,
   you: 0,
+  gameNumber,
   players: ['Anna', 'Boris'].map(name => ({ name, connected: true, ready: isReady, winClaimInMs: null })),
   setupEndsInMs: phase === 'setup' ? 60_000 : null,
+  nextGameInMs: null,
   rematchOfferedBy: null,
+  seriesEnd: null,
 });
 
 const sync = (moves: string[]): ServerMessage => ({ type: 'game:sync', ...START, moves, fen: '', drawOfferedBy: null });
@@ -76,7 +79,7 @@ describe('entering a room', () => {
   test('the creator remembers the seat and the invite link', async () => {
     const { network, memory, room } = await seated('NRKBBQRN');
     deepEqual(network.socket.sent, [
-      { type: 'room:create', mode: 'colorBlind', timeControl: TIME_CONTROL, playerName: 'Anna', defaultSetup: 'NRKBBQRN' },
+      { type: 'room:create', seriesLength: 4, timeControl: TIME_CONTROL, playerName: 'Anna', defaultSetup: 'NRKBBQRN' },
     ]);
     const seat = { roomId: 'room1', playerToken: 'secret', inviteLink: 'https://example.org/?room=room1' };
     deepEqual([memory.seat('room1'), room.view.seat], [seat, seat]);
@@ -134,6 +137,44 @@ describe('the setup phase', () => {
     network.socket.deliver(roomState('playing', true));
     network.socket.deliver(roomState('setup'));
     equal(room.view.submittedSetup, undefined);
+  });
+
+  test('a setup is not sent for a later game either, after a long absence', async () => {
+    const { network, room, reconnect } = await seated();
+    network.socket.deliver(roomState('setup'));
+    room.submitSetup('NRKBBQRN');
+    await reconnect();
+    network.socket.deliver(roomState('setup', false, 3));
+    equal(network.socket.sentTypes().includes('setup:submit'), false);
+    equal(room.view.submittedSetup, undefined);
+  });
+
+  test('after a refusal by the server the player can choose another setup', async () => {
+    const { network, room } = await seated();
+    network.socket.deliver(roomState('setup'));
+    room.submitSetup('NRKBBQRN');
+    network.socket.deliver({ type: 'error', code: 'kingFileUsed', message: '' });
+    deepEqual([room.view.submittedSetup, room.view.problem], [undefined, undefined]);
+  });
+});
+
+describe('several games in one room', () => {
+  const GAME: HistoryEntry = {
+    setups: ['RNBQKBNR', 'NRKBBQRN'], white: 0, winner: 1, reason: 'resignation', pgn: 'the PGN',
+  };
+
+  test('the finished games are known after a reload', async () => {
+    const { network, room } = await enter({ how: 'return', seat: { roomId: 'room1', playerToken: 'secret' } });
+    network.socket.deliver({ type: 'room:history', games: [GAME] });
+    network.socket.deliver(roomState('setup', false, 2));
+    deepEqual(room.view.games, [GAME]);
+  });
+
+  test('the players can ask for the next game and leave the series', async () => {
+    const { network, room } = await playing();
+    room.request('game:next');
+    room.request('series:leave');
+    deepEqual(network.socket.sentTypes().slice(-2), ['game:next', 'series:leave']);
   });
 });
 

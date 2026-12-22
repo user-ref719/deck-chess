@@ -1,8 +1,9 @@
 import { deepEqual, equal } from 'node:assert/strict';
 import { test } from 'node:test';
+import type { PlayedGame } from 'rules';
 import type { Clocks } from 'server/protocol';
 import { readServerUrl } from '../../src/online/network.ts';
-import { clockNow, clockText, countdownText, problemText, timeControlText, timeLeft } from '../../src/online/onlineText.ts';
+import { clockNow, clockText, countdownText, problemText, timeControlText, timeLeft, timeoutText } from '../../src/online/onlineText.ts';
 
 test('a chess clock rounds down and shows tenths when time is short', () => {
   const texts = [3_600_000, 300_000, 61_999, 10_000, 9_999, 50, 0].map(clockText);
@@ -28,6 +29,16 @@ test('time controls and problems have a text', () => {
   equal(timeControlText({ initialSeconds: 300, incrementSeconds: 3 }), '5+3');
   equal(problemText({ code: 'roomNotFound', message: 'server text' }).includes('server restarts'), true);
   equal(problemText({ code: 'serverFull', message: 'server text' }), 'server text');
+});
+
+test('players learn which setup is played for them when the time runs out', () => {
+  const cannon = { name: 'Cannon', code: 'BBNNRRQK' };
+  const after = (...codes: string[]): PlayedGame[] => codes.map(code => ({ setups: [code, code], white: 0, winner: null }));
+  equal(timeoutText([], 4, 0, cannon), 'your default setup “Cannon”');
+  equal(timeoutText([], 4, 0, undefined), 'the classical setup');
+  equal(timeoutText(after('NRKBBQRN'), null, 0, cannon), 'your previous setup');
+  equal(timeoutText(after('BBNNRRQK'), 4, 0, cannon), 'the mirror image of your previous setup');
+  equal(timeoutText(after('NRKBBQRN', 'NRQBBKRN'), 4, 0, undefined), 'a random setup that the king rule allows');
 });
 
 test("the server's address may be written without https", () => {

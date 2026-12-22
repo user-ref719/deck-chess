@@ -4,7 +4,7 @@ export const ERROR_TEXTS = {
   invalidName: 'A name has 1 to 30 characters.',
   invalidTimeControl: 'This time control is not available.',
   invalidSetup: 'This is not a valid setup.',
-  modeNotAvailable: 'This mode is not available yet.',
+  invalidSeriesLength: 'A series has 4, 6 or 8 games.',
   tooManyMessages: 'Too many messages at once.',
   serverFull: 'All rooms are in use. Please try again later.',
   roomNotFound: 'This room does not exist or has been closed.',
@@ -14,6 +14,7 @@ export const ERROR_TEXTS = {
   notInRoom: 'You are not in a room.',
   notInSetupPhase: 'Setups cannot be submitted now.',
   setupAlreadySubmitted: 'Your setup has already been submitted.',
+  kingFileUsed: 'Your king has already started on this file in this series.',
   gameNotRunning: 'No game is running.',
   clockNotStarted: 'The game has not started yet.',
   notYourTurn: 'It is not your turn.',
@@ -24,6 +25,9 @@ export const ERROR_TEXTS = {
   opponentNotAway: 'The opponent has not been away long enough.',
   gameNotFinished: 'The game is not over yet.',
   noRematchOffer: 'There is no rematch offer to accept.',
+  noNextGame: 'There is no next game to wait for.',
+  seriesNotRunning: 'No series is running.',
+  seriesNotFinished: 'The series is not over yet.',
   internalError: 'Something went wrong on the server.',
 } as const;
 

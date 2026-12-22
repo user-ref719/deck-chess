@@ -1,4 +1,4 @@
-import { CLASSICAL_SETUP } from 'rules';
+import { CLASSICAL_SETUP, kingFile } from 'rules';
 
 /**
  * A setup that is still being built: eight characters from the a-file to the h-file, written like a
@@ -14,6 +14,8 @@ const POCKET_ORDER = 'KQRRBBNN';
 
 export const pieceAt = (draft: SetupDraft, file: number): string | undefined =>
   draft[file] === EMPTY_SQUARE ? undefined : draft[file];
+
+export const isKingOn = (draft: SetupDraft, files: readonly number[]): boolean => files.includes(kingFile(draft));
 
 const withSquare = (draft: SetupDraft, file: number, content: string): SetupDraft =>
   draft.slice(0, file) + content + draft.slice(file + 1);

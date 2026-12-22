@@ -1,4 +1,4 @@
-import { isValidSetupCode } from 'rules';
+import { isValidSetupCode, SERIES_LENGTHS, type SeriesLength } from 'rules';
 import type { ClientMessage, TimeControl } from './protocol.ts';
 import { type ErrorCode, Rejection } from './rejection.ts';
 
@@ -51,15 +51,18 @@ const timeControl = (value: unknown): TimeControl => {
   };
 };
 
-const colorBlindMode = (value: unknown): 'colorBlind' => {
-  if (value !== 'colorBlind') throw new Rejection('modeNotAvailable');
-  return value;
+/** Null must be sent on purpose: it means free play. */
+const seriesLength = (value: unknown): SeriesLength | null => {
+  if (value === null) return null;
+  const length = SERIES_LENGTHS.find(allowed => allowed === value);
+  if (!length) throw new Rejection('invalidSeriesLength');
+  return length;
 };
 
 const PARSERS: Parsers = {
   'room:create': fields => ({
     type: 'room:create',
-    mode: colorBlindMode(fields.mode),
+    seriesLength: seriesLength(fields.seriesLength),
     timeControl: timeControl(fields.timeControl),
     playerName: playerName(fields.playerName),
     defaultSetup: optional(fields.defaultSetup, setupCode),
@@ -86,6 +89,8 @@ const PARSERS: Parsers = {
   'win:claim': () => ({ type: 'win:claim' }),
   'rematch:offer': () => ({ type: 'rematch:offer' }),
   'rematch:accept': () => ({ type: 'rematch:accept' }),
+  'game:next': () => ({ type: 'game:next' }),
+  'series:leave': () => ({ type: 'series:leave' }),
 };
 
 const isMessageType = (value: string): value is ClientMessage['type'] => Object.hasOwn(PARSERS, value);
