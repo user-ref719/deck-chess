@@ -6,7 +6,7 @@ Working name: **Deck Chess**. Status: v1 design, 2026-12-22.
 
 Deck Chess is a chess variant in which each player builds their own back-rank setup before the game and brings it to the match without seeing the opponent's setup. Version 1 is a small website where friends play each other through invite links.
 
-**Core idea: a setup is a deck.** As in collectible card games, each player keeps a library of named setups; some setups do well against others, and over time a "meta" forms. This is the difference from Placement Chess (Bronstein / Pre-Chess), where pieces are placed one at a time during the game, alternately and in reaction to the opponent. Here the setup is fixed in advance and hidden. The idea of arranging the back rank in secret also appears in Ronald Drinning's variant ["Deployment"](https://chessvariants.org/diffsetup.dir/deployment.html).
+**Core idea: a setup is a deck.** As in collectible card games, each player keeps a library of named setups; some setups do well against others, and over time a "meta" forms. This is the difference from Placement Chess (Bronstein / Pre-Chess), where pieces are placed one at a time during the game, alternately and in reaction to the opponent. Here the setup is fixed in advance and hidden.
 
 Other differences from Chess960: the king does not have to stand between the rooks, both bishops may stand on squares of the same colour, and castling is a relative rule that works the same way from every setup (Section 2.2).
 
