@@ -110,8 +110,9 @@ export class Position {
   }
 
   /**
-   * How the game ends in this position, if it does. Castling can be ignored here: whenever it is
-   * legal, the king may also step onto the square it passes over.
+   * How this position by itself ends the game, if it does; `Game` adds the draws that depend on
+   * move counts and history. Castling can be ignored here: whenever it is legal, the king may also
+   * step onto the square it passes over.
    */
   end(): PositionEnd | undefined {
     if (this.#chess.isCheckmate()) {

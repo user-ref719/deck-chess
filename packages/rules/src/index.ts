@@ -1,5 +1,5 @@
 export type { CastlingDirection, CastlingMove } from './castling.ts';
-export { type ClaimableDraw, Game } from './game.ts';
+export { type ClaimableDraw, Game, type GameEnd } from './game.ts';
 export { Position, type PositionEnd } from './position.ts';
 export { fenFromSetups, isValidSetupCode } from './setupCode.ts';
 export type { Color, NormalMove, Role, Square } from 'chessops/types';
