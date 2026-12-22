@@ -1,0 +1,67 @@
+import { deepEqual, equal } from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { SetupLibrary, type SetupStorage } from '../src/setupLibrary.ts';
+
+const memoryStorage = (content: string | null = null): SetupStorage => {
+  let stored = content;
+  return {
+    getItem: () => stored,
+    setItem: (_, value) => {
+      stored = value;
+    },
+  };
+};
+
+const fail = (): never => {
+  throw new Error('blocked');
+};
+
+const summary = (library: SetupLibrary): string[] => library.list().map(({ name, code }) => `${name} ${code}`);
+
+const idOf = (library: SetupLibrary, name: string): string =>
+  library.list().find(setup => setup.name === name)?.id ?? '';
+
+test('setups are saved, renamed and removed, and are still there after a reload', () => {
+  const storage = memoryStorage();
+  const library = new SetupLibrary(storage);
+  library.save('First', 'RNBQKBNR');
+  library.save('Second', 'NRKBBQRN');
+  library.save('Third', 'BKNNQBRR');
+  library.rename(idOf(library, 'Second'), 'Renamed');
+  library.remove(idOf(library, 'First'));
+  deepEqual(summary(new SetupLibrary(storage)), ['Renamed NRKBBQRN', 'Third BKNNQBRR']);
+});
+
+describe('damaged storage', () => {
+  test('is treated as empty and can be used again', () => {
+    for (const content of ['', '{oops', 'null', '42', '{"id":"1"}']) {
+      const library = new SetupLibrary(memoryStorage(content));
+      deepEqual(library.list(), [], content);
+      library.save('New', 'RNBQKBNR');
+      deepEqual(summary(library), ['New RNBQKBNR'], content);
+    }
+  });
+
+  test('loses only the damaged entries', () => {
+    const good = { id: '1', name: 'Good', code: 'RNBQKBNR' };
+    const damaged = [null, 7, { ...good, id: 2 }, { id: '3', name: 'No code' }, { ...good, id: '4', code: 'RNB' }, good];
+    deepEqual(new SetupLibrary(memoryStorage(JSON.stringify([good, ...damaged]))).list(), [good]);
+  });
+});
+
+describe('without storage setups last as long as the page', () => {
+  const storages: [string, SetupStorage | undefined][] = [
+    ['blocked entirely', undefined],
+    ['reading fails', { getItem: fail, setItem: fail }],
+    ['writing fails', { getItem: () => null, setItem: fail }],
+  ];
+  for (const [name, storage] of storages) {
+    test(name, () => {
+      const library = new SetupLibrary(storage);
+      deepEqual(library.list(), []);
+      library.save('Kept', 'RNBQKBNR');
+      deepEqual(summary(library), ['Kept RNBQKBNR']);
+      equal(library.isPersistent, false);
+    });
+  }
+});

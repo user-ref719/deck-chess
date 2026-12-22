@@ -15,7 +15,7 @@
   const canClaim = $derived(game.claim.forPosition || game.claim.moves.length > 0);
 </script>
 
-<section>
+<section class="panel">
   <div class="status" role="status">
     {#if game.end}
       <strong>{scoreText(game.end)}</strong>
@@ -36,14 +36,6 @@
 </section>
 
 <style>
-  section {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    border-radius: 4px;
-    background: var(--panel);
-  }
-
   .status {
     min-height: 3em;
     padding: 0.8rem 1rem;
@@ -59,29 +51,5 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     border-top: 1px solid var(--line);
-  }
-
-  button {
-    padding: 0.9rem;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  button:hover:enabled {
-    background: var(--raised);
-  }
-
-  button:disabled {
-    color: var(--dim);
-    cursor: default;
-    opacity: 0.6;
-  }
-
-  button.active:enabled {
-    background: var(--accent);
-    color: #fff;
   }
 </style>

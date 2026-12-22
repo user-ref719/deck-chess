@@ -172,7 +172,7 @@ Six stages, each built on the previous one. A stage is not left until its exit c
     - Exit: tests 1–3 of Section 6 pass.
 2. **Local board.** One browser, two people taking turns (Chessground + rules engine), starting from two random setups.
     - Exit: in a game played by hand, castling, en passant, promotion and mate all work.
-3. **Setup screen.** Drag-from-pocket setup building, Random/Classical buttons, saved setups in the browser.
+3. **Setup screen.** Drag-from-pocket setup building, Random/Classical buttons, saved setups in the browser. Both players share one browser: White builds first, then Black; the first setup stays hidden until both are ready.
     - Exit: a built setup produces the correct starting FEN.
 4. **Online room and clock.** Server, invite link, secret setups, simultaneous reveal, server-side clock, resign/draw, rematch.
     - Exit: secrecy and clock tests pass; a full game is played between two different devices.

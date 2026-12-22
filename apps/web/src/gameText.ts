@@ -1,6 +1,6 @@
 import type { Color, GameEnd } from 'rules';
 
-const COLOR_NAMES: Record<Color, string> = { white: 'White', black: 'Black' };
+export const COLOR_NAMES: Record<Color, string> = { white: 'White', black: 'Black' };
 
 const END_REASONS: Record<GameEnd['reason'], string> = {
   checkmate: 'Checkmate',
