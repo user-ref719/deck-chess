@@ -12,16 +12,21 @@
   let builder = $state<Color>('white');
   let localGame = $state.raw<LocalGame>();
 
+  /** On phones the pressed button may be far below the board. */
+  const showTopOfPage = (): void => window.scrollTo(0, 0);
+
   const openSetup = (): void => {
     setupPhase = new LocalSetupPhase(library);
     builder = 'white';
     localGame = undefined;
+    showTopOfPage();
   };
 
   const submitSetup = (code: string): void => {
     const start = setupPhase.submit(code);
     builder = setupPhase.color;
     if (start) localGame = new LocalGame(start);
+    showTopOfPage();
   };
 </script>
 
