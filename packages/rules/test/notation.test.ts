@@ -1,7 +1,8 @@
 import { equal, throws } from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { fenFromSetups, isValidSetupCode, makeUci, Position } from '../src/index.ts';
+import { fenFromSetups, isValidSetupCode, makeUci, Position, randomSetupCode } from '../src/index.ts';
 import { uci } from './support/moves.ts';
+import { seededRandom } from './support/random.ts';
 
 const START_BOARD = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 
@@ -24,6 +25,13 @@ describe('setup codes', () => {
 
   test('rooks that are too close to the king get no castling right', () => {
     equal(Position.fromSetups('NRKBBQRN', 'KRRBNBNQ').toFen().split(' ')[2], 'G');
+  });
+
+  test('random codes are valid and reach every one of the 8! / (2! 2! 2!) = 5040 setups', () => {
+    const { below } = seededRandom(1);
+    const codes = Array.from({ length: 100_000 }, () => randomSetupCode(() => below(2 ** 32) / 2 ** 32));
+    equal(codes.every(isValidSetupCode), true);
+    equal(new Set(codes).size, 5040);
   });
 });
 
