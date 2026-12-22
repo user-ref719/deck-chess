@@ -72,10 +72,10 @@ In colour-choice mode, if both players choose the same colour, colours are assig
 
 1. A player creates a room: chooses the mode and time control (for example 5+3) and receives an invite link.
 2. The opponent joins through the link.
-3. **Setup phase:** each player picks a saved setup or builds a new one. The phase has a time limit (default 60 s); if it runs out, the player's default setup is used.
+3. **Setup phase:** each player picks a saved setup or builds a new one. The phase has a time limit (default 60 s); if it runs out, the player's default setup is used, or the classical setup if none is saved.
 4. The setup is sent to the server and **kept secret on the server**; a client never receives the opponent's setup before the reveal.
 5. When both setups have arrived, the server assigns colours (according to the mode) and reveals both setups at the same moment.
-6. The game is played with a normal chess clock. At the end, the result, the PGN and a "rematch" button are shown.
+6. After the reveal, both players have 10 seconds to look at the position while neither clock runs; then White's clock starts. The game is played with a normal chess clock. At the end, the result, the PGN and a "rematch" button are shown.
 
 ### 3.2 Setup library
 
@@ -113,7 +113,7 @@ Why these choices:
 - **SQLite:** no separate database server; a single file that is easy to back up.
 - **Why not the Lichess server (lila):** it is written in Scala and far too large for one variant. A move to a fork of pychess-variants will be reconsidered at the "real site" stage.
 
-**Deployment:** one small server (for example Fly.io or Hetzner), one process, HTTPS. Rooms live in memory; if the server restarts, running games are lost. This is acceptable for version 1.
+**Deployment:** one small server (for example Fly.io or Hetzner), one process, HTTPS. Rooms live in memory; if the server restarts, running games are lost. This is acceptable for version 1. The first deployment happens in stage 4, because two devices cannot meet without a server.
 
 **Preview (stages 2–3):** the web app does not need a server yet, so GitHub Actions publishes it to GitHub Pages on every push to `main`.
 
@@ -138,18 +138,33 @@ All messages are JSON over one WebSocket connection per player.
 
 | Message | Direction | Payload |
 | --- | --- | --- |
-| `room:create` | client → server | mode, time control |
-| `room:created` | server → client | room id, invite link |
-| `room:join` | client → server | room id, player name |
-| `room:state` | server → clients | players present, phase (setup / playing / finished) |
+| `room:create` | client → server | mode, time control, player name, default setup code (optional) |
+| `room:created` | server → client | room id, invite link, player token |
+| `room:join` | client → server | room id, player name, default setup code (optional) |
+| `room:joined` | server → client | room id, player token |
+| `room:reconnect` | client → server | room id, player token |
+| `room:state` | server → clients | players present, phase (waiting / setup / playing / finished), who is ready, time left in the setup phase, when the win can be claimed against a disconnected player, who offers a rematch |
 | `setup:submit` | client → server | setup code, chosen colour (colour-choice mode only) |
 | `game:start` | server → both clients | both setup codes, colours, starting FEN, clocks |
+| `game:sync` | server → reconnected client | everything in `game:start`, moves so far, current FEN, open draw offer |
 | `move` | client → server | UCI move |
-| `move:ok` | server → both clients | move, new FEN, remaining times |
+| `move:ok` | server → both clients | move, new FEN, remaining times, open draw offer |
 | `move:rejected` | server → sender | reason |
 | `draw:offer` / `draw:accept` / `resign` | client → server | — |
+| `draw:offered` | server → both clients | colour of the player who offers |
 | `draw:claim` | client → server | optional UCI move that creates the claimed position |
-| `game:end` | server → both clients | result, reason, PGN |
+| `win:claim` | client → server | — |
+| `game:end` | server → both clients | result, reason, PGN, final clocks |
+| `rematch:offer` / `rematch:accept` | client → server | — |
+| `error` | server → sender | error code, fixed English text |
+
+- **Reconnecting:** the player token is a secret that the server gives to one player only; the browser keeps it. Whoever sends it with `room:reconnect` gets that player's seat back, and an older connection of the same player is closed. The room id, which is part of the invite link, is not enough.
+- **Default setup:** it is as secret as a submitted setup. The server needs it in advance, because the player may be disconnected when the setup phase runs out.
+- **Look time:** moves are rejected during the 10 seconds after the reveal, so both players really get them.
+- **Draw offer:** it stays open until the opponent accepts it or makes a move.
+- **Disconnected opponent:** the clock keeps running. `win:claim` succeeds once the opponent has been disconnected for 60 s without a break; time before White's clock starts does not count.
+- **Rematch:** when both players agree, the same room returns to the setup phase, with new setups and new random colours.
+- **Errors:** an error text never repeats what a client sent, so it cannot give a setup away.
 
 ## 6. Testing strategy
 
@@ -174,7 +189,7 @@ Six stages, each built on the previous one. A stage is not left until its exit c
     - Exit: in a game played by hand, castling, en passant, promotion and mate all work.
 3. **Setup screen.** Drag-from-pocket setup building, Random/Classical buttons, saved setups in the browser. Both players share one browser: White builds first, then Black; the first setup stays hidden until both are ready.
     - Exit: a built setup produces the correct starting FEN.
-4. **Online room and clock.** Server, invite link, secret setups, simultaneous reveal, server-side clock, resign/draw, rematch.
+4. **Online room and clock.** Server, invite link, secret setups, simultaneous reveal, server-side clock, resign/draw, rematch. Built in two sessions: first the server with its tests, then the online screens and the first deployment. Colours are assigned at random; the colour-choice mode comes in stage 5.
     - Exit: secrecy and clock tests pass; a full game is played between two different devices.
 5. **Two modes.** Colour-blind and colour-choice modes, selectable in the room settings.
     - Exit: the end-to-end test passes for both modes.

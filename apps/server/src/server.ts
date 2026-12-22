@@ -1,0 +1,70 @@
+import websocket from '@fastify/websocket';
+import Fastify from 'fastify';
+import type { Color } from 'rules';
+import { withoutMessage } from './errorLog.ts';
+import { GameArchive } from './gameArchive.ts';
+import { Lobby } from './lobby.ts';
+import { randomColor } from './randomness.ts';
+import { Session } from './session.ts';
+import { DEFAULT_SETTINGS, type Settings } from './settings.ts';
+import { connectSocket } from './socketWire.ts';
+import { systemTime, type Time } from './time.ts';
+
+export interface ServerOptions {
+  databasePath: string;
+  /** Address of the web app; invite links lead there. */
+  webUrl: string;
+  /** Receives every log line; by default they go to the terminal. */
+  logTo?: { write(line: string): void };
+  settings?: Partial<Settings>;
+  time?: Time;
+  pickColor?: () => Color;
+}
+
+export interface RunningServer {
+  port: number;
+  lobby: Lobby;
+  close(): Promise<void>;
+}
+
+const inviteLinks = (webUrl: string): ((roomId: string) => string) => {
+  const base = new URL(webUrl);
+  return roomId => {
+    const link = new URL(base);
+    link.searchParams.set('room', roomId);
+    return link.href;
+  };
+};
+
+export const startServer = async (port: number, host: string, options: ServerOptions): Promise<RunningServer> => {
+  const settings = { ...DEFAULT_SETTINGS, ...options.settings };
+  const app = Fastify({ logger: options.logTo ? { stream: options.logTo } : true });
+  const reportError = (error: unknown): void => app.log.error(withoutMessage(error));
+  const archive = new GameArchive(options.databasePath);
+  const lobby = new Lobby({
+    time: options.time ?? systemTime(reportError),
+    settings,
+    archive,
+    pickColor: options.pickColor ?? randomColor,
+    inviteLink: inviteLinks(options.webUrl),
+    reportError,
+  });
+
+  await app.register(websocket, {
+    options: { maxPayload: settings.maxMessageBytes },
+    // Broken connections are normal: the WebSocket library closes them by itself.
+    errorHandler: () => {},
+  });
+  app.get('/ws', { websocket: true }, socket => {
+    connectSocket(socket, settings.heartbeatMs, wire => new Session(lobby, wire));
+  });
+  app.addHook('preClose', async () => lobby.close());
+  app.addHook('onClose', async () => archive.close());
+
+  await app.listen({ port, host });
+  return {
+    port: app.addresses()[0]?.port ?? port,
+    lobby,
+    close: () => app.close(),
+  };
+};

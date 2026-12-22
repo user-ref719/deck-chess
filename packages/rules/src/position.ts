@@ -109,6 +109,11 @@ export class Position {
     return this.#chess.isCheck();
   }
 
+  /** Whether `color` has the pieces to give checkmate if the opponent plays as badly as possible. */
+  hasMatingMaterial(color: Color): boolean {
+    return !this.#chess.hasInsufficientMaterial(color);
+  }
+
   /**
    * How this position by itself ends the game, if it does; `Game` adds the draws that depend on
    * move counts and history. Castling can be ignored here: whenever it is legal, the king may also

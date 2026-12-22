@@ -1,0 +1,53 @@
+import { deepEqual, equal } from 'node:assert/strict';
+import { test } from 'node:test';
+import { parseMessage } from '../src/parseMessage.ts';
+import { Rejection } from '../src/rejection.ts';
+
+const ROOM = {
+  type: 'room:create',
+  mode: 'colorBlind',
+  timeControl: { initialSeconds: 300, incrementSeconds: 3 },
+  playerName: 'Anna',
+};
+
+const refusal = (message: unknown): string => {
+  try {
+    parseMessage(typeof message === 'string' ? message : JSON.stringify(message));
+    return 'accepted';
+  } catch (error) {
+    if (error instanceof Rejection) return error.code;
+    throw error;
+  }
+};
+
+test('a complete message is read, unknown fields are dropped', () => {
+  deepEqual(parseMessage(JSON.stringify({ ...ROOM, playerName: ' Anna ', admin: true })), {
+    ...ROOM,
+    defaultSetup: undefined,
+  });
+});
+
+test('nonsense is refused', () => {
+  const nonsense = [
+    '', 'null', '[]', '"move"', '{', '{}', '{"type":5}', '{"type":"toString"}', '{"type":"__proto__"}',
+    '{"type":"move"}', '{"type":"move","uci":{}}', '{"type":"room:join","playerName":"A"}',
+    '{"type":"draw:claim","uci":7}', '['.repeat(2000),
+  ];
+  for (const text of nonsense) equal(refusal(text), 'invalidMessage', text);
+});
+
+test('names, setups, modes and time controls are checked', () => {
+  for (const playerName of ['', '   ', 'x'.repeat(31), 'a\nb', 'a\u202Eb', undefined, 5]) {
+    equal(refusal({ ...ROOM, playerName }), 'invalidName', String(playerName));
+  }
+  for (const setup of ['', 'RNBQKBN', 'RNBQKBNRR', 'rnbqkbnr', 'RNBQQBNR', ['RNBQKBNR'], undefined]) {
+    equal(refusal({ type: 'setup:submit', setup }), 'invalidSetup', String(setup));
+  }
+  equal(refusal({ ...ROOM, defaultSetup: 'KKKKKKKK' }), 'invalidSetup');
+  equal(refusal({ ...ROOM, mode: 'colorChoice' }), 'modeNotAvailable');
+  for (const initialSeconds of [0, 14, 1.5, -300, 1e9, '300', null]) {
+    const timeControl = { initialSeconds, incrementSeconds: 0 };
+    equal(refusal({ ...ROOM, timeControl }), 'invalidTimeControl', String(initialSeconds));
+  }
+  equal(refusal({ ...ROOM, timeControl: undefined }), 'invalidTimeControl');
+});
