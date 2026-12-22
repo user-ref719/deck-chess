@@ -23,6 +23,51 @@ a {
   color: var(--accent);
 }
 
+/* The column next to the board, on every screen. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--panel);
+}
+
+.panel button {
+  padding: 0.9rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.panel button:hover:enabled {
+  background: var(--raised);
+}
+
+.panel button:disabled {
+  color: var(--dim);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.panel button.active:enabled {
+  background: var(--accent);
+  color: #fff;
+}
+
+.panel input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--page);
+  color: inherit;
+  /* Phones zoom into fields with smaller text. */
+  font: inherit;
+}
+
 /* Squares that Chessground draws, marked by boardConfig.ts. */
 cg-board square.castling-king {
   background-color: rgb(54 146 231 / 60%);

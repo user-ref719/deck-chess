@@ -17,16 +17,6 @@ const classicalGame = (moves: string): LocalGame => {
   return game;
 };
 
-test('random games start with two independent setups', () => {
-  const backRanks = Array.from({ length: 50 }, () => {
-    const [board] = LocalGame.withRandomSetups().snapshot().position.toFen().split(' ');
-    const ranks = board?.split('/') ?? [];
-    return { white: ranks[7], black: ranks[0]?.toUpperCase() };
-  });
-  equal(new Set(backRanks.map(({ white }) => white)).size > 1, true);
-  equal(backRanks.some(({ white, black }) => white !== black), true);
-});
-
 test('a snapshot records the moves in SAN and the last move', () => {
   const { sans, lastMove } = classicalGame('e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1h1').snapshot();
   deepEqual(sans, ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'O-O']);

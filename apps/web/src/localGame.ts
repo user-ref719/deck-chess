@@ -1,4 +1,4 @@
-import { Game, type GameEnd, type NormalMove, Position, randomSetupCode } from 'rules';
+import { Game, type GameEnd, type NormalMove, type Position } from 'rules';
 import { type BoardKey, shownSquares } from './boardMoves.ts';
 
 /** How the player to move may claim a draw: at once, by announcing one of `moves`, or not at all. */
@@ -25,10 +25,6 @@ export class LocalGame {
 
   constructor(start: Position) {
     this.#game = new Game(start);
-  }
-
-  static withRandomSetups(): LocalGame {
-    return new LocalGame(Position.fromSetups(randomSetupCode(), randomSetupCode()));
   }
 
   play(move: NormalMove): void {

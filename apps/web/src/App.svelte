@@ -1,98 +1,39 @@
 <script lang="ts">
-  import { makeSquare, type NormalMove } from 'rules';
-  import Board from './Board.svelte';
-  import { castlingHints, claimHints, positionConfig } from './boardConfig.ts';
-  import { type BoardKey, movesForDrop } from './boardMoves.ts';
-  import GamePanel from './GamePanel.svelte';
+  import type { Color } from 'rules';
+  import GameScreen from './GameScreen.svelte';
   import { LocalGame } from './localGame.ts';
-  import PromotionChooser from './PromotionChooser.svelte';
+  import { LocalSetupPhase } from './localSetupPhase.ts';
+  import { browserStorage, SetupLibrary } from './setupLibrary.ts';
+  import SetupScreen from './SetupScreen.svelte';
 
-  let localGame = LocalGame.withRandomSetups();
-  let game = $state.raw(localGame.snapshot());
-  let selected = $state<BoardKey>();
-  let claiming = $state(false);
-  let promotion = $state.raw<{ square: BoardKey; moves: NormalMove[] }>();
-  let board: Board;
+  const library = new SetupLibrary(browserStorage());
 
-  const moves = $derived(claiming ? game.claim.moves : game.legalMoves);
-  const position = $derived(positionConfig(game, moves));
-  const hints = $derived(
-    claiming ? claimHints(game.position, moves, selected) : castlingHints(game.position, selected),
-  );
+  let setupPhase = $state.raw(new LocalSetupPhase(library));
+  let builder = $state<Color>('white');
+  let localGame = $state.raw<LocalGame>();
 
-  const refresh = (): void => {
-    claiming = false;
-    promotion = undefined;
-    game = localGame.snapshot();
+  const openSetup = (): void => {
+    setupPhase = new LocalSetupPhase(library);
+    builder = 'white';
+    localGame = undefined;
   };
 
-  const startNewGame = (): void => {
-    localGame = LocalGame.withRandomSetups();
-    refresh();
-  };
-
-  const play = (move: NormalMove): void => {
-    localGame.play(move);
-    refresh();
-  };
-
-  const claimDraw = (nextMove?: NormalMove): void => {
-    localGame.claimDraw(nextMove);
-    refresh();
-  };
-
-  const pressClaimButton = (): void => {
-    if (game.claim.forPosition) claimDraw();
-    else claiming = !claiming;
-  };
-
-  const drop = (from: BoardKey, to: BoardKey): void => {
-    const candidates = movesForDrop(game.position, moves, from, to);
-    const [move] = candidates;
-    if (!move) board.reset();
-    else if (claiming) claimDraw(move);
-    else if (candidates.length > 1) promotion = { square: to, moves: candidates };
-    else play(move);
-  };
-
-  const cancelPromotion = (): void => {
-    promotion = undefined;
-    board.reset();
-  };
-
-  const pressSquare = (pressed: BoardKey, nowSelected: BoardKey | undefined): void => {
-    if (claiming && !moves.some(({ from }) => makeSquare(from) === pressed)) claiming = false;
-    else selected = nowSelected;
-  };
-
-  const cancelClaimOutsideBoard = ({ target }: MouseEvent): void => {
-    if (target instanceof Element && !target.closest('.board, [data-claim-draw]')) claiming = false;
+  const submitSetup = (code: string): void => {
+    const start = setupPhase.submit(code);
+    builder = setupPhase.color;
+    if (start) localGame = new LocalGame(start);
   };
 </script>
 
-<svelte:document onclick={cancelClaimOutsideBoard} />
-
 <main>
-  <div class="board">
-    <Board
-      bind:this={board}
-      {position}
-      {hints}
-      ondrop={drop}
-      onpress={pressSquare}
-      onselectionchange={square => (selected = square)}
-    />
-    {#if promotion}
-      <PromotionChooser
-        square={promotion.square}
-        moves={promotion.moves}
-        color={game.position.turn}
-        onchoose={play}
-        oncancel={cancelPromotion}
-      />
-    {/if}
-  </div>
-  <GamePanel {game} {claiming} onclaim={pressClaimButton} onnewgame={startNewGame} />
+  {#if localGame}
+    <GameScreen {localGame} onnewgame={openSetup} />
+  {:else}
+    <!-- A new screen for each player, so that nothing the first one did can stay visible. -->
+    {#key builder}
+      <SetupScreen {library} {setupPhase} color={builder} onready={submitSetup} />
+    {/key}
+  {/if}
 </main>
 
 <footer>
@@ -107,18 +48,13 @@
 
     display: grid;
     grid-template-columns: var(--board-size) 19rem;
-    grid-template-rows: var(--board-size);
     gap: 1.5rem;
     justify-content: center;
     padding: 1.5rem 1.5rem 0;
   }
 
-  .board {
-    position: relative;
-  }
-
   footer {
-    padding: 1.2rem;
+    padding: 1.8rem 1.2rem 1.2rem;
     color: var(--dim);
     font-size: 0.8rem;
     text-align: center;
@@ -128,11 +64,10 @@
     main {
       --board-size: 100vw;
 
-      grid-template-columns: 100vw;
-      grid-template-rows: var(--board-size) auto;
+      grid-template-columns: 100%;
       gap: 0.5rem;
       padding: 0;
-      /* Chessground's file letters reach a little past the board. */
+      /* A piece may be dragged past the edge of the screen. */
       overflow-x: clip;
     }
   }
