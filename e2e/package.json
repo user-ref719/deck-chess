@@ -1,0 +1,16 @@
+{
+  "name": "e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "e2e": "pnpm typecheck && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "rules": "workspace:*",
+    "typescript": "^7.1.2"
+  }
+}

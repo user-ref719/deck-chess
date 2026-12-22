@@ -1,6 +1,9 @@
 name: Test and publish
 
-on: push
+on:
+  push:
+  # Lets the site be published again by hand, for example after the server's address has changed.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,8 +22,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
 
+  end-to-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter e2e exec playwright install --with-deps chromium
+      - run: pnpm e2e
+
   publish:
-    needs: test
+    needs: [test, end-to-end]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -41,6 +57,9 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+        env:
+          # Set on GitHub under Settings > Secrets and variables > Actions > Variables.
+          VITE_SERVER_URL: ${{ vars.SERVER_URL }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/web/dist
