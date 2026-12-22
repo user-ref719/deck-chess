@@ -7,13 +7,15 @@
   import LocalNextStep from './LocalNextStep.svelte';
   import { LOCAL_NAMES, LocalPlay, type LocalView } from './localPlay.ts';
   import LocalSetupScreen from './LocalSetupScreen.svelte';
+  import { localCues } from './localSounds.ts';
   import { showTopOfPage } from './page.ts';
   import ResultPanel from './ResultPanel.svelte';
   import ScoreLine from './ScoreLine.svelte';
   import SeriesSummary from './SeriesSummary.svelte';
   import type { SetupLibrary } from './setupLibrary.ts';
+  import type { Sounds } from './soundCues.ts';
 
-  const { library }: { library: SetupLibrary } = $props();
+  const { library, sounds }: { library: SetupLibrary; sounds: Sounds } = $props();
 
   let seriesLength = $state<SeriesLength | null>(PRESELECTED_LENGTH);
   let play = $state.raw<LocalPlay>();
@@ -29,9 +31,11 @@
   };
 
   const change = (action: (play: LocalPlay) => void): void => {
-    if (!play) return;
+    if (!play || !view) return;
+    const before = view;
     action(play);
     view = play.view;
+    sounds.play(localCues(before, view));
     // The result of a game appears next to the board, where the players are already looking.
     if (!view.game?.outcome) showTopOfPage();
   };
@@ -60,6 +64,7 @@
   {#if view.game}
     <LocalGameScreen
       game={view.game}
+      {sounds}
       isSeries={play.seriesLength !== null}
       onfinish={outcome => change(play => play.finishGame(outcome))}
       onleave={player => change(play => play.leaveSeries(player))}

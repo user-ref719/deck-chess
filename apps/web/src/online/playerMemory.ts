@@ -10,6 +10,7 @@ export interface SavedSeat {
 
 const NAME_KEY = 'deck-chess.playerName';
 const SEATS_KEY = 'deck-chess.seats';
+const MUTED_KEY = 'deck-chess.muted';
 const MAX_SEATS = 20;
 
 const isSavedSeat = (value: unknown): value is SavedSeat => {
@@ -32,8 +33,8 @@ const parseSeats = (text: string | undefined): SavedSeat[] => {
 };
 
 /**
- * What the browser remembers about its player: the name and the seats in rooms. If the storage
- * fails, both last until the page is closed.
+ * What the browser remembers about its player: the name, the seats in rooms and whether the
+ * sounds are off. If the storage fails, all of it lasts until the page is closed.
  */
 export class PlayerMemory {
   readonly #storage: SetupStorage | undefined;
@@ -49,6 +50,14 @@ export class PlayerMemory {
 
   set name(name: string) {
     this.#write(NAME_KEY, name);
+  }
+
+  get isMuted(): boolean {
+    return this.#read(MUTED_KEY) === 'true';
+  }
+
+  set isMuted(isMuted: boolean) {
+    this.#write(MUTED_KEY, String(isMuted));
   }
 
   seat(roomId: string): SavedSeat | undefined {

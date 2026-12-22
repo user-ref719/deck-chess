@@ -28,7 +28,8 @@ export class FakeTime implements Time {
     const end = this.#now + ms;
     for (let alarm = this.#nextUntil(end); alarm; alarm = this.#nextUntil(end)) {
       this.#alarms.delete(alarm);
-      this.#now = alarm.at;
+      // An alarm that was missed rings late; time never goes back for it.
+      this.#now = Math.max(this.#now, alarm.at);
       alarm.callback();
     }
     this.#now = end;

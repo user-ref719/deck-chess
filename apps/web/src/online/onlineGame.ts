@@ -52,11 +52,14 @@ export class OnlineGame {
     return this.#pending;
   }
 
-  confirmMove(uci: string, progress: GameProgress, now: number): void {
+  /** Returns whether the move is news, and not the player's own one that is on the board already. */
+  confirmMove(uci: string, progress: GameProgress, now: number): boolean {
     this.#confirmed.push(uci);
-    if (this.#pending === uci) this.#pending = undefined;
-    else this.#showConfirmed();
+    const isNews = this.#pending !== uci;
+    if (isNews) this.#showConfirmed();
+    else this.#pending = undefined;
     this.#showProgress(progress, now);
+    return isNews;
   }
 
   rejectMove(): void {

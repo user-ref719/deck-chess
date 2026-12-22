@@ -47,7 +47,7 @@ const enter = async (entry: Entry, defaultSetup?: string) => {
   const memory = new PlayerMemory(undefined);
   const views: OnlineView[] = [];
   const room = new OnlineRoom(entry, {
-    network, memory, defaultSetup: () => defaultSetup, onchange: view => void views.push(view),
+    network, memory, sounds: { play: () => {} }, defaultSetup: () => defaultSetup, onchange: view => void views.push(view),
   });
   await network.acceptNext();
   const reconnect = async (): Promise<void> => {

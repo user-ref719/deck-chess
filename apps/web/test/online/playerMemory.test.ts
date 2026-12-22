@@ -12,15 +12,18 @@ const blocked = (): never => {
   throw new Error('blocked');
 };
 
-test('name and seats are still there after a reload', () => {
+test('name, seats and the sound switch are still there after a reload', () => {
   const content = new Map<string, string>();
   const memory = new PlayerMemory(storageWith(content));
   memory.name = 'Anna';
   memory.keepSeat({ roomId: 'one', playerToken: 'a', inviteLink: 'https://example.org' });
   memory.keepSeat({ roomId: 'two', playerToken: 'b' });
   memory.forgetSeat('one');
+  equal(memory.isMuted, false);
+  memory.isMuted = true;
   const again = new PlayerMemory(storageWith(content));
   equal(again.name, 'Anna');
+  equal(again.isMuted, true);
   equal(again.seat('one'), undefined);
   equal(again.seat('two')?.playerToken, 'b');
 });
@@ -43,8 +46,10 @@ test('without storage everything lasts as long as the page', () => {
   for (const storage of [undefined, { getItem: blocked, setItem: blocked }]) {
     const memory = new PlayerMemory(storage);
     memory.name = 'Anna';
+    memory.isMuted = true;
     memory.keepSeat({ roomId: 'one', playerToken: 'a' });
     equal(memory.name, 'Anna');
+    equal(memory.isMuted, true);
     equal(memory.seat('one')?.playerToken, 'a');
   }
 });

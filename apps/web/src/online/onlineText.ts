@@ -54,6 +54,9 @@ export const countdownText = (ms: number): string => {
   return `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`;
 };
 
+/** From here on a player's time counts as short. */
+export const LOW_TIME_MS = 20_000;
+
 /** As on a chess clock: rounded down, with tenths of a second when time is short. */
 export const clockText = (ms: number): string => {
   const seconds = Math.floor(ms / 1000);

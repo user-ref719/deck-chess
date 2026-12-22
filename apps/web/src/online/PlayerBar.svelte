@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { clockText } from './onlineText.ts';
+  import { clockText, LOW_TIME_MS } from './onlineText.ts';
 
   interface Props {
     name: string;
@@ -9,8 +9,6 @@
   }
 
   const { name, isConnected, remainingMs, isRunning }: Props = $props();
-
-  const LOW_TIME_MS = 20_000;
 </script>
 
 <div class="bar">

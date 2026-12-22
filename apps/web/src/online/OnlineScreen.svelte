@@ -4,6 +4,7 @@
   import ScoreLine from '../ScoreLine.svelte';
   import SeriesSummary from '../SeriesSummary.svelte';
   import type { SetupLibrary } from '../setupLibrary.ts';
+  import type { Sounds } from '../soundCues.ts';
   import InvitePanel from './InvitePanel.svelte';
   import type { Network } from './network.ts';
   import OnlineGameScreen from './OnlineGameScreen.svelte';
@@ -18,13 +19,14 @@
     network: Network;
     library: SetupLibrary;
     memory: PlayerMemory;
+    sounds: Sounds;
     /** The room in the page's address, if there is one. */
     roomId: string | undefined;
     /** The player has a seat in this room now, so the page's address should lead there. */
     onenter: (roomId: string) => void;
   }
 
-  const { network, library, memory, roomId, onenter }: Props = $props();
+  const { network, library, memory, sounds, roomId, onenter }: Props = $props();
 
   let onlineRoom = $state.raw<OnlineRoom>();
   let view = $state.raw<OnlineView>();
@@ -43,6 +45,7 @@
     onlineRoom = new OnlineRoom(entry, {
       network,
       memory,
+      sounds,
       defaultSetup: () => library.defaultSetup()?.code,
       onchange: showView,
     });
