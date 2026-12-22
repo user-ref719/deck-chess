@@ -6,7 +6,7 @@ Working name: **Deck Chess**. Status: v1 design, 2026-12-22.
 
 Deck Chess is a chess variant in which each player builds their own back-rank setup before the game and brings it to the match without seeing the opponent's setup. Version 1 is a small website where friends play each other through invite links.
 
-**Core idea: a setup is a deck.** As in collectible card games, each player keeps a library of named setups; some setups do well against others, and over time a "meta" forms. This is the difference from Placement Chess (Bronstein / Pre-Chess), where pieces are placed one at a time during the game, alternately and in reaction to the opponent. Here the setup is fixed in advance and hidden.
+**Core idea: a setup is a deck.** As in collectible card games, each player keeps a library of named setups; some setups do well against others, and over time a "meta" forms. This is the difference from Placement Chess (Bronstein / Pre-Chess), where pieces are placed one at a time during the game, alternately and in reaction to the opponent. Here the setup is fixed in advance and hidden. The idea of arranging the back rank in secret also appears in Ronald Drinning's variant ["Deployment"](https://chessvariants.org/diffsetup.dir/deployment.html).
 
 Other differences from Chess960: the king does not have to stand between the rooks, both bishops may stand on squares of the same colour, and castling is a relative rule that works the same way from every setup (Section 2.2).
 
@@ -57,29 +57,58 @@ Draws follow the FIDE Laws of Chess exactly.
 - **Flag fall:** a player who runs out of time loses, unless the opponent has no possible way to give checkmate; then the game is a draw.
 - **Known exception:** blocked positions in which neither side can ever give checkmate are not detected; they end by agreement, by claim or by the 75-move rule.
 
-## 3. Game modes and room flow
+## 3. Free play, series and room flow
 
-Version 1 has two default modes. Both are played in a room created through an invite link. Matchmaking queues come later (Section 9).
+Two players meet in a room created through an invite link and play as many games there as they like. Whoever creates the room chooses between two formats. Matchmaking queues come later (Section 8).
 
-| Mode | Colour | Who knows the setups | What it rewards |
+| Format | Length | Restriction | What it rewards |
 | --- | --- | --- | --- |
-| Colour-blind | assigned at random after both setups are revealed | nobody, until the reveal | balanced setups that work with either colour |
-| Colour-choice | each player chooses a colour together with the setup | nobody, until the reveal | specialised White or Black setups |
+| Free play | unlimited rematches | none | trying out and refining one setup |
+| Series (preselected, with 4 games) | 4, 6 or 8 games | king rule | a deck of several different setups |
 
-In colour-choice mode, if both players choose the same colour, colours are assigned at random and both players keep their setups unchanged. Players accept this by joining the room.
+### 3.1 Rules of both formats
 
-### 3.1 Room flow
+- **Colours:** drawn at random at the reveal of the first game, then alternating from game to game. From the second game on, both players know their colour while they build, and the board and all setups are shown from that colour's side. Before that, they are shown from White's side.
+- **Score:** a win is worth 1 point, a draw ½. The score and the number of the game are always visible.
+- **Earlier setups:** both players' setups become public at the reveal. While building the next setup, a player sees the opponent's earlier setups of this room opposite the own back rank, with the files aligned to the board. The latest one stands out most. The own earlier setups can be shown as well.
+- **PGN:** the PGN of one game or of all games so far can be copied.
 
-1. A player creates a room: chooses the mode and time control (for example 5+3) and receives an invite link.
+### 3.2 Free play
+
+- There is no king rule.
+- A rematch starts when both players want it. The previous setup, king included, is already on the board; the player may play it again unchanged or alter it.
+- When the setup phase runs out, the previous setup is played.
+
+### 3.3 Series
+
+- **King rule: Within a series, a player's king may not start twice on the same file.** It applies to each player's own king only. In a series of 8 games, the king therefore starts on every file exactly once.
+- The series ends early as soon as one player leads by more points than there are games left. If the score is level after the last game, the series is drawn.
+- After a game, the next setup phase starts when both players have pressed "Next game", or after 30 seconds.
+- Abandoning a game (resigning, or staying away until the opponent claims the win) loses that game only. A separate "Leave the series" button, which asks for confirmation, ends the whole series: the opponent wins it, whatever the score is. A game that is running at that moment is lost by resignation.
+- The files on which the own king has already started are marked and blocked, with a short explanation. The files used by the opponent's king are visible too.
+- The previous setup is already on the board, but its king is back in the pocket.
+- "Random" obeys the king rule; "Classical" is disabled if the king rule forbids it; saved setups that break the rule are greyed out and cannot be loaded.
+- When the setup phase runs out, these are tried in order: the player's default setup, the mirror image of the previous setup, a random setup that obeys the king rule.
+- At the end, a summary shows all setups and results side by side.
+- A rematch after a finished series starts a new series of the same length. Score, earlier setups, king rule and colours start afresh.
+
+### 3.4 Room flow
+
+1. A player creates a room: chooses the format and the time control (for example 5+3) and receives an invite link.
 2. The opponent joins through the link.
-3. **Setup phase:** each player picks a saved setup or builds a new one. The phase has a time limit (default 60 s); if it runs out, the player's default setup is used, or the classical setup if none is saved.
-4. The setup is sent to the server and **kept secret on the server**; a client never receives the opponent's setup before the reveal.
-5. When both setups have arrived, the server assigns colours (according to the mode) and reveals both setups at the same moment.
-6. After the reveal, both players have 10 seconds to look at the position while neither clock runs; then White's clock starts. The game is played with a normal chess clock. At the end, the result, the PGN and a "rematch" button are shown.
+3. **Setup phase:** each player picks a saved setup or builds a new one. The phase has a time limit (default 60 s). If it runs out in the first game, the player's default setup is used, or the classical setup if none is saved; for later games see Sections 3.2 and 3.3.
+4. The setup is sent to the server and **kept secret on the server**; a client never receives the opponent's setup before the reveal. The opponent only sees that the player is ready, not whether the setup was changed since the last game.
+5. When both setups have arrived, the server reveals both setups at the same moment, together with the colours if they were still unknown.
+6. After the reveal, both players have 10 seconds to look at the position while neither clock runs; then White's clock starts. The game is played with a normal chess clock. At the end, the result, the score and the PGN are shown.
+7. In free play a "Rematch" button leads back to step 3. In a series "Next game" does so until the series is over; then come the summary and the rematch.
 
-### 3.2 Setup library
+### 3.5 Playing on one device
 
-Each player can name and save setups ("decks"). Version 1 has no accounts, so the library is stored in the browser (localStorage). One saved setup can be marked as the default setup, which an online game uses when the setup phase runs out. Setups are exported and imported as setup codes.
+Both formats work on one device without the server, with the same rules. The players are called Player 1 and Player 2. They build one after the other, Player 1 first; each sees the earlier setups, but not the one the other has just built. There are no clocks and no time limits, so one press on "Next game" or "Rematch" is enough. The player to move can resign, and a draw is agreed with a confirmation on the shared screen. "Leave the series" asks which of the two leaves.
+
+### 3.6 Setup library
+
+Each player can name and save setups ("decks"). Version 1 has no accounts, so the library is stored in the browser (localStorage). One saved setup can be marked as the default setup, which an online game uses when the setup phase runs out (Sections 3.3 and 3.4). Setups are exported and imported as setup codes.
 
 ## 4. Interface and look
 
@@ -89,10 +118,12 @@ The look follows Lichess: plain, dark theme by default, the board at the centre,
 - **Piece and board themes:** open-source Lichess sets (for example the cburnett pieces and the brown or blue board). Each set's licence is checked and credited on the site.
 - **Game screen:** board on the left; on the right the two clocks with the move list between them, and resign/draw buttons below. When a draw can be claimed (Section 2.4), the draw button becomes "Claim draw". On phones the clocks move above and below the board.
 - **Home screen:** two choices, playing online with a friend and playing on the same device. The second one works without the server.
-- **Setup screen:** the board shows only the player's own half; the 8 pieces wait in a pocket under the board and are dragged onto the back rank. Next to it: "Random", "Classical", "Saved setups" and "Ready" buttons. Unusual choices (same-colour bishops, king not between rooks) get a small informational note, never a warning.
+- **Score line:** a narrow line above the setup and game screens shows the number of the game and the score, for example "Game 2 of 4 · Anna 1 – 0 Boris".
+- **Setup screen:** the board shows only the player's own half; the 8 pieces wait in a pocket under the board and are dragged onto the back rank. Next to it: "Random", "Classical", "Saved setups" and "Ready" buttons. From the second game on, the opponent's earlier setups stand above the board (Section 3.1); files forbidden by the king rule are hatched. Unusual choices (same-colour bishops, king not between rooks) get a small informational note, never a warning.
 - **Castling hints:** when the king is selected, the destination of every legal castling move and the square the rook will land on are highlighted, so players learn the rule by seeing it.
 - **Claiming a draw:** the draw button becomes "Claim draw" whenever the player to move has a valid claim (Section 2.4). If the position on the board already qualifies, one click ends the game. Otherwise the click highlights only the moves that would create a qualifying position; choosing one claims the draw without playing the move, and clicking anywhere else cancels. An invalid claim is therefore impossible in the UI; the server rejects one without a time penalty.
 - **Reveal moment:** both setups appear at the same time with a short animation. This is the one "show" moment, carrying the excitement of the hidden setup.
+- **Series summary:** one row per game with both setups side by side in the colours in which they were played, and the result between them.
 
 **Licence note:** Chessground is GPL-3.0; a site that uses it must also publish its source code under the GPL. The repository is public from the start.
 
@@ -102,7 +133,7 @@ Everything is written in TypeScript, in one repository (pnpm workspaces), as thr
 
 | Part | Technology | Responsibility |
 | --- | --- | --- |
-| `packages/rules` | TypeScript + chessops | Board, move generation, relative castling, check/mate/stalemate, FEN and SAN. No UI or network dependencies. |
+| `packages/rules` | TypeScript + chessops | Board, move generation, relative castling, check/mate/stalemate, FEN, SAN and PGN; score, colours and king rule of a series. No UI or network dependencies. |
 | `apps/server` | Node.js + Fastify + WebSocket, SQLite | Rooms, secret setups, move validation, clocks. Finished games are written to SQLite as PGN. |
 | `apps/web` | Vite + TypeScript + Svelte + Chessground | Room, setup and game screens. |
 
@@ -140,14 +171,15 @@ All messages are JSON over one WebSocket connection per player.
 
 | Message | Direction | Payload |
 | --- | --- | --- |
-| `room:create` | client → server | mode, time control, player name, default setup code (optional) |
+| `room:create` | client → server | series length (4, 6, 8, or `null` for free play), time control, player name, default setup code (optional) |
 | `room:created` | server → client | room id, invite link, player token |
 | `room:join` | client → server | room id, player name, default setup code (optional) |
 | `room:joined` | server → client | room id, player token |
 | `room:reconnect` | client → server | room id, player token |
-| `room:state` | server → clients | players present, phase (waiting / setup / playing / finished), who is ready, time left in the setup phase, when the win can be claimed against a disconnected player, who offers a rematch |
+| `room:state` | server → clients | series length, players present, phase (waiting / setup / playing / finished), number of the game, the receiver's colour once it is known, who is ready, time left in the setup phase or until the next game, when the win can be claimed against a disconnected player, who offers a rematch, how the series ended |
+| `room:history` | server → clients | all finished games of the room or series: both setups, who played White, winner, reason, PGN |
 | `setup:default` | client → server | the player's new default setup code, or none |
-| `setup:submit` | client → server | setup code, chosen colour (colour-choice mode only) |
+| `setup:submit` | client → server | setup code |
 | `game:start` | server → both clients | both setup codes, colours, starting FEN, clocks |
 | `game:sync` | server → reconnected client | everything in `game:start`, moves so far, current FEN, open draw offer |
 | `move` | client → server | UCI move |
@@ -159,6 +191,8 @@ All messages are JSON over one WebSocket connection per player.
 | `win:claim` | client → server | — |
 | `game:end` | server → both clients | result, reason, PGN, final clocks |
 | `rematch:offer` / `rematch:accept` | client → server | — |
+| `game:next` | client → server | — |
+| `series:leave` | client → server | — |
 | `keepalive` | client → server | — |
 | `heartbeat` | server → client | — |
 | `error` | server → sender | error code, fixed English text |
@@ -168,7 +202,10 @@ All messages are JSON over one WebSocket connection per player.
 - **Look time:** moves are rejected during the 10 seconds after the reveal, so both players really get them.
 - **Draw offer:** it stays open until the opponent accepts it or makes a move.
 - **Disconnected opponent:** the clock keeps running. `win:claim` succeeds once the opponent has been disconnected for 60 s without a break; time before White's clock starts does not count.
-- **Rematch:** when both players agree, the same room returns to the setup phase, with new setups and new random colours.
+- **Rematch:** when both players agree, the same room returns to the setup phase. In free play the history goes on; after a series it is emptied and new colours are drawn.
+- **King rule:** the server checks it for every submitted setup. A refusal goes to the sender only; the opponent does not learn of the attempt.
+- **History:** it is sent after every game, at the start of a new series and, before `room:state`, after a reconnection. Score, used king files and earlier setups all follow from it, so a player who comes back sees them again. It never contains a setup of a game that has not been revealed.
+- **Ready:** in the setup phase it means that a setup has been submitted, and after a game of a series that "Next game" has been pressed. It never tells more than that.
 - **Browser and seat:** the browser stores the player token together with the room id. Opening the invite link again in the same browser therefore leads back to the player's own seat, never to the opponent's.
 - **Keepalive:** as long as a player's page is open in a room, it sends `keepalive` every 4 minutes, so that the server does not fall asleep while somebody thinks or waits. Pages outside a room send nothing.
 - **Heartbeat:** the server sends `heartbeat` every 15 seconds. A client that hears nothing for 40 seconds treats the connection as lost and connects again.
@@ -182,9 +219,10 @@ The rules engine is written first, and no UI work starts until its tests pass. T
 1. **Perft tests:** count all legal move sequences up to depth k from a given position. From the standard start position and from well-known castling test positions (for example "Kiwipete"), the counts must match classical chess exactly. Any mismatch means a bug.
 2. **Castling unit tests:** every row of the table and every condition in Section 2.2 is a test: no castling when the rook is one or two squares away; none when a square between is occupied; none when the king passes through an attacked square; only the nearer rook when two rooks stand on the same side.
 3. **Differential random testing:** in random positions with the classical king and rook placement, the engine's legal move list is compared with chessops'; a single difference across thousands of positions counts as a bug.
-4. **Secrecy test:** a server test checks that no message sent to a client before the game starts contains the opponent's setup.
+4. **Secrecy test:** a server test checks that no message sent to a client before the game starts contains the opponent's setup. From the second game on, it also checks that the messages are the same whether the player keeps the previous setup, changes it or tries a forbidden one.
 5. **Clock tests:** flag fall, increment, and clock behaviour on disconnect.
-6. **End-to-end test:** an automated test (Playwright) opens two browser contexts: create a room, join, submit setups, play a few moves, resign. Further tests cover coming back after a lost connection or a reload, the creator opening the own invite link, a sleeping server and a restarted one.
+6. **End-to-end test:** an automated test (Playwright) opens two browser contexts: create a room, join, submit setups, play a few moves, resign. Two longer ones play a full series of 4 games, in which a forbidden king file is refused and a player loses the connection and comes back, and free play with two rematches with the same setups. Further tests cover coming back after a lost connection or a reload, the creator opening the own invite link, a sleeping server and a restarted one.
+7. **Series tests:** every rule of Section 3 has a test, including that exactly one king file is left in the last game of a series of 8.
 
 Tests run automatically on every push (GitHub Actions). No new feature is added while a test is red.
 
@@ -198,10 +236,10 @@ Six stages, each built on the previous one. A stage is not left until its exit c
     - Exit: in a game played by hand, castling, en passant, promotion and mate all work.
 3. **Setup screen.** Drag-from-pocket setup building, Random/Classical buttons, saved setups in the browser. Both players share one browser: White builds first, then Black; the first setup stays hidden until both are ready.
     - Exit: a built setup produces the correct starting FEN.
-4. **Online room and clock.** Server, invite link, secret setups, simultaneous reveal, server-side clock, resign/draw, rematch. Built in two sessions: first the server with its tests, then the online screens and the first deployment. Colours are assigned at random; the colour-choice mode comes in stage 5.
+4. **Online room and clock.** Server, invite link, secret setups, simultaneous reveal, server-side clock, resign/draw, rematch. Built in two sessions: first the server with its tests, then the online screens and the first deployment.
     - Exit: secrecy and clock tests pass; a full game is played between two different devices.
-5. **Two modes.** Colour-blind and colour-choice modes, selectable in the room settings.
-    - Exit: the end-to-end test passes for both modes.
+5. **Free play and series.** Unlimited rematches and series of 4, 6 or 8 games with the king rule (Section 3), online and on one device.
+    - Exit: the end-to-end tests pass for both formats.
 6. **Polish and launch.** Lichess-style theme, phone layout, reveal animation, PGN download, deployment.
     - Exit: one evening of games with friends runs without problems.
 
@@ -222,7 +260,7 @@ No real money is ever involved; only in-app points and time. Details (bidding wi
 
 ### 8.2 Real site
 
-- Accounts, Glicko-2 ratings and a matchmaking queue per mode.
+- Accounts, Glicko-2 ratings and a matchmaking queue per format.
 - Server-side setup library and setup statistics: how often each setup is played and how well it scores with each colour. This makes the meta visible.
 - Alternative route: add the variant to a fork of pychess-variants; accounts, ratings and tournaments come ready.
 
@@ -236,7 +274,6 @@ No real money is ever involved; only in-app points and time. Details (bidding wi
 
 These do not block version 1; each starts with the default answer and is revisited after play.
 
-- [ ] In colour-choice mode, if both players pick the same colour, is a random assignment fair enough, or should both be allowed to rebuild their setups? (Default: random, setups unchanged.)
 - [ ] How long should the setup phase be? (Default: 60 s.)
 - [ ] Should a disconnected player's clock keep running, and when may the opponent claim the win? (Default: the clock runs; after 60 s the opponent may claim the win.)
 - [ ] Does White's first-move advantage grow with hidden setups? White/Black results from friendly games will be collected; if a clear gap appears, a balancing rule will be considered.
