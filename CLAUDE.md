@@ -45,6 +45,8 @@ Keep this section up to date as the project grows.
 - Rules engine tests: `pnpm --filter rules test`
 - Server tests: `pnpm --filter server test`
 - Web app tests: `pnpm --filter web test`
-- Run locally: `pnpm dev`, then open the address it prints
+- End-to-end tests: `pnpm e2e` (two browsers against the real server; once before: `pnpm --filter e2e exec playwright install chromium`)
+- Run locally: `pnpm dev`, then open the address it prints; online play also needs the server below
 - Run the server locally: `pnpm --filter server start` (settings: `PORT`, `HOST`, `DATABASE_PATH`, `WEB_URL`)
-- Build the site: `pnpm build` (GitHub Actions publishes it on every push to `main`)
+- Build the site: `pnpm build` (setting: `VITE_SERVER_URL`, the server's address; without it only local play is offered)
+- Deployment: after a push to `main` with passing tests, GitHub Actions publishes the site (server address: repository variable `SERVER_URL`) and Render starts the new server (`render.yaml`)

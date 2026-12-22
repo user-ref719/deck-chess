@@ -1,20 +1,23 @@
 <script lang="ts">
-  import type { LocalSetupPhase } from './localSetupPhase.ts';
+  import { copyText } from './copyText.ts';
   import SavedSetupRow from './SavedSetupRow.svelte';
-  import { MAX_NAME_LENGTH, type SetupLibrary } from './setupLibrary.ts';
+  import { MAX_NAME_LENGTH, type SavedSetup, type SetupLibrary } from './setupLibrary.ts';
   import { INVALID_CODE_MESSAGE, readSetupCode } from './setupText.ts';
 
   interface Props {
     library: SetupLibrary;
-    setupPhase: LocalSetupPhase;
+    /** The saved setups that may be shown now. */
+    savedSetups: () => readonly SavedSetup[];
+    note: string | undefined;
     /** The setup on the board, once it is complete. */
     code: string | undefined;
     onload: (code: string) => void;
+    onchange: (() => void) | undefined;
   }
 
-  const { library, setupPhase, code, onload }: Props = $props();
+  const { library, savedSetups, note, code, onload, onchange }: Props = $props();
 
-  let setups = $derived(setupPhase.savedSetups());
+  let setups = $derived(savedSetups());
   let isPersistent = $derived(library.isPersistent);
   let name = $state('');
   let pastedCode = $state('');
@@ -22,8 +25,9 @@
   let copyMessage = $state('');
 
   const refresh = (): void => {
-    setups = setupPhase.savedSetups();
+    setups = savedSetups();
     isPersistent = library.isPersistent;
+    onchange?.();
   };
 
   const rename = (id: string, newName: string): void => {
@@ -33,6 +37,11 @@
 
   const remove = (id: string): void => {
     library.remove(id);
+    refresh();
+  };
+
+  const toggleDefault = ({ id, isDefault }: SavedSetup): void => {
+    library.setDefault(isDefault ? undefined : id);
     refresh();
   };
 
@@ -54,13 +63,9 @@
   };
 
   const copy = async (copied: string): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(copied);
-      copyMessage = `Copied ${copied}.`;
-    } catch {
-      // Browsers block copying without HTTPS, or if the user has forbidden it.
-      copyMessage = `The browser blocked copying. Select and copy the code by hand: ${copied}`;
-    }
+    copyMessage = (await copyText(copied))
+      ? `Copied ${copied}.`
+      : `The browser blocked copying. Select and copy the code by hand: ${copied}`;
   };
 </script>
 
@@ -91,8 +96,8 @@
   {#if !isPersistent}
     <p>This browser does not let the site store data. Saved setups are lost when you close or reload the page.</p>
   {/if}
-  {#if setupPhase.hidesSavedSetups}
-    <p>Setups that White has just saved are hidden until the game starts.</p>
+  {#if note}
+    <p>{note}</p>
   {/if}
 
   <ul aria-label="Saved setups">
@@ -102,6 +107,7 @@
         onload={() => onload(setup.code)}
         oncopy={() => copy(setup.code)}
         onrename={newName => rename(setup.id, newName)}
+        ondefaultchange={() => toggleDefault(setup)}
         onremove={() => remove(setup.id)}
       />
     {:else}

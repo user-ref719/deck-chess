@@ -6,10 +6,11 @@
     onload: () => void;
     oncopy: () => void;
     onrename: (name: string) => void;
+    ondefaultchange: () => void;
     onremove: () => void;
   }
 
-  const { setup, onload, oncopy, onrename, onremove }: Props = $props();
+  const { setup, onload, oncopy, onrename, ondefaultchange, onremove }: Props = $props();
 
   let mode = $state<'show' | 'rename' | 'delete'>('show');
   let newName = $state('');
@@ -40,7 +41,7 @@
     </form>
   {:else}
     <button class="load" onclick={onload}>
-      <span>{setup.name}</span>
+      <span>{setup.name}{#if setup.isDefault}<small>default</small>{/if}</span>
       <code>{setup.code}</code>
     </button>
     <div class="actions">
@@ -48,6 +49,7 @@
         <button class="danger" onclick={onremove}>Delete for good</button>
         <button onclick={() => (mode = 'show')}>Keep</button>
       {:else}
+        <button onclick={ondefaultchange}>{setup.isDefault ? 'Not default' : 'Make default'}</button>
         <button onclick={oncopy}>Copy code</button>
         <button onclick={startRenaming}>Rename</button>
         <button onclick={() => (mode = 'delete')}>Delete</button>
@@ -88,15 +90,23 @@
     overflow-wrap: anywhere;
   }
 
+  small {
+    margin-left: 0.5rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 3px;
+    background: var(--raised);
+    color: var(--dim);
+  }
+
   .actions {
     display: flex;
     padding: 0 0.4rem;
   }
 
   .actions button {
-    padding: 0.6rem;
+    padding: 0.6rem 0.45rem;
     color: var(--dim);
-    font-size: 0.85rem;
+    font-size: 0.8rem;
   }
 
   .actions .danger {

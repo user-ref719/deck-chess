@@ -1,0 +1,32 @@
+<script lang="ts">
+  import type { RoomState } from 'server/protocol';
+  import CopyButton from '../CopyButton.svelte';
+  import type { OnlineView } from './onlineRoom.ts';
+  import { timeControlText } from './onlineText.ts';
+
+  const { view, room }: { view: OnlineView; room: RoomState } = $props();
+</script>
+
+<main class="card panel">
+  <h1>Invite your friend</h1>
+  {#if view.seat?.inviteLink}
+    <p>Send this link to your friend:</p>
+    <p class="link">{view.seat.inviteLink}</p>
+    <CopyButton text={view.seat.inviteLink} label="Copy link" />
+  {/if}
+  <p role="status">Waiting for your friend…</p>
+  <p class="hint">
+    Time control {timeControlText(room.timeControl)}. Keep this page open: as soon as your friend joins, you both have one
+    minute to build your setups.
+  </p>
+</main>
+
+<style>
+  .link {
+    padding: 0.7rem;
+    border-radius: 3px;
+    background: var(--page);
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+</style>

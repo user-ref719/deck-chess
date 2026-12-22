@@ -1,6 +1,6 @@
 <script lang="ts">
   import { endText, scoreText, turnText } from './gameText.ts';
-  import type { GameSnapshot } from './localGame.ts';
+  import type { GameSnapshot } from './gameRecord.ts';
   import MoveList from './MoveList.svelte';
 
   interface Props {

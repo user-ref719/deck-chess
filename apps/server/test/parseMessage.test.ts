@@ -44,6 +44,8 @@ test('names, setups, modes and time controls are checked', () => {
     equal(refusal({ type: 'setup:submit', setup }), 'invalidSetup', String(setup));
   }
   equal(refusal({ ...ROOM, defaultSetup: 'KKKKKKKK' }), 'invalidSetup');
+  equal(refusal({ type: 'setup:default', setup: 'KKKKKKKK' }), 'invalidSetup');
+  equal(refusal({ type: 'setup:default' }), 'accepted');
   equal(refusal({ ...ROOM, mode: 'colorChoice' }), 'modeNotAvailable');
   for (const initialSeconds of [0, 14, 1.5, -300, 1e9, '300', null]) {
     const timeControl = { initialSeconds, incrementSeconds: 0 };

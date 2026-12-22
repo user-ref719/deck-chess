@@ -68,6 +68,58 @@ a {
   font: inherit;
 }
 
+/* A board with a column next to it; on phones the column moves below the board. */
+.board-screen {
+  --board-size: min(100vh - 7rem, 100vw - 24rem);
+
+  display: grid;
+  grid-template-columns: var(--board-size) 19rem;
+  gap: 1.5rem;
+  justify-content: center;
+  padding: 1.5rem 1.5rem 0;
+}
+
+@media (max-width: 800px) {
+  .board-screen {
+    --board-size: 100vw;
+
+    grid-template-columns: 100%;
+    gap: 0.5rem;
+    padding: 0;
+    /* A piece may be dragged past the edge of the screen. */
+    overflow-x: clip;
+  }
+}
+
+/* A screen without a board. */
+.card {
+  max-width: 30rem;
+  margin: 1.5rem auto 0;
+  padding: 1.5rem;
+}
+
+.card h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.4rem;
+}
+
+.card p {
+  margin: 0.5rem 0;
+}
+
+.card button {
+  border-radius: 3px;
+}
+
+.hint {
+  color: var(--dim);
+  font-size: 0.9rem;
+}
+
+.error {
+  color: #e88;
+}
+
 /* Squares that Chessground draws, marked by boardConfig.ts. */
 cg-board square.castling-king {
   background-color: rgb(54 146 231 / 60%);

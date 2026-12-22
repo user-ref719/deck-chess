@@ -2,10 +2,12 @@
   import { Chessground } from '@lichess-org/chessground';
   import type { Api } from '@lichess-org/chessground/api';
   import type { Config } from '@lichess-org/chessground/config';
+  import type { Color } from 'rules';
   import { onMount } from 'svelte';
   import type { BoardKey } from './boardMoves.ts';
 
   interface Props {
+    orientation: Color;
     position: Config;
     hints: Config;
     ondrop: (from: BoardKey, to: BoardKey) => void;
@@ -14,7 +16,7 @@
     onselectionchange: (selected: BoardKey | undefined) => void;
   }
 
-  const { position, hints, ondrop, onpress, onselectionchange }: Props = $props();
+  const { orientation, position, hints, ondrop, onpress, onselectionchange }: Props = $props();
 
   let element: HTMLElement;
   let api = $state.raw<Api>();
@@ -36,6 +38,7 @@
 
   onMount(() => {
     api = Chessground(element, {
+      orientation,
       autoCastle: false,
       premovable: { enabled: false },
       movable: {

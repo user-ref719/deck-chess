@@ -1,43 +1,56 @@
 <script lang="ts">
-  import { makeSquare, type NormalMove } from 'rules';
+  import { type Color, makeSquare, type NormalMove } from 'rules';
   import Board from './Board.svelte';
   import { castlingHints, claimHints, positionConfig } from './boardConfig.ts';
   import { type BoardKey, movesForDrop } from './boardMoves.ts';
-  import GamePanel from './GamePanel.svelte';
-  import type { LocalGame } from './localGame.ts';
+  import type { GameSnapshot } from './gameRecord.ts';
   import PromotionChooser from './PromotionChooser.svelte';
 
-  const { localGame, onnewgame }: { localGame: LocalGame; onnewgame: () => void } = $props();
+  interface Props {
+    game: GameSnapshot;
+    /** The colour that is played on this screen; without it both players share the board. */
+    player?: Color;
+    /** Whether a move may be made now. */
+    isActive: boolean;
+    /** Whether the player is choosing the move that claims a draw. */
+    claiming: boolean;
+    onplay: (move: NormalMove) => void;
+    onclaim: (nextMove?: NormalMove) => void;
+  }
 
-  let game = $derived(localGame.snapshot());
+  let { game, player, isActive, claiming = $bindable(), onplay, onclaim }: Props = $props();
+
+  const NO_MOVES: readonly NormalMove[] = [];
+
   let selected = $state<BoardKey>();
-  let claiming = $state(false);
   let promotion = $state.raw<{ square: BoardKey; moves: NormalMove[] }>();
   let board: Board;
 
-  const moves = $derived(claiming ? game.claim.moves : game.legalMoves);
-  const position = $derived(positionConfig(game, moves));
+  const orientation = $derived(player ?? 'white');
+  const moves = $derived(isActive ? (claiming ? game.claim.moves : game.legalMoves) : NO_MOVES);
+  const position = $derived(positionConfig(game, moves, player));
   const hints = $derived(
-    claiming ? claimHints(game.position, moves, selected) : castlingHints(game.position, selected),
+    claiming ? claimHints(game.position, moves, selected) : castlingHints(game.position, isActive ? selected : undefined),
   );
 
-  const refresh = (): void => {
+  /** Whatever the player had begun no longer fits when the game has moved on. */
+  const abandonChoices = (): void => {
     claiming = false;
     promotion = undefined;
-    game = localGame.snapshot();
   };
-
-  const play = (move: NormalMove): void => {
-    localGame.play(move);
-    refresh();
-  };
+  $effect.pre(() => {
+    void game;
+    void isActive;
+    abandonChoices();
+  });
 
   const claimDraw = (nextMove?: NormalMove): void => {
-    localGame.claimDraw(nextMove);
-    refresh();
+    abandonChoices();
+    board.reset();
+    onclaim(nextMove);
   };
 
-  const pressClaimButton = (): void => {
+  export const pressClaimButton = (): void => {
     if (game.claim.forPosition) claimDraw();
     else claiming = !claiming;
   };
@@ -48,7 +61,7 @@
     if (!move) board.reset();
     else if (claiming) claimDraw(move);
     else if (candidates.length > 1) promotion = { square: to, moves: candidates };
-    else play(move);
+    else onplay(move);
   };
 
   const cancelPromotion = (): void => {
@@ -71,6 +84,7 @@
 <div class="board">
   <Board
     bind:this={board}
+    {orientation}
     {position}
     {hints}
     ondrop={drop}
@@ -82,12 +96,12 @@
       square={promotion.square}
       moves={promotion.moves}
       color={game.position.turn}
-      onchoose={play}
+      {orientation}
+      onchoose={onplay}
       oncancel={cancelPromotion}
     />
   {/if}
 </div>
-<GamePanel {game} {claiming} onclaim={pressClaimButton} {onnewgame} />
 
 <style>
   .board {

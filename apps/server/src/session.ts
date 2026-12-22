@@ -85,6 +85,9 @@ export class Session implements Client {
           () => this.#lobby.room(message.roomId),
           room => room.reconnect(this, message.playerToken),
         );
+      case 'keepalive':
+        // Its arrival is all that matters: a server without traffic may be put to sleep.
+        return;
       default:
         return this.#handleInRoom(message);
     }
@@ -96,10 +99,12 @@ export class Session implements Client {
     this.#place = { room, seat: sitDown(room) };
   }
 
-  #handleInRoom(message: Exclude<ClientMessage, { type: `room:${string}` }>): void {
+  #handleInRoom(message: Exclude<ClientMessage, { type: `room:${string}` | 'keepalive' }>): void {
     if (!this.#place) throw new Rejection('notInRoom');
     const { room, seat } = this.#place;
     switch (message.type) {
+      case 'setup:default':
+        return room.changeDefaultSetup(seat, message.setup);
       case 'setup:submit':
         return room.submitSetup(seat, message.setup);
       case 'move':

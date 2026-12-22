@@ -1,5 +1,7 @@
-import type { Color } from 'rules';
+import type { Color, GameEnd } from 'rules';
 import type { ErrorCode } from './rejection.ts';
+
+export type { ErrorCode };
 
 /** The messages of Section 5.2 of DESIGN.md. Colour-choice mode comes in stage 5. */
 export type Mode = 'colorBlind';
@@ -13,9 +15,11 @@ export type ClientMessage =
   | { type: 'room:create'; mode: Mode; timeControl: TimeControl; playerName: string; defaultSetup: string | undefined }
   | { type: 'room:join'; roomId: string; playerName: string; defaultSetup: string | undefined }
   | { type: 'room:reconnect'; roomId: string; playerToken: string }
+  | { type: 'setup:default'; setup: string | undefined }
   | { type: 'setup:submit'; setup: string }
   | { type: 'move'; uci: string }
   | { type: 'draw:claim'; uci: string | undefined }
+  | { type: 'keepalive' }
   | { type: 'draw:offer' | 'draw:accept' | 'resign' | 'win:claim' | 'rematch:offer' | 'rematch:accept' };
 
 export type Phase = 'waiting' | 'setup' | 'playing' | 'finished';
@@ -66,9 +70,11 @@ export interface GameProgress {
 
 export type Result = '1-0' | '0-1' | '1/2-1/2';
 
+export type EndReason = GameEnd['reason'] | 'resignation' | 'abandonment' | 'timeout' | 'agreement';
+
 export interface GameResult {
   result: Result;
-  reason: string;
+  reason: EndReason;
   pgn: string;
   clocks: Clocks;
 }
@@ -83,4 +89,5 @@ export type ServerMessage =
   | { type: 'move:rejected'; reason: ErrorCode }
   | { type: 'draw:offered'; by: Color }
   | ({ type: 'game:end' } & GameResult)
+  | { type: 'heartbeat' }
   | { type: 'error'; code: ErrorCode; message: string };

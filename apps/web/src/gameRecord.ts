@@ -17,8 +17,8 @@ export interface GameSnapshot {
   end: GameEnd | undefined;
 }
 
-/** A game between two people who share one browser. */
-export class LocalGame {
+/** A game that is played in this browser or shown in it, move by move. */
+export class GameRecord {
   readonly #game: Game;
   readonly #sans: string[] = [];
   #lastMove: [BoardKey, BoardKey] | undefined;

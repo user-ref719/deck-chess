@@ -1,21 +1,25 @@
 <script lang="ts">
   import { CLASSICAL_SETUP, type Color, isValidSetupCode, randomSetupCode } from 'rules';
-  import { COLOR_NAMES } from './gameText.ts';
-  import type { LocalSetupPhase } from './localSetupPhase.ts';
+  import type { Snippet } from 'svelte';
   import SetupBoard from './SetupBoard.svelte';
   import { EMPTY_DRAFT, type SetupDraft } from './setupDraft.ts';
-  import type { SetupLibrary } from './setupLibrary.ts';
+  import type { SavedSetup, SetupLibrary } from './setupLibrary.ts';
   import { setupNotes } from './setupText.ts';
   import SetupLibraryPanel from './SetupLibraryPanel.svelte';
 
   interface Props {
     library: SetupLibrary;
-    setupPhase: LocalSetupPhase;
+    /** The saved setups that may be shown now. */
+    savedSetups: () => readonly SavedSetup[];
+    libraryNote?: string | undefined;
     color: Color;
     onready: (code: string) => void;
+    onlibrarychange?: () => void;
+    /** Whose turn it is to build and what happens next. */
+    children: Snippet;
   }
 
-  const { library, setupPhase, color, onready }: Props = $props();
+  const { library, savedSetups, libraryNote, color, onready, onlibrarychange, children }: Props = $props();
 
   let draft = $state<SetupDraft>(EMPTY_DRAFT);
   let isLibraryOpen = $state(false);
@@ -31,12 +35,7 @@
 
 <section class="panel">
   <div class="status">
-    <strong>{COLOR_NAMES[color]}: build your setup</strong>
-    {#if color === 'white'}
-      Black builds next and does not see your setup.
-    {:else}
-      White is ready. Both setups appear when the game starts.
-    {/if}
+    {@render children()}
   </div>
   <div class="buttons">
     <button onclick={() => show(randomSetupCode())}>Random</button>
@@ -50,7 +49,7 @@
     {/each}
   </div>
   {#if isLibraryOpen}
-    <SetupLibraryPanel {library} {setupPhase} code={isComplete ? draft : undefined} onload={show} />
+    <SetupLibraryPanel {library} {savedSetups} note={libraryNote} code={isComplete ? draft : undefined} onload={show} onchange={onlibrarychange} />
   {/if}
 </section>
 
@@ -65,7 +64,7 @@
     font-size: 0.9rem;
   }
 
-  .status strong {
+  .status :global(:where(strong)) {
     display: block;
     margin-bottom: 0.2rem;
     font-size: 1.1rem;

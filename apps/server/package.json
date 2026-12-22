@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "license": "GPL-3.0-or-later",
+  "exports": {
+    "./protocol": "./src/protocol.ts"
+  },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/main.ts",
     "typecheck": "tsc --noEmit",

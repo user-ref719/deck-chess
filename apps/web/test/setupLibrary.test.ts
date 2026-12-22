@@ -32,6 +32,24 @@ test('setups are saved, renamed and removed, and are still there after a reload'
   deepEqual(summary(new SetupLibrary(storage)), ['Renamed NRKBBQRN', 'Third BKNNQBRR']);
 });
 
+test('one setup can be the default until it is removed or another one is chosen', () => {
+  const storage = memoryStorage();
+  const library = new SetupLibrary(storage);
+  library.save('First', 'RNBQKBNR');
+  library.save('Second', 'NRKBBQRN');
+  equal(library.defaultSetup(), undefined);
+  library.setDefault(idOf(library, 'First'));
+  library.setDefault(idOf(library, 'Second'));
+  library.rename(idOf(library, 'Second'), 'Renamed');
+  equal(new SetupLibrary(storage).defaultSetup()?.name, 'Renamed');
+  equal(library.list().filter(({ isDefault }) => isDefault).length, 1);
+  library.setDefault(undefined);
+  equal(library.defaultSetup(), undefined);
+  library.setDefault(idOf(library, 'First'));
+  library.remove(idOf(library, 'First'));
+  equal(library.defaultSetup(), undefined);
+});
+
 describe('damaged storage', () => {
   test('is treated as empty and can be used again', () => {
     for (const content of ['', '{oops', 'null', '42', '{"id":"1"}']) {

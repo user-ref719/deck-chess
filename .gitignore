@@ -159,3 +159,7 @@ vite.config.ts.timestamp-*
 # Finished games of a locally running server
 *.sqlite
 *.sqlite-journal
+
+# Playwright
+test-results/
+playwright-report/
