@@ -4,7 +4,7 @@
   import { setupContext } from '../setupContext.ts';
   import type { SetupLibrary } from '../setupLibrary.ts';
   import SetupScreen from '../SetupScreen.svelte';
-  import LeaveSeries from './LeaveSeries.svelte';
+  import OnlineLeaveSeries from './OnlineLeaveSeries.svelte';
   import { isSeriesRunning, type OnlineRoom, type OnlineView, opponentIn } from './onlineRoom.ts';
   import { countdownText, timeLeft, timeoutText } from './onlineText.ts';
   import { ticks } from './ticks.svelte.ts';
@@ -47,7 +47,7 @@
 
 {#snippet leaving()}
   {#if isSeriesRunning(room)}
-    <LeaveSeries
+    <OnlineLeaveSeries
       {opponentName}
       isLinked={view.link === 'connected' && !view.problem}
       onleave={() => onlineRoom.request('series:leave')}

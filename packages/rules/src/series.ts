@@ -46,16 +46,13 @@ export const scoreOf = (games: Games): [number, number] => {
   return [pointsOf(0), pointsOf(1)];
 };
 
-/** The files on which this player's king has already started, from the a-file to the h-file. */
-export const usedKingFiles = (games: Games, player: PlayerNumber): number[] =>
-  [...new Set(games.map(({ setups }) => kingFile(setups[player])))].sort();
-
 /** The king rule: within a series, a player's king may not start twice on the same file. */
 export const barredKingFiles = (
   games: Games,
   seriesLength: SeriesLength | null,
   player: PlayerNumber,
-): number[] => (seriesLength === null ? [] : usedKingFiles(games, player));
+): number[] =>
+  seriesLength === null ? [] : [...new Set(games.map(({ setups }) => kingFile(setups[player])))].sort();
 
 /** Undefined in free play and as long as the series goes on. */
 export const seriesEnd = (

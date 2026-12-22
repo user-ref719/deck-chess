@@ -2,7 +2,7 @@
   import type { RoomState } from 'server/protocol';
   import { COLOR_NAMES } from '../gameText.ts';
   import Question from '../Question.svelte';
-  import LeaveSeries from './LeaveSeries.svelte';
+  import OnlineLeaveSeries from './OnlineLeaveSeries.svelte';
   import type { OnlineGameView } from './onlineGame.ts';
   import { isSeriesRunning, type OnlineView, opponentIn, type RoomRequest } from './onlineRoom.ts';
   import { countdownText, timeLeft } from './onlineText.ts';
@@ -94,7 +94,7 @@
     </div>
   {/if}
   {#if isSeries}
-    <LeaveSeries {opponentName} {isLinked} onleave={() => onrequest('series:leave')} />
+    <OnlineLeaveSeries {opponentName} {isLinked} onleave={() => onrequest('series:leave')} />
   {/if}
 </section>
 

@@ -18,7 +18,6 @@ export {
   type SeriesLength,
   setupAtTimeout,
   type TimeoutSetup,
-  usedKingFiles,
 } from './series.ts';
 export {
   CLASSICAL_SETUP,

@@ -15,7 +15,6 @@ import {
   type SeriesLength,
   seriesEnd,
   setupAtTimeout,
-  usedKingFiles,
 } from '../src/index.ts';
 import { seededRandom } from './support/random.ts';
 
@@ -86,7 +85,6 @@ describe('the king rule', () => {
 
   test('does not exist in free play', () => {
     deepEqual(barredKingFiles(games('01='), null, 0), []);
-    deepEqual(usedKingFiles(games('01='), 0), [0, 1, 2]);
   });
 
   test('leaves exactly one file for the last game of a series of 8', () => {

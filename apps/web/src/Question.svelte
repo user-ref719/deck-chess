@@ -1,8 +1,15 @@
+<script module lang="ts">
+  export interface Answer {
+    label: string;
+    onchoose: () => void;
+  }
+</script>
+
 <script lang="ts">
   interface Props {
     question: string;
     /** The answers that do something. */
-    answers: readonly { label: string; onchoose: () => void }[];
+    answers: readonly Answer[];
     /** The answer that does nothing. */
     cancelLabel: string;
     oncancel: () => void;

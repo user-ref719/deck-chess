@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { GameResult, RoomState } from 'server/protocol';
   import ResultPanel from '../ResultPanel.svelte';
-  import LeaveSeries from './LeaveSeries.svelte';
+  import OnlineLeaveSeries from './OnlineLeaveSeries.svelte';
   import NextStep from './NextStep.svelte';
   import type { OnlineGameView } from './onlineGame.ts';
   import { isSeriesRunning, type OnlineView, opponentIn, type RoomRequest } from './onlineRoom.ts';
@@ -29,7 +29,7 @@
   {/snippet}
   {#snippet footer()}
     {#if isSeriesRunning(room)}
-      <LeaveSeries
+      <OnlineLeaveSeries
         opponentName={opponentIn(room)?.name ?? 'Your opponent'}
         {isLinked}
         onleave={() => onrequest('series:leave')}
