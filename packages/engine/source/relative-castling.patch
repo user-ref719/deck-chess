@@ -1,0 +1,186 @@
+diff --git a/src/movegen.cpp b/src/movegen.cpp
+index 81c43a5..ae0a448 100644
+--- a/src/movegen.cpp
++++ b/src/movegen.cpp
+@@ -42,9 +42,7 @@ ExtMove* make_move_and_gating(const Position& pos,
+         Bitboard b = pos.board_bb() & ~((pos.pieces() ^ from) | to);
+         if (T == CASTLING)
+         {
+-            Square kto =
+-              make_square(to > from ? pos.castling_kingside_file() : pos.castling_queenside_file(),
+-                          pos.castling_rank(us));
++            Square    kto  = pos.castling_king_to(us, from, to);
+             Direction step = kto > from ? EAST : WEST;
+             Square    rto  = kto - step;
+             b ^= square_bb(to) ^ kto ^ rto;
+diff --git a/src/parser.cpp b/src/parser.cpp
+index 588b282..7ab42c1 100644
+--- a/src/parser.cpp
++++ b/src/parser.cpp
+@@ -501,6 +501,7 @@ Variant* VariantParser<DoCheck>::parse(Variant* v) {
+     parse_attribute("castlingRookPiecesWhite", v->castlingRookPieces[WHITE], v->pieceToChar);
+     parse_attribute("castlingRookPiecesBlack", v->castlingRookPieces[BLACK], v->pieceToChar);
+     parse_attribute("oppositeCastling", v->oppositeCastling);
++    parse_attribute("relativeCastling", v->relativeCastling);
+     parse_attribute("checking", v->checking);
+     parse_attribute("dropChecks", v->dropChecks);
+     parse_attribute("mustCapture", v->mustCapture);
+diff --git a/src/pawns.cpp b/src/pawns.cpp
+index 6125454..f3f5fc2 100644
+--- a/src/pawns.cpp
++++ b/src/pawns.cpp
+@@ -288,13 +288,13 @@ Score Entry::do_king_safety(const Position& pos) {
+     if (pos.can_castle(Us & KING_SIDE))
+         shelter = std::max(shelter,
+                            evaluate_shelter<Us>(
+-                             pos, make_square(pos.castling_kingside_file(), pos.castling_rank(Us))),
++                             pos, pos.castling_king_to(Us, ksq, pos.castling_rook_square(Us & KING_SIDE))),
+                            compare);
+ 
+     if (pos.can_castle(Us & QUEEN_SIDE))
+         shelter = std::max(shelter,
+-                           evaluate_shelter<Us>(pos, make_square(pos.castling_queenside_file(),
+-                                                                 pos.castling_rank(Us))),
++                           evaluate_shelter<Us>(
++                             pos, pos.castling_king_to(Us, ksq, pos.castling_rook_square(Us & QUEEN_SIDE))),
+                            compare);
+ 
+     // In endgame we like to bring our king near our closest pawn
+diff --git a/src/position.cpp b/src/position.cpp
+index e118ea9..6355121 100644
+--- a/src/position.cpp
++++ b/src/position.cpp
+@@ -587,14 +587,23 @@ void Position::set_castling_right(Color c, Square rfrom) {
+     Square         kfrom = st->castlingKingSquare[c];
+     CastlingRights cr    = c & (kfrom < rfrom ? KING_SIDE : QUEEN_SIDE);
+ 
++    if (var->relativeCastling)
++    {
++        // A rook that is one or two squares away can never castle
++        if (distance<File>(kfrom, rfrom) < 3)
++            return;
++        // With both rooks on the same side, the second one uses the slot of the empty side
++        if (can_castle(cr) && castlingRookSquare[cr] != rfrom)
++            cr = c & (kfrom < rfrom ? QUEEN_SIDE : KING_SIDE);
++    }
++
+     st->castlingRights |= cr;
+     castlingRightsMask[kfrom] |= cr;
+     castlingRightsMask[rfrom] |= cr;
+     castlingRookSquare[cr] = rfrom;
+ 
+-    Square kto = make_square(cr & KING_SIDE ? castling_kingside_file() : castling_queenside_file(),
+-                             castling_rank(c));
+-    Square rto = kto + (cr & KING_SIDE ? WEST : EAST);
++    Square kto = castling_king_to(c, kfrom, rfrom);
++    Square rto = kto + (rfrom > kfrom ? WEST : EAST);
+ 
+     castlingPath[cr] = (between_bb(rfrom, rto) | between_bb(kfrom, kto)) & ~(kfrom | rfrom);
+ }
+@@ -1288,8 +1297,7 @@ bool Position::legal(Move m) const {
+         {
+             // After castling, the rook and king final positions are the same in
+             // Chess960 as they would be in standard chess.
+-            kto = make_square(to > from ? castling_kingside_file() : castling_queenside_file(),
+-                              castling_rank(us));
++            kto = castling_king_to(us, from, to);
+             Direction step = kto > from ? EAST : WEST;
+             Square    rto  = kto - (to > from ? EAST : WEST);
+             // Pseudo-royal king
+@@ -1402,8 +1410,7 @@ bool Position::legal(Move m) const {
+     {
+         // After castling, the rook and king final positions are the same in
+         // Chess960 as they would be in standard chess.
+-        to = make_square(to > from ? castling_kingside_file() : castling_queenside_file(),
+-                         castling_rank(us));
++        to             = castling_king_to(us, from, to);
+         Direction step = to > from ? WEST : EAST;
+ 
+         // Will the gate be blocked by king or rook?
+@@ -1723,9 +1730,7 @@ bool Position::gives_check(Move m) const {
+         // Castling is encoded as 'king captures the rook'
+         Square kfrom = from;
+         Square rfrom = to;
+-        Square kto =
+-          make_square(rfrom > kfrom ? castling_kingside_file() : castling_queenside_file(),
+-                      castling_rank(sideToMove));
++        Square kto   = castling_king_to(sideToMove, kfrom, rfrom);
+         Square rto = kto + (rfrom > kfrom ? WEST : EAST);
+ 
+         // Is there a discovered check?
+@@ -2550,8 +2555,7 @@ void Position::do_castling(Color us, Square from, Square& to, Square& rfrom, Squ
+ 
+     bool kingSide = to > from;
+     rfrom         = to;  // Castling is encoded as "king captures friendly rook"
+-    to            = make_square(kingSide ? castling_kingside_file() : castling_queenside_file(),
+-                     castling_rank(us));
++    to            = castling_king_to(us, from, rfrom);
+     rto = to + (kingSide ? WEST : EAST);
+ 
+     Piece castlingKingPiece = piece_on(Do ? from : to);
+diff --git a/src/position.h b/src/position.h
+index 978d72e..c41c31e 100644
+--- a/src/position.h
++++ b/src/position.h
+@@ -158,6 +158,7 @@ class Position {
+     bool               castling_dropped_piece() const;
+     File               castling_kingside_file() const;
+     File               castling_queenside_file() const;
++    Square             castling_king_to(Color c, Square kfrom, Square rfrom) const;
+     Rank               castling_rank(Color c) const;
+     File               castling_king_file() const;
+     PieceType          castling_king_piece(Color c) const;
+@@ -562,6 +563,15 @@ inline File Position::castling_kingside_file() const {
+     return var->castlingKingsideFile;
+ }
+ 
++/// Destination of the castling king; castling is encoded as 'king captures the rook'
++
++inline Square Position::castling_king_to(Color c, Square kfrom, Square rfrom) const {
++    if (var->relativeCastling)
++        return kfrom + 2 * (rfrom > kfrom ? EAST : WEST);
++    return make_square(rfrom > kfrom ? castling_kingside_file() : castling_queenside_file(),
++                       castling_rank(c));
++}
++
+ inline File Position::castling_queenside_file() const {
+     assert(var != nullptr);
+     return var->castlingQueensideFile;
+diff --git a/src/uci.cpp b/src/uci.cpp
+index e2e62d5..90b2c92 100644
+--- a/src/uci.cpp
++++ b/src/uci.cpp
+@@ -584,8 +584,7 @@ string UCI::move(const Position& pos, Move m) {
+         from = to_sq(m), to = from_sq(m);
+     else if (type_of(m) == CASTLING && !pos.is_chess960())
+     {
+-        to = make_square(to > from ? pos.castling_kingside_file() : pos.castling_queenside_file(),
+-                         rank_of(from));
++        to = pos.castling_king_to(pos.side_to_move(), from, to);
+         // If the castling move is ambiguous with a normal king move, switch to 960 notation
+         if (pos.pseudo_legal(make_move(from, to)))
+             to = to_sq(m);
+diff --git a/src/variant.h b/src/variant.h
+index 6136c89..3b9f0ba 100644
+--- a/src/variant.h
++++ b/src/variant.h
+@@ -88,6 +88,7 @@ struct Variant {
+       FILE_A;  // only has to match if rook is not in corner in non-960 variants
+     PieceSet      castlingRookPieces[COLOR_NB] = {piece_set(ROOK), piece_set(ROOK)};
+     bool          oppositeCastling             = false;
++    bool          relativeCastling             = false;
+     PieceType     kingType                     = KING;
+     bool          checking                     = true;
+     bool          dropChecks                   = true;
+diff --git a/src/variants.ini b/src/variants.ini
+index 20dd348..6b0b2d0 100644
+--- a/src/variants.ini
++++ b/src/variants.ini
+@@ -209,6 +209,7 @@
+ # castlingRookQueensideFile: starting file of castlingRookPieces on queenside (if not in corner) [File] (default: a)
+ # castlingRookPieces: second piece type that participates in castling [PieceSet] (default: r)
+ # oppositeCastling: can't castle same side as opponent [bool] (default: false)
++# relativeCastling: king moves two squares towards the rook, which jumps next to it; needs at least two squares between them [bool] (default: false)
+ # checking: allow checks [bool] (default: true)
+ # dropChecks: allow checks by piece drops [bool] (default: true)
+ # mustCapture: captures are mandatory (check evasion still takes precedence) [bool] (default: false)

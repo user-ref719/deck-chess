@@ -61,6 +61,15 @@ importers:
         specifier: ^7.1.2
         version: 7.1.2
 
+  packages/engine:
+    devDependencies:
+      rules:
+        specifier: workspace:*
+        version: link:../rules
+      typescript:
+        specifier: ^7.1.2
+        version: 7.1.2
+
   packages/rules:
     dependencies:
       chessops:

@@ -1,0 +1,17 @@
+diff --git a/src/thread.cpp b/src/thread.cpp
+index b025b85..f57d06b 100644
+--- a/src/thread.cpp
++++ b/src/thread.cpp
+@@ -241,7 +241,11 @@ void ThreadPool::start_thinking(Position&                 pos,
+         th->rootDepth = th->completedDepth = 0;
+         th->rootMoves                      = rootMoves;
+         th->rootPos.set(pos.variant(), pos.fen(), pos.is_chess960(), &th->rootState, th);
+-        th->rootState = setupStates->back();
++        // With both rooks on the same side of the king, which slot of the castling rights
++        // stands for which rook depends on the way in which the position has been set up.
++        int castlingRights           = th->rootState.castlingRights;
++        th->rootState                = setupStates->back();
++        th->rootState.castlingRights = castlingRights;
+     }
+ 
+     main()->start_searching();
