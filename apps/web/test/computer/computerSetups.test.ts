@@ -49,8 +49,8 @@ describe('without a history', () => {
     }
   });
 
-  test('levels 3 to 5 play the list, half of the time mirrored, with every king file equally often', () => {
-    for (const level of [3, 4, 5] as const) {
+  test('levels 3 to 8 play the list, half of the time mirrored, with every king file equally often', () => {
+    for (const level of [3, 4, 5, 6, 7, 8] as const) {
       const random = seeded(level);
       const setups = draw(() => chooseComputerSetup({ level, seriesLength: null, games: [] }, random));
       equal(new Set(setups).size, 62);
@@ -104,16 +104,16 @@ describe('looking at the player’s earlier games', () => {
     equal(expectedKingSide({ seriesLength: null, games }) > 0, true);
   });
 
-  test('levels 4 and 5 aim at that side a little more often, level 3 does not', () => {
+  test('levels 5 to 8 aim at that side a little more often, levels 3 and 4 do not', () => {
     for (const [files, side] of [[[A, B], 1], [[G, H], -1]] as const) {
       const games = files.map(file => game(setupWithKingOn(file), setupWithKingOn(3)));
-      const aimingShare = (level: 3 | 4 | 5, known: readonly PlayedGame[]): number => {
+      const aimingShare = (level: 3 | 4 | 5 | 6 | 7 | 8, known: readonly PlayedGame[]): number => {
         const random = seeded(level);
         const setups = draw(() => chooseComputerSetup({ level, seriesLength: 8, games: known }, random));
         return share(setups, code => aimOf(code) * side > 0);
       };
       const indifferent = aimingShare(3, games);
-      for (const level of [4, 5] as const) {
+      for (const level of [5, 6, 7, 8] as const) {
         const gain = aimingShare(level, games) - indifferent;
         equal(gain > 0.03 && gain < 0.2, true, `level ${level}: ${gain}`);
       }

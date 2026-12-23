@@ -29,15 +29,17 @@
     liveGames: LiveGames;
     /** The room in the page's address, if there is one. */
     roomId: string | undefined;
+    /** The time to build a setup that the invite link names. */
+    invitedFor: SetupMinutes | undefined;
     /** What the room is to be like that is created if the address leads to none. */
-    newRoom: Pick<GameChoices, 'seriesLength' | 'timeControl'>;
+    newRoom: Pick<GameChoices, 'seriesLength' | 'timeControl' | 'setupMinutes'>;
     /** The player has a seat in this room now, so the page's address should lead there. */
     onenter: (roomId: string) => void;
     /** No room could be created. */
     onfail: (reason: string) => void;
   }
 
-  const { network, library, memory, sounds, liveGames, roomId, newRoom, onenter, onfail }: Props = $props();
+  const { network, library, memory, sounds, liveGames, roomId, invitedFor = 1, newRoom, onenter, onfail }: Props = $props();
 
   let onlineRoom = $state.raw<OnlineRoom>();
   let view = $state.raw<OnlineView>();
@@ -74,8 +76,8 @@
 
   /** The name has been asked for before a room is created. */
   const createRoom = (): void => {
-    const { seriesLength, timeControl } = newRoom;
-    enter({ how: 'create', playerName: memory.name, seriesLength, timeControl });
+    const { seriesLength, timeControl, setupMinutes } = newRoom;
+    enter({ how: 'create', playerName: memory.name, seriesLength, timeControl, setupMinutes });
   };
 
   // svelte-ignore state_referenced_locally
@@ -105,6 +107,8 @@
   <JoinForm
     {network}
     {memory}
+    roomId={roomId ?? ''}
+    setupMinutes={invitedFor}
     error={view?.problem && problemText(view.problem)}
     onjoin={playerName => roomId && enter({ how: 'join', playerName, roomId })}
   />

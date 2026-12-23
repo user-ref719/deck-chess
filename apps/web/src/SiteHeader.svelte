@@ -2,9 +2,16 @@
   import { HOME_ADDRESS, type LinkedPage, pageAddress } from './pageAddress.ts';
 
   /** Stands on every screen without a board. The corner belongs to the sound switch. */
-  const { current }: { current?: LinkedPage | undefined } = $props();
+  interface Props {
+    current?: LinkedPage | undefined;
+    /** Where "How to play" leads, if there has to be a way back from there. */
+    helpAddress?: string;
+  }
+
+  const { current, helpAddress = pageAddress('help') }: Props = $props();
 
   const LINKS: readonly { page: LinkedPage; text: string }[] = [
+    { page: 'help', text: 'How to play' },
     { page: 'decks', text: 'My decks' },
     { page: 'analysis', text: 'Analysis board' },
   ];
@@ -14,7 +21,7 @@
   <a class="name" href={HOME_ADDRESS}>Deck Chess</a>
   <nav aria-label="Pages">
     {#each LINKS as { page, text } (page)}
-      <a href={pageAddress(page)} aria-current={page === current ? 'page' : undefined}>{text}</a>
+      <a href={page === 'help' ? helpAddress : pageAddress(page)} aria-current={page === current ? 'page' : undefined}>{text}</a>
     {/each}
   </nav>
 </header>
@@ -62,6 +69,22 @@
     header,
     nav {
       column-gap: 18px;
+    }
+  }
+
+  /* The links do not fit next to the name. */
+  @media (max-width: 480px) {
+    header {
+      flex-wrap: wrap;
+      padding: 8px var(--page-margin) 0;
+    }
+
+    .name {
+      flex: 1 0 100%;
+    }
+
+    nav {
+      margin-top: -8px;
     }
   }
 </style>

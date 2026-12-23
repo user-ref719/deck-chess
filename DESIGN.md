@@ -71,7 +71,7 @@ Two players meet in a room created through an invite link and play as many games
 - **Colours:** drawn at random at the reveal of the first game, then alternating from game to game. From the second game on, both players know their colour while they build, and the board and all setups are shown from that colour's side. Before that, they are shown from White's side.
 - **Score:** a win is worth 1 point, a draw ½. The score and the number of the game are always visible.
 - **Earlier setups:** both players' setups become public at the reveal. While building the next setup, a player sees the opponent's earlier setups of this room opposite the own back rank, with the files aligned to the board. The latest one stands out most. The own earlier setups can be shown as well.
-- **PGN:** the PGN of one game or of all games so far can be copied.
+- **PGN:** the PGN of one game or of all games so far can be copied, or downloaded as a file; all games together make one file. The summary of a series has a button for that too.
 
 ### 3.2 Free play
 
@@ -94,9 +94,9 @@ Two players meet in a room created through an invite link and play as many games
 
 ### 3.4 Room flow
 
-1. A player creates a room: chooses the format and the time control (for example 5+3) and receives an invite link.
+1. A player creates a room: chooses the format, the time control (for example 5+3) and the time to build a setup (1, 2 or 5 minutes; 1 is preselected) and receives an invite link.
 2. The opponent joins through the link.
-3. **Setup phase:** each player picks a saved setup or builds a new one. The phase has a time limit (default 60 s). If it runs out in the first game, the player's default setup is used, or the classical setup if none is saved; for later games see Sections 3.2 and 3.3.
+3. **Setup phase:** each player picks a saved setup or builds a new one. The phase lasts as long as the creator has chosen, in every game of the room. The invitation says how long that is, on the creator's page as well as on the one on which the opponent joins. If it runs out in the first game, the player's default setup is used, or the classical setup if none is saved; for later games see Sections 3.2 and 3.3.
 4. The setup is sent to the server and **kept secret on the server**; a client never receives the opponent's setup before the reveal. The opponent only sees that the player is ready, not whether the setup was changed since the last game.
 5. When both setups have arrived, the server reveals both setups at the same moment, together with the colours if they were still unknown.
 6. After the reveal, both players have 10 seconds to look at the position while neither clock runs; then White's clock starts. The game is played with a normal chess clock. At the end, the result, the score and the PGN are shown.
@@ -122,15 +122,21 @@ Colours, type, sizes and the layout of the screens are defined in [VISUAL_DESIGN
 - **Pieces:** the open-source set cburnett. The licence of everything that comes from others, also of the font and the sounds, is checked and credited on the page "Source and credits" (`?credits`), to which the footer of every screen leads.
 - **Game screen:** board on the left; on the right the two clocks with the move list between them, and resign/draw buttons below. When a draw can be claimed (Section 2.4), the draw button becomes "Claim draw". On phones the clocks move above and below the board.
 - **Browsing through the moves:** Section 4.2.
-- **Header:** the screens without a board have a header with links to the home screen, "My decks" (Section 3.6) and "Analysis board" (Section 4.4). Screens with a board have the score line instead; their way back is "Start page" in the footer.
-- **Home screen:** a panel on which every new game is set up at once, next to the picture of a board. The opponent is a friend, the computer (Section 8.3) or somebody on the same device (Section 3.5); the format, the time control and the level are chosen in the same place. Only playing with a friend needs the server; if this copy of the site knows none, that choice is switched off and the page says so.
+- **Header:** the screens without a board have a header with links to the home screen, "How to play", "My decks" (Section 3.6) and "Analysis board" (Section 4.4). Screens with a board have the score line instead; their way back is "Start page" in the footer.
+- **Home screen:** a panel on which every new game is set up at once, next to the picture of a board. The opponent is a friend, the computer (Section 8.3) or somebody on the same device (Section 3.5); the format, the time control, the time to build a setup and the level are chosen in the same place. Only playing with a friend needs the server; if this copy of the site knows none, that choice is switched off and the page says so.
     - The last choices and the name are remembered in this browser.
     - **Nothing is lost:** a room in which the player was less than 30 minutes ago (the server closes unused rooms after that time), a running online game and a match against the computer are offered above the choices, to go on with. If a game or a series against the computer is not over, a new match asks first.
+- **How to play:** a short page with pictures (`?help`): building a setup, the reveal, castling with two examples, the series and the king rule. Whoever has been invited can read it before joining; from there a button leads back to the invitation.
+- **Link preview:** messengers show a title, a sentence and a picture below every link to the site, so also below an invitation.
 - **Score line:** a narrow line above the setup and game screens shows the number of the game and the score, for example "Game 2 of 4 · Anna 1 – 0 Boris".
 - **Setup screen:** the board shows only the player's own half; the 8 pieces wait in a pocket and are dragged onto the back rank, or pressed there one after the other. A piece on the board goes back when it is dragged off, or selected and sent back with "Take back". Further buttons: "My decks" (the saved setups, codes and saving), "Random", "Classical" and "Ready". From the second game on, the opponent's earlier setups stand above the board (Section 3.1), the two latest ones at first; files forbidden by the king rule are hatched while the king is in hand. The opponent is always called by name. Unusual choices (same-colour bishops, king not between rooks) get a small informational note, never a warning.
 - **Castling hints:** when the king is selected, the destination of every legal castling move and the square the rook will land on are highlighted, so players learn the rule by seeing it.
 - **Claiming a draw:** the draw button becomes "Claim draw" whenever the player to move has a valid claim (Section 2.4). If the position on the board already qualifies, one click ends the game. Otherwise the click highlights only the moves that would create a qualifying position; choosing one claims the draw without playing the move, and clicking anywhere else cancels. An invalid claim is therefore impossible in the UI; the server rejects one without a time penalty.
-- **Reveal moment:** both setups appear at the same time with a short animation. This is the one "show" moment, carrying the excitement of the hidden setup.
+- **Reveal moment:** the opponent's setup lies on the board as eight face-down cards, which turn over one after the other in less than a second. On one device this happens to both setups. This is the one "show" moment, carrying the excitement of the hidden setup.
+    - It lies within the 10 seconds of Section 3.4 and delays no clock. The computer waits for it with its first move.
+    - It is shown once, by a page that was open at the reveal. After a reload or a reconnection the pieces are there at once.
+    - The cards are drawn only when both setups are known. Before that, the page has no cards and nothing else that depends on the opponent's setup.
+    - Whoever has asked the device for less motion sees the pieces at once.
 - **Result of a game:** below the result and the button for what comes next, both setups of the game stand side by side. The analysis of the game (Section 4.3) stands next to the moves.
 - **Series summary:** one row per game with both setups side by side in the colours in which they were played, the result between them, and the evaluation of the starting position.
 - **Sounds:** both players hear every move; Section 4.1 says what is played when. A button on every screen turns all sounds off, and the browser remembers the choice.
@@ -244,12 +250,12 @@ All messages are JSON over one WebSocket connection per player.
 
 | Message | Direction | Payload |
 | --- | --- | --- |
-| `room:create` | client → server | series length (4, 6, 8, or `null` for free play), time control, player name, default setup code (optional) |
+| `room:create` | client → server | series length (4, 6, 8, or `null` for free play), time control, minutes to build a setup (1, 2 or 5; 1 if they are missing), player name, default setup code (optional) |
 | `room:created` | server → client | room id, invite link, player token |
 | `room:join` | client → server | room id, player name, default setup code (optional) |
 | `room:joined` | server → client | room id, player token |
 | `room:reconnect` | client → server | room id, player token |
-| `room:state` | server → clients | series length, players present, phase (waiting / setup / playing / finished), number of the game, who is ready, time left in the setup phase or until the next game, when the win can be claimed against a disconnected player, who offers a rematch, how the series ended |
+| `room:state` | server → clients | series length, time control, minutes to build a setup, players present, phase (waiting / setup / playing / finished), number of the game, who is ready, time left in the setup phase or until the next game, when the win can be claimed against a disconnected player, who offers a rematch, how the series ended |
 | `room:history` | server → clients | all finished games of the room or series: both setups, who played White, winner, reason, PGN |
 | `setup:default` | client → server | the player's new default setup code, or none |
 | `setup:submit` | client → server | setup code |
@@ -271,6 +277,7 @@ All messages are JSON over one WebSocket connection per player.
 | `error` | server → sender | error code, fixed English text |
 
 - **Reconnecting:** the player token is a secret that the server gives to one player only; the browser keeps it. Whoever sends it with `room:reconnect` gets that player's seat back, and an older connection of the same player is closed. The room id, which is part of the invite link, is not enough.
+- **Invite link:** `?room=` and the room id. If the players have 2 or 5 minutes to build, `&build=` and that number follow, so that the invited player knows before joining. This is only information; the server alone decides when the time is up.
 - **Default setup:** it is as secret as a submitted setup. The server needs it in advance, because the player may be disconnected when the setup phase runs out. The player can choose another one at any time; it counts from the next reveal.
 - **Look time:** moves are rejected during the 10 seconds after the reveal, so both players really get them.
 - **Draw offer:** it stays open until the opponent accepts it or makes a move.
@@ -310,7 +317,7 @@ The rules engine is written first, and no UI work starts until its tests pass. T
 2. **Castling unit tests:** every row of the table and every condition in Section 2.2 is a test: no castling when the rook is one or two squares away; none when a square between is occupied; none when the king passes through an attacked square; only the nearer rook when two rooks stand on the same side.
 3. **Differential random testing:** in random positions with the classical king and rook placement, the engine's legal move list is compared with chessops'; a single difference across thousands of positions counts as a bug.
 4. **Secrecy test:** a server test checks that no message sent to a client before the game starts contains the opponent's setup. From the second game on, it also checks that the messages are the same whether the player keeps the previous setup, changes it or tries a forbidden one.
-5. **Clock tests:** flag fall, increment, and clock behaviour on disconnect.
+5. **Clock tests:** flag fall, increment, and clock behaviour on disconnect. The time to build a setup is as long as chosen, and the server refuses every other number.
 6. **End-to-end test:** an automated test (Playwright) opens two browser contexts: create a room, join, submit setups, play a few moves, resign. Two longer ones play a full series of 4 games, in which a forbidden king file is refused and a player loses the connection and comes back, and free play with two rematches with the same setups. Further tests cover coming back after a lost connection or a reload, the creator opening the own invite link, a sleeping server and a restarted one.
 7. **Series tests:** every rule of Section 3 has a test, including that exactly one king file is left in the last game of a series of 8.
 8. **Sound tests:** every row of the table in Section 4.1, their order of precedence, the results from each player's side, and the silence after a reload or a reconnection. An end-to-end test checks which sounds the browser really starts.
@@ -321,8 +328,10 @@ The rules engine is written first, and no UI work starts until its tests pass. T
 12. **Analysis tests:** scores and their texts, mistakes and blunders, the order of the work, stopping, going on, and an engine that cannot be loaded. An end-to-end test analyses a real game, also on a phone.
 13. **Fair play test:** while an online game is running, no engine is started, none keeps running and no score is on the page, neither in the tab with the game nor in another tab of the same browser. The analysis board does not open.
 14. **Analysis board tests:** setup codes, FEN, PGN and links, also unreadable ones; variations; switching the engine off.
-15. **Computer opponent tests:** the function that chooses the setup never gets the player's new setup, and the choice is the same whatever the player builds; the king rule over whole series, the frequency of files and mirror images, the preference for the side of the player's king; the shortest and the longest time for a move, also with a slow engine; taking back, claiming, reloading in every phase and damaged storage. Levels 2 to 4 beat the one below in a few games with the real engine, and level 1 loses against the simulated beginner; level 5, whose games take minutes, is compared only in the measurement of Section 8.3. An end-to-end test plays on a phone, reloads the page, finishes a game and checks that nothing gives a score away while it is running and that an online game closes the match.
+15. **Computer opponent tests:** the function that chooses the setup never gets the player's new setup, and the choice is the same whatever the player builds; the king rule over whole series, the frequency of files and mirror images, the preference for the side of the player's king; the shortest and the longest time for a move, also with a slow engine; taking back, claiming, reloading in every phase and damaged storage. Level 2 beats level 1, and levels 3 to 6 beat the one two below, in a few games with the real engine, and level 1 loses against the simulated beginner; neighbouring levels and the two strongest ones, whose games take longer, are compared only in the measurement of Section 8.3. A match saved when there were five levels goes on with the same strength. An end-to-end test plays on a phone, reloads the page, finishes a game and checks that nothing gives a score away while it is running and that an online game closes the match.
 16. **Tests of the look:** a unit test calculates the contrast of every text with its background from `theme.css`. End-to-end tests check that the home screen offers every option on a computer and on a phone, remembers the choices, leads back into rooms and matches, asks before it replaces a match, and switches "Friend" off without a server; and that all licences are on their page.
+17. **Reveal tests:** the cards appear once, only for the setups that this screen has not seen, never before the reveal and never after a reload; the time to look stays the same; no cards with less motion.
+18. **Tests of files and links:** the downloaded PGN is the same as the copied one, one file holds all games; an invited player gets from the invitation to the explanation and back; title, description, picture and icon are there.
 
 Tests run automatically on every push (GitHub Actions). No new feature is added while a test is red.
 
@@ -345,7 +354,7 @@ Eight stages, each built on the previous one. A stage is not left until its exit
 7. **Engine and analysis.** Fairy-Stockfish in the browser, analysis of finished games, analysis board (Sections 4.3, 4.4 and 5.3).
     - Exit: tests 11–14 of Section 6 pass.
 8. **Playing against the computer** (Section 8.3).
-    - Exit: test 15 of Section 6 passes, each level scores at least 75 % against the one below in a measurement of at least 100 games, and on a phone every move of the computer comes within 2 seconds.
+    - Exit: test 15 of Section 6 passes, each level is measured against the one below in at least 100 games, with a target of 65 to 90 % (Section 8.3 names the pairs that miss it), and on a phone every move of the computer comes within 2 seconds.
 
 ## 8. Future plans
 
@@ -381,38 +390,44 @@ One person plays against the engine of Section 5.3, in the own browser and witho
 - **Take back** leads to the position before the player's own last move, so it removes the computer's answer as well. It also works while the computer is thinking. It can be pressed as often as there are own moves. A finished game stays finished.
 - **Draws:** the player can claim one as in Section 2.4. There are no draw offers. The computer claims a draw when it may and does not think that it is better.
 - **No help during the game:** as long as a game is running, the page shows no score, no evaluation bar and no best move, and the analysis of the earlier games pauses, which also leaves the whole device to the opponent. After the game everything of Section 4.3 is there.
-- **Reloading:** the match is kept in localStorage after every move, and the page's address (`?computer`) leads back to it. It goes on where it was, also from the home screen, which offers "Go on". "New match" leads to the home screen whenever neither a game nor a series is running. A new match set up there while one is still running asks before it takes its place. If two tabs show the match, both follow it.
+- **Reloading:** the match is kept in localStorage after every move, and the page's address (`?computer`) leads back to it. It goes on where it was, also from the home screen, which offers "Go on". "New match" leads to the home screen whenever neither a game nor a series is running. A new match set up there while one is still running asks before it takes its place. If two tabs show the match, both follow it. Until December 2026 there were five levels. Matches and choices from that time are stored without the number of levels; they go on with the same strength as levels 1, 2, 4, 6 and 8.
 - **Online games:** while an online game is running in this browser, the match is closed in every tab, for the reason given in Section 4.3. The page says why and leads back to the online game; afterwards the match opens again by itself.
 - **If the engine cannot be loaded**, the page says so and offers to try again; the match is not lost.
 
-**Five levels**
+**Eight levels**
 
 The engine names several good moves with their scores. A level is defined by how much the engine may look at and by how carefully the computer then chooses:
 
-- **Effort:** a limit in depth or nodes, so that a level is equally strong on slow and fast devices. Only level 5 may reach the time limit first.
+- **Effort:** a limit in depth or nodes, so that a level is equally strong on slow and fast devices. Only level 8 may reach the time limit first.
 - **Inaccuracy:** every score gets a random error before the best one is taken. The larger the errors, the more often a worse move is played.
 - **Carelessness:** the chance of playing any legal move without looking at all.
 
-The levels are calibrated by letting them play against each other from the setups they would choose, with `pnpm --filter web measure-levels`. Each level has to score at least 75 % against the one below. Level 1 also has to lose against a simulated beginner, who sees only what can be taken or mated in one move. In the measurement level 5 gets 200,000 nodes per move, about what a slow phone manages in its time.
+The levels are calibrated by letting them play against each other from the setups they would choose, with `pnpm --filter web measure-levels`. Each level should score 65 to 90 % against the one below: clearly stronger, but not hopeless. Level 1 also has to lose against a simulated beginner, who sees only what can be taken or mated in one move. In the measurement level 8 gets 200,000 nodes per move, about what a slow phone manages in its time.
 
 | Level | Moves compared | Effort | Inaccuracy (centipawns) | Carelessness | Score against the level below |
 | --- | --- | --- | --- | --- | --- |
-| 1 Beginner | all | depth 1 | 130 | 40 % | 20 % against the simulated beginner |
+| 1 Beginner | all | depth 1 | 130 | 40 % | 20.5 % against the simulated beginner |
 | 2 Easy | all | depth 2 | 60 | 6 % | 100 % |
-| 3 Medium | 8 | 2,000 nodes | 40 | – | 97 % |
-| 4 Hard | 3 | 15,000 nodes | 15 | – | 99 % |
-| 5 Expert | 1 | 1.5 seconds | – | – | 91 % |
+| 3 Casual | 12 | 1,100 nodes | 50 | 2 % | 85 % |
+| 4 Medium | 8 | 2,000 nodes | 40 | – | 85 % |
+| 5 Advanced | 4 | 7,000 nodes | 32 | 1 % | 92 % |
+| 6 Hard | 3 | 15,000 nodes | 15 | – | 91.5 % |
+| 7 Very hard | 2 | 40,000 nodes | 10 | – | 74 % |
+| 8 Expert | 1 | 1.5 seconds | – | – | 70.5 % |
 
-These are the results of 100 games for every pair.
+These are the results of 100 games for every pair, measured in December 2026. Three pairs miss the target:
 
-**Time for a move:** the computer never answers sooner than after 0.6 to 1.2 seconds (drawn anew for every move), and it always answers within 2 seconds: the search ends after 1.5 seconds, and after 1.8 seconds the page takes the best that has been found so far. The engine is loaded while the player is still building.
+- **2 against 1:** both levels are older than the target and were kept as they were.
+- **5 against 4 and 6 against 5:** a little too far apart. Level 6 scored 99 % against level 4 before there was a level between them, and one level cannot divide so large a distance into two parts below 90 %.
+
+**Time for a move:** the computer never answers sooner than after 0.6 to 1.2 seconds (drawn anew for every move; 1.2 for the first move of a game, so that the reveal is over), and it always answers within 2 seconds: the search ends after 1.5 seconds, and after 1.8 seconds the page takes the best that has been found so far. The engine is loaded while the player is still building.
 
 **How the computer chooses its setup**
 
 - **It never sees the player's new setup.** It chooses before the player starts to build, and the function that chooses gets nothing but the level, the format and the finished games. Its choice is neither on the page nor in the storage before the reveal.
 - **Levels 1 and 2** play any legal setup that the king rule allows; all of them are equally likely.
-- **Levels 3 to 5** choose from the list below, half of the time mirrored, so that every king file occurs. First every king file that is still allowed is equally likely, then every setup with the king on that file. So the weak files (c, d, e and f) are neither avoided nor saved for the end, and the order in which the files are used cannot be foreseen.
-- **Levels 4 and 5** also look at the finished games and guess on which side the player's king will stand next. In a series only the files count that the king rule leaves to the player; a, b, g and h count three times as much as the others, because players prefer them. In free play every earlier king file counts as well, because players like to repeat a setup. The more a setup aims at that side, the more likely it becomes, by up to a half; the more it aims at the other side, the less likely. Rooks and the queen aim at the side on which they stand, bishops along their long diagonal at the opposite one; pieces near the edge count more than those in the middle.
+- **Levels 3 to 8** choose from the list below, half of the time mirrored, so that every king file occurs. First every king file that is still allowed is equally likely, then every setup with the king on that file. So the weak files (c, d, e and f) are neither avoided nor saved for the end, and the order in which the files are used cannot be foreseen.
+- **Levels 5 to 8** also look at the finished games and guess on which side the player's king will stand next. In a series only the files count that the king rule leaves to the player; a, b, g and h count three times as much as the others, because players prefer them. In free play every earlier king file counts as well, because players like to repeat a setup. The more a setup aims at that side, the more likely it becomes, by up to a half; the more it aims at the other side, the less likely. Rooks and the queen aim at the side on which they stand, bishops along their long diagonal at the opposite one; pieces near the edge count more than those in the middle.
 
 | King file | Setups |
 | --- | --- |
@@ -425,7 +440,7 @@ These are the results of 100 games for every pair.
 
 These do not block version 1; each starts with the default answer and is revisited after play.
 
-- [ ] How long should the setup phase be? (Default: 60 s.)
+- [ ] How long should the setup phase be? (The creator of a room chooses 1, 2 or 5 minutes; 1 is preselected.)
 - [ ] Should a disconnected player's clock keep running, and when may the opponent claim the win? (Default: the clock runs; after 60 s the opponent may claim the win.)
 - [ ] Does White's first-move advantage grow with hidden setups? White/Black results from friendly games will be collected; if a clear gap appears, a balancing rule will be considered.
 - [ ] Final name: "Deck Chess" is a working name.

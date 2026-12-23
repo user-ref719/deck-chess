@@ -2,7 +2,7 @@
   import { colorOf, type NormalMove, type PlayerNumber, type SeriesLength } from 'rules';
   import type { Snippet } from 'svelte';
   import type { ShownAnalyses } from './analysis/gameAnalyses.svelte.ts';
-  import CopyPgnButtons from './CopyPgnButtons.svelte';
+  import PgnButtons from './PgnButtons.svelte';
   import OfflineGameScreen, { type ClaimButton } from './OfflineGameScreen.svelte';
   import OfflineNextStep from './OfflineNextStep.svelte';
   import type { OfflineView } from './offlinePlay.ts';
@@ -85,7 +85,7 @@
   <main class="sheet panel">
     <h1>The series is over</h1>
     {@render nextStep()}
-    <CopyPgnButtons games={view.games} />
+    <PgnButtons games={view.games} />
   </main>
 {:else}
   {@render setup()}

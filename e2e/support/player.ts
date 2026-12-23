@@ -5,6 +5,7 @@ const FILES = 'abcdefgh';
 
 export interface RoomChoice {
   timeControl?: string;
+  setupTime?: '1 minute' | '2 minutes' | '5 minutes';
   /** The number of games; without it the room is for free play. */
   seriesLength?: 4 | 6 | 8;
 }
@@ -15,7 +16,7 @@ export interface LocalChoice {
 }
 
 export interface ComputerChoice {
-  level: 1 | 2 | 3 | 4 | 5;
+  level: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   seriesLength?: 4 | 6 | 8;
 }
 
@@ -62,12 +63,13 @@ export class Player {
     return this.page.getByRole('radio', { name, exact: true });
   }
 
-  async createRoom({ timeControl = '5 + 3', seriesLength }: RoomChoice = {}): Promise<string> {
+  async createRoom({ timeControl = '5 + 3', setupTime = '1 minute', seriesLength }: RoomChoice = {}): Promise<string> {
     await this.page.goto('/');
     await this.option('Friend').check();
     await this.page.getByLabel('Your name').fill(this.name);
     await this.chooseFormat(seriesLength);
     await this.option(timeControl).check();
+    await this.option(setupTime).check();
     await this.button('Create a link').click();
     return await this.page.locator('.link').innerText();
   }
@@ -130,6 +132,14 @@ export class Player {
   async resign(): Promise<void> {
     await this.button('Resign').click();
     await this.button('Yes, resign').click();
+  }
+
+  /** Presses a button that saves a file. */
+  async download(label: string): Promise<{ name: string; text: string }> {
+    const [file] = await Promise.all([this.page.waitForEvent('download'), this.button(label).click()]);
+    let text = '';
+    for await (const chunk of await file.createReadStream()) text += String(chunk);
+    return { name: file.suggestedFilename(), text };
   }
 
   async expectScore(gameNumber: string, score: string): Promise<void> {

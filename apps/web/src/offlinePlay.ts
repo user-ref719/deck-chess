@@ -24,6 +24,8 @@ export interface OfflineGame {
   white: PlayerNumber;
   /** Undefined while the game is running. */
   outcome: Outcome | undefined;
+  /** When the setups were revealed; undefined for a game that this page did not begin. */
+  revealedAt: number | undefined;
 }
 
 /** Everything the screen shows; a new object after every change. */
@@ -89,7 +91,7 @@ export class OfflinePlay {
 
   finishGame(outcome: Outcome): void {
     const { setups, white, snapshot } = this.#runningGame();
-    this.#game = { setups, white, snapshot, outcome };
+    this.#game = { setups, white, snapshot, outcome, revealedAt: undefined };
     const pgn = gamePgn({
       names: { white: this.names[white], black: this.names[otherPlayer(white)] },
       startFen: Position.fromSetups(setups[white], setups[otherPlayer(white)]).toFen(),
@@ -129,7 +131,13 @@ export class OfflinePlay {
   protected startGame(setups: readonly [string, string], white: PlayerNumber, moves: readonly string[] = []): void {
     const start = Position.fromSetups(setups[white], setups[otherPlayer(white)]);
     this.#record = GameRecord.replay(start, moves);
-    this.#game = { setups, white, snapshot: this.#record.snapshot(), outcome: undefined };
+    this.#game = { setups, white, snapshot: this.#record.snapshot(), outcome: undefined, revealedAt: undefined };
+  }
+
+  /** Starts a game whose setups nobody has seen together yet. */
+  protected revealGame(setups: readonly [string, string], white: PlayerNumber): void {
+    this.startGame(setups, white);
+    this.#game = { ...this.#runningGame(), revealedAt: Date.now() };
   }
 
   /** Only the first `moveCount` moves of the running game remain. */

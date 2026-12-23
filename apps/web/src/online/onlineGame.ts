@@ -13,6 +13,8 @@ export interface OnlineGameView {
   clocksReadAt: number;
   drawOfferedBy: Color | null;
   result: GameResult | undefined;
+  /** When the setups were revealed; undefined if this page came back to a running game. */
+  revealedAt: number | undefined;
 }
 
 /**
@@ -26,7 +28,7 @@ export class OnlineGame {
   #record: GameRecord;
   #view: OnlineGameView;
 
-  constructor(start: GameStart, now: number) {
+  constructor(start: GameStart, now: number, revealedAt?: number) {
     this.#start = start;
     this.#record = this.#replay([]);
     this.#view = {
@@ -37,6 +39,7 @@ export class OnlineGame {
       clocksReadAt: now,
       drawOfferedBy: null,
       result: undefined,
+      revealedAt,
     };
   }
 

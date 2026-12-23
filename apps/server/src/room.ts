@@ -15,7 +15,7 @@ export interface RoomServices {
   settings: Settings;
   archive: Pick<GameArchive, 'save'>;
   pickColor(): Color;
-  inviteLink(roomId: string): string;
+  inviteLink(roomId: string, options: RoomOptions): string;
   reportError(error: unknown): void;
 }
 
@@ -53,7 +53,7 @@ export class Room {
     const { number, token: playerToken } = seat;
     client.send(
       number === 0
-        ? { type: 'room:created', roomId: this.id, inviteLink: this.#services.inviteLink(this.id), playerToken }
+        ? { type: 'room:created', roomId: this.id, inviteLink: this.#services.inviteLink(this.id, this.#options), playerToken }
         : { type: 'room:joined', roomId: this.id, playerToken },
     );
     if (number === 1) this.#startSetupPhase();
@@ -202,7 +202,7 @@ export class Room {
   }
 
   #startSetupPhase(): void {
-    const { setupPhaseMs } = this.#services.settings;
+    const setupPhaseMs = this.#options.setupMinutes * this.#services.settings.setupMinuteMs;
     this.#match = undefined;
     this.#result = undefined;
     this.#nextGameAt = undefined;

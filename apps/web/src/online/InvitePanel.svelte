@@ -4,7 +4,7 @@
   import { formatText } from '../seriesText.ts';
   import SiteHeader from '../SiteHeader.svelte';
   import type { OnlineView } from './onlineRoom.ts';
-  import { timeControlText } from './onlineText.ts';
+  import { minutesText, timeControlText } from './onlineText.ts';
 
   const { view, room }: { view: OnlineView; room: RoomState } = $props();
 </script>
@@ -19,8 +19,8 @@
   {/if}
   <p role="status">Waiting for your friend…</p>
   <p class="note">
-    {formatText(room.seriesLength)}, time control {timeControlText(room.timeControl)}. Keep this page open: as soon as your friend joins, you both have one
-    minute to build your setups.
+    {formatText(room.seriesLength)}, time control {timeControlText(room.timeControl)}. Keep this page open: as soon as your friend joins, you both have
+    {minutesText(room.setupMinutes)} to build your setups.
   </p>
 </main>
 

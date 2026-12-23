@@ -1,5 +1,5 @@
 import { type Color, type Outcome, type PlayedGame, type PlayerNumber, type SeriesLength, setupAtTimeout, type TimeoutSetup } from 'rules';
-import type { Clocks, GameResult, TimeControl } from 'server/protocol';
+import type { Clocks, GameResult, SetupMinutes, TimeControl } from 'server/protocol';
 import type { LinkStatus } from './connection.ts';
 import type { Problem } from './onlineRoom.ts';
 
@@ -27,6 +27,8 @@ export const problemText = ({ code, message }: Problem): string =>
 
 export const timeControlText = ({ initialSeconds, incrementSeconds }: TimeControl): string =>
   `${initialSeconds / 60} + ${incrementSeconds}`;
+
+export const minutesText = (minutes: SetupMinutes): string => (minutes === 1 ? '1 minute' : `${minutes} minutes`);
 
 const TIMEOUT_TEXTS: Record<Exclude<TimeoutSetup['kind'], 'default'>, string> = {
   classical: 'the classical setup',

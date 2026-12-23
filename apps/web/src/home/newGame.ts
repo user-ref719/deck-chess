@@ -1,6 +1,6 @@
 import { SERIES_LENGTHS, type SeriesLength } from 'rules';
-import type { TimeControl } from 'server/protocol';
-import { type Level, LEVELS } from '../computer/levels.ts';
+import { SETUP_MINUTES, type SetupMinutes, type TimeControl } from 'server/protocol';
+import { type Level, LEVELS, readLevel, type StoredLevel } from '../computer/levels.ts';
 import type { SetupStorage } from '../setupLibrary.ts';
 import { TextStore } from '../textStore.ts';
 
@@ -13,6 +13,7 @@ export interface GameChoices {
   /** Null for free play. */
   seriesLength: SeriesLength | null;
   timeControl: TimeControl;
+  setupMinutes: SetupMinutes;
   level: Level;
 }
 
@@ -29,12 +30,13 @@ export const FIRST_CHOICES: GameChoices = {
   opponent: 'friend',
   seriesLength: 4,
   timeControl: { initialSeconds: 5 * 60, incrementSeconds: 3 },
+  setupMinutes: 1,
   level: 1,
 };
 
 const CHOICES_KEY = 'deck-chess.newGame';
 
-type Stored = Partial<Record<keyof GameChoices, unknown>>;
+type Stored = Partial<Record<keyof GameChoices, unknown>> & StoredLevel;
 
 const oneOf = <T>(allowed: readonly T[], value: unknown, otherwise: T): T =>
   allowed.find(candidate => candidate === value) ?? otherwise;
@@ -56,17 +58,18 @@ export class ChoiceMemory {
   }
 
   get choices(): GameChoices {
-    const { opponent, seriesLength, timeControl, level } = this.#stored();
+    const { opponent, seriesLength, timeControl, setupMinutes, level, levelCount } = this.#stored();
     return {
       opponent: oneOf(OPPONENTS, opponent, FIRST_CHOICES.opponent),
       seriesLength: seriesLength === null ? null : oneOf(SERIES_LENGTHS, seriesLength, 4),
       timeControl: timeControlOf(timeControl),
-      level: oneOf(LEVELS, level, FIRST_CHOICES.level),
+      setupMinutes: oneOf(SETUP_MINUTES, setupMinutes, FIRST_CHOICES.setupMinutes),
+      level: readLevel({ level, levelCount }) ?? FIRST_CHOICES.level,
     };
   }
 
   set choices(choices: GameChoices) {
-    this.#store.write(CHOICES_KEY, JSON.stringify(choices));
+    this.#store.write(CHOICES_KEY, JSON.stringify({ ...choices, levelCount: LEVELS.length }));
   }
 
   #stored(): Stored {

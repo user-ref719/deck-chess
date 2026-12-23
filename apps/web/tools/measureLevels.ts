@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { loadEngine } from '../../../packages/engine/test/support/loadedEngine.ts';
+import { LEVELS } from '../src/computer/levels.ts';
 import { type Contestant, type MatchResult, playMatch, pointsShare } from '../test/computer/support/levelMatch.ts';
 
 /**
@@ -10,7 +11,10 @@ import { type Contestant, type MatchResult, playMatch, pointsShare } from '../te
  *   pnpm --filter web measure-levels [number of games for each pair]
  */
 
-const PAIRS: readonly (readonly [Contestant, Contestant])[] = [[5, 4], [4, 3], [3, 2], [2, 1], ['beginner', 1]];
+const PAIRS: readonly (readonly [Contestant, Contestant])[] = [
+  ...LEVELS.slice(1).map((level, index) => [level, LEVELS[index] ?? 1] as const).toReversed(),
+  ['beginner', 1],
+];
 /** One process plays so many games of a pair, half of them with each colour. */
 const GAMES_PER_JOB = 10;
 

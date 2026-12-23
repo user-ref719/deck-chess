@@ -24,7 +24,7 @@ const timeAnswer = async ({ page }: Player, play: () => Promise<void>): Promise<
 test('a game against the strongest computer on a phone, without the game server', async ({ newPlayer }) => {
   const anna = await newPlayer('Anna', PHONE);
   const { page } = anna;
-  await anna.startAgainstComputer({ level: 5 });
+  await anna.startAgainstComputer({ level: 8 });
   await page.getByRole('radio', { name: 'White' }).check();
   await anna.submitClassicalSetup();
 
@@ -73,7 +73,7 @@ test('a game against the strongest computer on a phone, without the game server'
 test('a series: the king rule holds for both sides, and scores wait until the game is over', async ({ newPlayer }) => {
   const anna = await newPlayer('Anna');
   const { page } = anna;
-  await anna.startAgainstComputer({ level: 4, seriesLength: 4 });
+  await anna.startAgainstComputer({ level: 6, seriesLength: 4 });
   await expect(page.getByRole('radio', { name: 'White' })).toHaveCount(0);
   await anna.submitClassicalSetup();
   await anna.resign();

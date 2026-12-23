@@ -47,8 +47,8 @@
 <section class="panel">
   <div class="status" role="status">
     {#if lookMs > 0}
-      <strong>You play {COLOR_NAMES[game.you]}</strong>
-      <p>Look at the position. White’s clock starts in {countdownText(lookMs)}.</p>
+      <p class="start"><span>White’s clock starts in</span> <strong>{Math.ceil(lookMs / 1000)} s</strong></p>
+      <p>You play {COLOR_NAMES[game.you]}. Look at the position.</p>
     {:else if claiming}
       <p>Choose a highlighted piece and its move to claim the draw. Click anywhere else to cancel.</p>
     {:else}
@@ -102,6 +102,12 @@
   /* As high as two lines, so that no button moves away when an offer comes. */
   .status {
     min-height: 48px;
+  }
+
+  .start {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--size-main);
   }
 
   .away {

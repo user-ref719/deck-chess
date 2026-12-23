@@ -17,11 +17,11 @@ export interface MatchResult {
   losses: number;
 }
 
-/** Level 5 has only a time limit on the site. This is about what a slow phone manages in it. */
+/** Level 8 has only a time limit on the site. This is about what a slow phone manages in it. */
 const NODES_ON_SLOW_PHONE = 200_000;
 const MAX_HALFMOVES = 300;
 
-const limitsOf = (level: Level): SearchLimits => (level === 5 ? { nodes: NODES_ON_SLOW_PHONE } : STRENGTHS[level].limits);
+const limitsOf = (level: Level): SearchLimits => (level === 8 ? { nodes: NODES_ON_SLOW_PHONE } : STRENGTHS[level].limits);
 
 export const pointsShare = ({ wins, draws, losses }: MatchResult): number => (wins + draws / 2) / (wins + draws + losses);
 

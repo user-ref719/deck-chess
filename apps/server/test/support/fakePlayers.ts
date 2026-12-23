@@ -2,7 +2,7 @@ import { equal } from 'node:assert/strict';
 import type { Color, SeriesLength } from 'rules';
 import type { FinishedGame } from '../../src/gameArchive.ts';
 import { Lobby } from '../../src/lobby.ts';
-import type { ClientMessage, ServerMessage, TimeControl } from '../../src/protocol.ts';
+import type { ClientMessage, ServerMessage, SetupMinutes, TimeControl } from '../../src/protocol.ts';
 import type { CloseReason } from '../../src/seat.ts';
 import { Session } from '../../src/session.ts';
 import { DEFAULT_SETTINGS, type Settings } from '../../src/settings.ts';
@@ -103,6 +103,7 @@ export interface TwoPlayers {
 export interface RoomSetup {
   test?: TestLobby;
   timeControl?: TimeControl;
+  setupMinutes?: SetupMinutes;
   /** Free play, unless the test wants a series. */
   seriesLength?: SeriesLength | null;
   annasDefault?: string;
@@ -110,10 +111,10 @@ export interface RoomSetup {
 }
 
 export const setupPhase = ({
-  test = new TestLobby(), timeControl = BLITZ, seriesLength = null, annasDefault, borissDefault,
+  test = new TestLobby(), timeControl = BLITZ, setupMinutes = 1, seriesLength = null, annasDefault, borissDefault,
 }: RoomSetup = {}): TwoPlayers => {
   const anna = test.connect();
-  anna.send({ type: 'room:create', seriesLength, timeControl, playerName: 'Anna', defaultSetup: annasDefault });
+  anna.send({ type: 'room:create', seriesLength, timeControl, setupMinutes, playerName: 'Anna', defaultSetup: annasDefault });
   const { roomId } = anna.last('room:created');
   const boris = test.connect();
   boris.send({ type: 'room:join', roomId, playerName: 'Boris', defaultSetup: borissDefault });

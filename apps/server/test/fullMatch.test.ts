@@ -39,10 +39,11 @@ test('two players create a room, build setups, play until mate and find the game
         type: 'room:create',
         seriesLength: 4,
         timeControl: { initialSeconds: 180, incrementSeconds: 2 },
+        setupMinutes: 2,
         playerName: 'Anna',
       });
       const { inviteLink, roomId } = await anna.wait('room:created');
-      equal(inviteLink, `https://example.org/play/?room=${roomId}`);
+      equal(inviteLink, `https://example.org/play/?room=${roomId}&build=2`);
 
       const boris = connect();
       const invitedTo = new URL(inviteLink).searchParams.get('room') ?? '';

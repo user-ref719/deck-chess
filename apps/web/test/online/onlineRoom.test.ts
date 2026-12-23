@@ -8,7 +8,7 @@ import { PlayerMemory } from '../../src/online/playerMemory.ts';
 import { FakeNetwork } from './fakeNetwork.ts';
 
 const TIME_CONTROL = { initialSeconds: 300, incrementSeconds: 3 };
-const CREATE: Entry = { how: 'create', playerName: 'Anna', seriesLength: 4, timeControl: TIME_CONTROL };
+const CREATE: Entry = { how: 'create', playerName: 'Anna', seriesLength: 4, timeControl: TIME_CONTROL, setupMinutes: 1 };
 const JOIN: Entry = { how: 'join', playerName: 'Boris', roomId: 'room1' };
 const CLOCKS: Clocks = { whiteMs: 300_000, blackMs: 300_000, running: 'white', startsInMs: 0 };
 
@@ -24,7 +24,7 @@ const roomState = (phase: RoomState['phase'], isReady = false, gameNumber = 1): 
   type: 'room:state',
   phase,
   seriesLength: 4,
-  timeControl: TIME_CONTROL,
+  timeControl: TIME_CONTROL, setupMinutes: 1,
   you: 0,
   gameNumber,
   players: ['Anna', 'Boris'].map(name => ({ name, connected: true, ready: isReady, winClaimInMs: null })),
@@ -81,7 +81,7 @@ describe('entering a room', () => {
   test('the creator remembers the seat and the invite link', async () => {
     const { network, memory, room } = await seated('NRKBBQRN');
     deepEqual(network.socket.sent, [
-      { type: 'room:create', seriesLength: 4, timeControl: TIME_CONTROL, playerName: 'Anna', defaultSetup: 'NRKBBQRN' },
+      { type: 'room:create', seriesLength: 4, timeControl: TIME_CONTROL, setupMinutes: 1, playerName: 'Anna', defaultSetup: 'NRKBBQRN' },
     ]);
     const seat = { roomId: 'room1', playerToken: 'secret', inviteLink: 'https://example.org/?room=room1' };
     const { seenAt, ...remembered } = memory.seat('room1') ?? {};
@@ -221,6 +221,20 @@ describe('the game', () => {
     network.socket.deliver(sync(['e2e4', 'c7c5']));
     equal(network.socket.sentTypes().includes('move'), false);
     deepEqual(sans(room), ['e4', 'c5']);
+  });
+
+  test('only a page that was there at the reveal shows it', async () => {
+    const { room, network, reconnect } = await playing();
+    const revealedAt = room.view.game?.revealedAt;
+    equal(revealedAt, network.now());
+    await reconnect();
+    network.socket.deliver(sync([]));
+    equal(room.view.game?.revealedAt, revealedAt);
+    const reloaded = await enter({ how: 'return', seat: { roomId: 'room1', playerToken: 'secret' } });
+    reloaded.network.socket.deliver(roomState('playing'));
+    reloaded.network.socket.deliver(sync([]));
+    equal(reloaded.room.view.game?.snapshot.sans.length, 0);
+    equal(reloaded.room.view.game?.revealedAt, undefined);
   });
 
   test('the whole game is there again after a reload', async () => {

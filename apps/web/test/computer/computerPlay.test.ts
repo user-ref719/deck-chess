@@ -316,7 +316,7 @@ describe('going on after a reload', () => {
 
   const shown = ({ view }: ComputerPlay) => {
     const { game, ...others } = view;
-    return { ...others, game: game && { ...game, snapshot: [game.snapshot.sans, game.snapshot.position.toFen()] } };
+    return { ...others, game: game && { ...game, revealedAt: undefined, snapshot: [game.snapshot.sans, game.snapshot.position.toFen()] } };
   };
 
   test('while the player is building', () => {
@@ -327,6 +327,12 @@ describe('going on after a reload', () => {
     play.chooseColor(undefined);
     const again = begin(FREE, { saved: reloaded(play) });
     deepEqual(shown(again.play), shown(play));
+  });
+
+  test('the reveal is not repeated', () => {
+    const { play } = playing('white');
+    equal(typeof play.view.game?.revealedAt, 'number');
+    equal(begin(FREE, { saved: reloaded(play) }).play.view.game?.revealedAt, undefined);
   });
 
   test('during a game; a computer that was thinking begins anew, and nothing old is heard', async () => {

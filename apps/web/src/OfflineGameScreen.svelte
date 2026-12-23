@@ -87,6 +87,8 @@
     {...player && { player }}
     {isActive}
     evaluation={reviewed.evaluation}
+    revealedAt={game.revealedAt}
+    marksKings={!game.outcome && moveCount === 0}
     {onplay}
     {onclaim}
   />

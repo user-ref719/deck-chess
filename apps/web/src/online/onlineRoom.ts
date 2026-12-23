@@ -153,8 +153,8 @@ export class OnlineRoom {
     }
     const defaultSetup = this.#surroundings.defaultSetup();
     if (this.#entry.how === 'create') {
-      const { playerName, seriesLength, timeControl } = this.#entry;
-      this.#connection.send({ type: 'room:create', seriesLength, timeControl, playerName, defaultSetup });
+      const { playerName, seriesLength, timeControl, setupMinutes } = this.#entry;
+      this.#connection.send({ type: 'room:create', seriesLength, timeControl, setupMinutes, playerName, defaultSetup });
     } else if (this.#entry.how === 'join') {
       const { playerName, roomId } = this.#entry;
       this.#connection.send({ type: 'room:join', roomId, playerName, defaultSetup });
@@ -177,7 +177,7 @@ export class OnlineRoom {
       case 'room:history':
         return this.#update({ games: message.games });
       case 'game:start':
-        this.#game = this.#openGame(message, now);
+        this.#game = this.#openGame(message, now, now);
         this.#sounds.notify();
         break;
       case 'game:sync':
@@ -230,9 +230,9 @@ export class OnlineRoom {
     this.#update({ room, roomReadAt: now, submittedSetup });
   }
 
-  #openGame(start: GameStart, now: number): OnlineGame {
+  #openGame(start: GameStart, now: number, revealedAt?: number): OnlineGame {
     this.#sounds.gameOpened();
-    return new OnlineGame(start, now);
+    return new OnlineGame(start, now, revealedAt);
   }
 
   #resumeGame(message: Extract<ServerMessage, { type: 'game:sync' }>, now: number): void {

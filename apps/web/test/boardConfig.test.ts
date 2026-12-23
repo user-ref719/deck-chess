@@ -1,7 +1,7 @@
 import { deepEqual } from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { type NormalMove, parseUciMove, Position } from 'rules';
-import { castlingHints, claimHints, positionConfig } from '../src/boardConfig.ts';
+import { castlingHints, claimHints, positionConfig, withKingsMarked } from '../src/boardConfig.ts';
 
 const squareClasses = (hints: ReturnType<typeof castlingHints>): string[] =>
   [...(hints.highlight?.custom ?? [])].map(([square, name]) => `${square} ${name}`).sort();
@@ -25,6 +25,13 @@ describe('castling hints', () => {
     deepEqual(squareClasses(castlingHints(position, undefined)), []);
     deepEqual(squareClasses(castlingHints(position, 'h1')), []);
   });
+});
+
+test('both kings are marked, together with the castling hints', () => {
+  const position = Position.fromFen('1k6/8/8/8/8/8/PPPPPPPP/R3K3 w A - 0 1');
+  deepEqual(squareClasses(withKingsMarked(castlingHints(position, 'e1'), position)), [
+    'b8 king-start', 'c1 castling-king', 'd1 castling-rook', 'e1 king-start',
+  ]);
 });
 
 describe('claim hints', () => {

@@ -9,7 +9,7 @@ import { FakeNetwork } from './fakeNetwork.ts';
 
 const SECOND = 1000;
 const TIME_CONTROL = { initialSeconds: 60, incrementSeconds: 3 };
-const CREATE: Entry = { how: 'create', playerName: 'Anna', seriesLength: 4, timeControl: TIME_CONTROL };
+const CREATE: Entry = { how: 'create', playerName: 'Anna', seriesLength: 4, timeControl: TIME_CONTROL, setupMinutes: 1 };
 const RETURN: Entry = { how: 'return', seat: { roomId: 'room1', playerToken: 'secret' } };
 
 const clocks = (changes: Partial<Clocks> = {}): Clocks => ({
@@ -26,7 +26,7 @@ const START: GameStart = {
 
 /** Anna is player 0 and always the one who listens. */
 const room = (phase: RoomState['phase'], changes: Partial<RoomState> = {}, isReady = false): ServerMessage => ({
-  type: 'room:state', phase, seriesLength: 4, timeControl: TIME_CONTROL, you: 0, gameNumber: 1,
+  type: 'room:state', phase, seriesLength: 4, timeControl: TIME_CONTROL, setupMinutes: 1, you: 0, gameNumber: 1,
   players: ['Anna', 'Boris'].map(name => ({ name, connected: true, ready: isReady, winClaimInMs: null })),
   setupEndsInMs: phase === 'setup' ? 60_000 : null, nextGameInMs: null, rematchOfferedBy: null, seriesEnd: null,
   ...changes,

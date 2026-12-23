@@ -55,6 +55,22 @@ describe('creating and joining', () => {
 });
 
 describe('setup phase', () => {
+  test('it lasts as long as the creator has chosen, in every game', () => {
+    const players = setupPhase({ setupMinutes: 5 });
+    const { test, anna, boris } = players;
+    equal(boris.last('room:state').setupMinutes, 5);
+    for (const _ of ['first game', 'rematch']) {
+      equal(boris.last('room:state').setupEndsInMs, 300_000);
+      test.time.advance(299_999);
+      equal(anna.last('room:state').phase, 'setup');
+      test.time.advance(1);
+      equal(anna.last('room:state').phase, 'playing');
+      anna.send({ type: 'resign' });
+      anna.send({ type: 'rematch:offer' });
+      boris.send({ type: 'rematch:accept' });
+    }
+  });
+
   test('the game starts when both setups are there; a setup is final', () => {
     const { anna, boris } = setupPhase();
     anna.send({ type: 'setup:submit', setup: 'NRKBBQRN' });

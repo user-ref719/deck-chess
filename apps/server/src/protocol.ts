@@ -10,10 +10,15 @@ export interface TimeControl {
   incrementSeconds: number;
 }
 
+/** How long the players can build their setups; 1 unless the creator of the room chooses more. */
+export const SETUP_MINUTES = [1, 2, 5] as const;
+export type SetupMinutes = (typeof SETUP_MINUTES)[number];
+
 export interface RoomOptions {
   /** Null for free play. */
   seriesLength: SeriesLength | null;
   timeControl: TimeControl;
+  setupMinutes: SetupMinutes;
 }
 
 export type ClientMessage =
