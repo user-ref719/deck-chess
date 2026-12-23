@@ -44,7 +44,7 @@
     ...SERIES_LENGTHS.map(length => ({ value: length, label: String(length), fullLabel: `${length} games` })),
   ];
   const TIMES = TIME_CONTROLS.map((choice, index) => ({ value: index, label: timeControlText(choice) }));
-  const BUILD_TIMES = SETUP_MINUTES.map(minutes => ({ value: minutes, label: minutesText(minutes) }));
+  const BUILD_TIMES = SETUP_MINUTES.map(minutes => ({ value: minutes, label: `${minutes} min`, fullLabel: minutesText(minutes) }));
   const LEVEL_CHOICES = LEVELS.map(level => ({
     value: level,
     label: String(level),
@@ -120,7 +120,7 @@
         label="Level"
         name="level"
         choices={LEVEL_CHOICES}
-        columns={5}
+        columns={4}
         detail={LEVEL_NAMES[choices.level]}
         bind:value={() => choices.level, (level: Level) => choose({ level })}
       />

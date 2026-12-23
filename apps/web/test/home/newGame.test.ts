@@ -18,13 +18,14 @@ test('a new game offers everything it has always offered', () => {
   );
 });
 
-test('choices from before there was a time to build are kept', () => {
-  const older = JSON.stringify({ opponent: 'device', seriesLength: 8, timeControl: { initialSeconds: 180, incrementSeconds: 2 } });
+test('choices from before there were eight levels and a time to build are kept', () => {
+  const older = JSON.stringify({ opponent: 'device', seriesLength: 8, timeControl: { initialSeconds: 180, incrementSeconds: 2 }, level: 4 });
   deepEqual(new ChoiceMemory(storageWith(new Map([[KEY, older]]))).choices, {
     ...FIRST_CHOICES,
     opponent: 'device',
     seriesLength: 8,
     timeControl: { initialSeconds: 180, incrementSeconds: 2 },
+    level: 6,
   });
 });
 

@@ -79,7 +79,7 @@ export const chooseComputerSetup = (known: KnownBeforehand, random: () => number
   const barred = barredKingFiles(games, seriesLength, COMPUTER);
   if (level <= 2) return randomSetupCode(random, barred);
   const allowed = COMPUTER_SETUPS.filter(code => !barred.includes(kingFile(code)));
-  const kingSide = level >= 4 ? expectedKingSide(known) : 0;
+  const kingSide = level >= 5 ? expectedKingSide(known) : 0;
   return pickWeighted(
     allowed,
     code => {

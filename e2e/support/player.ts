@@ -16,7 +16,7 @@ export interface LocalChoice {
 }
 
 export interface ComputerChoice {
-  level: 1 | 2 | 3 | 4 | 5;
+  level: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   seriesLength?: 4 | 6 | 8;
 }
 
@@ -132,6 +132,14 @@ export class Player {
   async resign(): Promise<void> {
     await this.button('Resign').click();
     await this.button('Yes, resign').click();
+  }
+
+  /** Presses a button that saves a file. */
+  async download(label: string): Promise<{ name: string; text: string }> {
+    const [file] = await Promise.all([this.page.waitForEvent('download'), this.button(label).click()]);
+    let text = '';
+    for await (const chunk of await file.createReadStream()) text += String(chunk);
+    return { name: file.suggestedFilename(), text };
   }
 
   async expectScore(gameNumber: string, score: string): Promise<void> {

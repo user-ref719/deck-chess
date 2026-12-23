@@ -4,7 +4,7 @@ import { END_REASONS } from '../gameText.ts';
 import type { SetupStorage } from '../setupLibrary.ts';
 import { TextStore } from '../textStore.ts';
 import type { SavedMatch } from './computerPlay.ts';
-import { type Level, LEVELS } from './levels.ts';
+import { LEVELS, readLevel, type StoredLevel } from './levels.ts';
 
 export const MATCH_KEY = 'deck-chess.computerMatch';
 
@@ -39,11 +39,10 @@ const isGame = (value: unknown): value is SavedMatch['game'] => {
 };
 
 /** Checks only the form. Whether the rules allow the match turns out when it is played again. */
-const isSavedMatch = (value: unknown): value is SavedMatch => {
+const isMatchOfSomeLevel = (value: unknown): value is Omit<SavedMatch, 'level'> => {
   if (!isObject(value)) return false;
-  const { level, seriesLength, playerName, color, games, leftBy, game }: Fields<SavedMatch> = value;
+  const { seriesLength, playerName, color, games, leftBy, game }: Fields<SavedMatch> = value;
   return (
-    LEVELS.includes(level as Level) &&
     (seriesLength === null || SERIES_LENGTHS.includes(seriesLength as SeriesLength)) &&
     typeof playerName === 'string' &&
     (color === undefined || isColor(color)) &&
@@ -66,13 +65,16 @@ export class ComputerMemory {
   get match(): SavedMatch | undefined {
     try {
       const stored: unknown = JSON.parse(this.#store.read(MATCH_KEY) ?? 'null');
-      return isSavedMatch(stored) ? stored : undefined;
+      if (!isMatchOfSomeLevel(stored)) return undefined;
+      const { levelCount, ...match }: Omit<SavedMatch, 'level'> & StoredLevel = stored;
+      const level = readLevel({ level: match.level, levelCount });
+      return level && { ...match, level };
     } catch {
       return undefined;
     }
   }
 
   set match(match: SavedMatch | undefined) {
-    this.#store.write(MATCH_KEY, JSON.stringify(match ?? null));
+    this.#store.write(MATCH_KEY, JSON.stringify(match ? { ...match, levelCount: LEVELS.length } : null));
   }
 }
