@@ -2,10 +2,13 @@
   import type { Color } from 'rules';
   import type { RoomState } from 'server/protocol';
   import { flushSync } from 'svelte';
+  import GameAnalysis from '../analysis/GameAnalysis.svelte';
+  import type { ShownAnalyses } from '../analysis/gameAnalyses.svelte.ts';
+  import { reviewedPosition } from '../analysis/gameAnalyses.ts';
   import GameBoard from '../GameBoard.svelte';
   import MovesPanel from '../MovesPanel.svelte';
   import type { SetupLibrary } from '../setupLibrary.ts';
-  import type { Sounds } from '../soundCues.ts';
+  import { browsingCues, type Sounds } from '../soundCues.ts';
   import OnlineGamePanel from './OnlineGamePanel.svelte';
   import type { OnlineGameView } from './onlineGame.ts';
   import OnlineResultPanel from './OnlineResultPanel.svelte';
@@ -21,9 +24,10 @@
     onlineRoom: OnlineRoom;
     library: SetupLibrary;
     sounds: Sounds;
+    analyses: ShownAnalyses;
   }
 
-  const { view, room, game, onlineRoom, library, sounds }: Props = $props();
+  const { view, room, game, onlineRoom, library, sounds, analyses }: Props = $props();
 
   const time = ticks(100);
   let claiming = $state(false);
@@ -35,6 +39,8 @@
   const moveCount = $derived(snapshot.sans.length);
   let shown = $derived(moveCount);
   const isEarlier = $derived(!game.result && shown < moveCount);
+  const pgn = $derived(game.result?.pgn);
+  const reviewed = $derived(reviewedPosition(analyses.view, pgn, shown));
   const isLinked = $derived(view.link === 'connected' && !view.problem);
   const lookMs = $derived(game.result ? 0 : timeLeft(game.clocks.startsInMs, game.clocksReadAt, time.now));
   const isActive = $derived(isLinked && !game.result && lookMs === 0 && snapshot.position.turn === game.you);
@@ -43,12 +49,24 @@
   const request = (type: RoomRequest): void => onlineRoom.request(type);
   const isRunning = (color: Color): boolean => game.clocks.running === color && lookMs === 0;
 
+  const show = (next: number): void => {
+    if (next === shown) return;
+    shown = next;
+    sounds.play(browsingCues(snapshot.sans, next));
+  };
+
   const pressClaimButton = (): void => {
     shown = moveCount;
     flushSync();
     board.pressClaimButton();
   };
 </script>
+
+{#snippet analysis()}
+  {#if pgn}
+    <GameAnalysis {analyses} {pgn} sans={snapshot.sans} judgements={reviewed.judgements} {shown} onshow={show} />
+  {/if}
+{/snippet}
 
 <main class="board-screen online-game">
   <div class="opponent">
@@ -68,6 +86,7 @@
       {isEarlier}
       player={game.you}
       {isActive}
+      evaluation={reviewed.evaluation}
       onplay={move => onlineRoom.play(move)}
       onclaim={nextMove => onlineRoom.claimDraw(nextMove)}
     />
@@ -82,7 +101,7 @@
   </div>
   <div class="controls">
     {#if game.result}
-      <OnlineResultPanel {library} {view} {room} {game} result={game.result} {isLinked} now={time.now} onrequest={request} />
+      <OnlineResultPanel {library} {view} {room} {game} result={game.result} {isLinked} now={time.now} {analysis} onrequest={request} />
     {:else}
       <OnlineGamePanel
         {view}
@@ -98,7 +117,7 @@
       />
     {/if}
   </div>
-  <div class="moves"><MovesPanel sans={snapshot.sans} bind:shown {isEarlier} {sounds} /></div>
+  <div class="moves"><MovesPanel sans={snapshot.sans} {shown} {isEarlier} judgements={reviewed.judgements} onshow={show} /></div>
 </main>
 
 <style>

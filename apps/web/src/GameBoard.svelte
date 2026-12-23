@@ -1,7 +1,10 @@
 <script lang="ts">
   import { type Color, makeSquare, type NormalMove } from 'rules';
+  import type { Evaluation } from './analysis/evaluation.ts';
+  import EvaluationBar from './analysis/EvaluationBar.svelte';
+  import { bestMove } from './analysis/reviewedGame.ts';
   import Board from './Board.svelte';
-  import { castlingHints, claimHints, positionConfig } from './boardConfig.ts';
+  import { castlingHints, claimHints, positionConfig, withBestMove } from './boardConfig.ts';
   import { type BoardKey, movesForDrop } from './boardMoves.ts';
   import type { GameSnapshot } from './gameRecord.ts';
   import PromotionChooser from './PromotionChooser.svelte';
@@ -17,12 +20,14 @@
     /** Whether a move may be made now, if the latest position is shown. */
     isActive: boolean;
     /** Whether the player is choosing the move that claims a draw. */
-    claiming: boolean;
+    claiming?: boolean;
+    /** Of the position on the board, once somebody may see it: a bar next to the board and the best move on it. */
+    evaluation?: Evaluation | 'unknown' | undefined;
     onplay: (move: NormalMove) => void;
     onclaim: (nextMove?: NormalMove) => void;
   }
 
-  let { game, shown, isEarlier, player, isActive, claiming = $bindable(), onplay, onclaim }: Props = $props();
+  let { game, shown, isEarlier, player, isActive, claiming = $bindable(false), evaluation, onplay, onclaim }: Props = $props();
 
   const NO_MOVES: readonly NormalMove[] = [];
 
@@ -35,9 +40,13 @@
   const canMove = $derived(isActive && !isEarlier);
   const moves = $derived(canMove ? (claiming ? game.claim.moves : game.legalMoves) : NO_MOVES);
   const position = $derived(positionConfig(moment, { isActive: canMove, moves, player }));
-  const hints = $derived(
-    claiming ? claimHints(game.position, moves, selected) : castlingHints(game.position, canMove ? selected : undefined),
-  );
+  const known = $derived(evaluation === 'unknown' ? undefined : evaluation);
+  const best = $derived(bestMove(known));
+  const hints = $derived.by(() => {
+    if (claiming) return claimHints(game.position, moves, selected);
+    const castlings = castlingHints(game.position, canMove ? selected : undefined);
+    return best ? withBestMove(castlings, moment.position, best) : castlings;
+  });
 
   /** Whatever the player had begun no longer fits when the game has moved on. */
   const abandonChoices = (): void => {
@@ -88,7 +97,7 @@
 
 <svelte:document onclick={cancelClaimOutsideBoard} />
 
-<div class={['board', { earlier: isEarlier }]}>
+<div class={['board', { earlier: isEarlier, evaluated: evaluation }]}>
   <Board
     bind:this={board}
     {orientation}
@@ -107,6 +116,9 @@
       onchoose={onplay}
       oncancel={cancelPromotion}
     />
+  {/if}
+  {#if evaluation}
+    <div class="evaluation"><EvaluationBar score={known?.score} {orientation} /></div>
   {/if}
 </div>
 
@@ -130,7 +142,26 @@
     pointer-events: none;
   }
 
+  /* In the gap between the board and the column next to it. */
+  .evaluation {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(100% + 0.3rem);
+    display: grid;
+    width: 1.6rem;
+  }
+
   @media (max-width: 800px) {
+    /* There is no gap, so the board gives a little of its width. */
+    .evaluated {
+      margin-right: 1.9rem;
+    }
+
+    .evaluation {
+      left: calc(100% + 0.2rem);
+    }
+
     .board {
       /* Leaves room for the file letters under the board. */
       margin-bottom: 0.9rem;

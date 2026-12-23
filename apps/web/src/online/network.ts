@@ -10,12 +10,15 @@ export interface Socket {
   close(): void;
 }
 
-/** Everything a connection needs from the outside world, so that tests can replace it. */
-export interface Network {
-  /** Milliseconds; useful only for differences. */
+export interface Clock {
+  /** Milliseconds; useful only for differences, but the same in all tabs. */
   now(): number;
   /** Returns a function that cancels the call. */
   after(delayMs: number, callback: () => void): () => void;
+}
+
+/** Everything a connection needs from the outside world, so that tests can replace it. */
+export interface Network extends Clock {
   /** Succeeds once the game server itself has answered. A sleeping server is woken up by the question. */
   checkServer(): Promise<void>;
   openSocket(events: SocketEvents): Socket;
@@ -41,13 +44,17 @@ const socketUrl = (serverUrl: URL): URL => {
   return url;
 };
 
-export const browserNetwork = (serverUrl: URL): Network => ({
+export const browserClock: Clock = {
   // Not performance.now(): it may stand still while a phone sleeps.
   now: () => Date.now(),
   after: (delayMs, callback) => {
     const timer = setTimeout(callback, delayMs);
     return () => clearTimeout(timer);
   },
+};
+
+export const browserNetwork = (serverUrl: URL): Network => ({
+  ...browserClock,
   checkServer: async () => {
     // While the server sleeps, its host may answer in its place. The browser lets us read only the
     // server's own answer, because only that one carries the header that allows it.

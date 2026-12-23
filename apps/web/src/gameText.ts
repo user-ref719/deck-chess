@@ -26,6 +26,12 @@ export const scoreText = ({ winner }: Outcome): string => {
 export const endText = ({ reason, winner }: Outcome): string =>
   `${END_REASONS[reason]} · ${winner ? `${COLOR_NAMES[winner]} wins` : 'Draw'}`;
 
+/** "12. Qh5" or "12… g6" for the move that leads to the position after `moveCount` moves. */
+export const numberedMove = (sans: readonly string[], moveCount: number): string => {
+  const isWhite = moveCount % 2 === 1;
+  return `${Math.ceil(moveCount / 2)}${isWhite ? '.' : '…'} ${sans[moveCount - 1] ?? ''}`;
+};
+
 export interface MoveRow {
   number: number;
   white: string;

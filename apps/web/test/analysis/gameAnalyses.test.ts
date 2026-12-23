@@ -1,6 +1,13 @@
-import { deepEqual, equal } from 'node:assert/strict';
+import { deepEqual, equal, notEqual } from 'node:assert/strict';
 import { test } from 'node:test';
-import { type AnalysesView, GameAnalyses, MOVE_LIMITS, START_LIMITS } from '../../src/analysis/gameAnalyses.ts';
+import {
+  type AnalysesView,
+  analysisProgress,
+  GameAnalyses,
+  MOVE_LIMITS,
+  reviewedPosition,
+  START_LIMITS,
+} from '../../src/analysis/gameAnalyses.ts';
 import { bestSan, judgements } from '../../src/analysis/reviewedGame.ts';
 import { fakeEngine, settle } from './fakeEngine.ts';
 
@@ -94,4 +101,23 @@ test('checkmate is known without the engine; mistakes, blunders and the best mov
   if (!review) throw new Error('The game is missing');
   deepEqual(judgements(review.game, review.evaluations), [undefined, undefined, undefined, 'blunder', undefined]);
   equal(bestSan(review.game.positions[2], review.evaluations[2]), 'e4');
+});
+
+test('the progress counts the game on the board first, then all of them', async () => {
+  const { analyses, worker } = await analysing(FIRST, SECOND);
+  for (const cp of [10, 20, 30]) await worker().answer(cp);
+  deepEqual(analysisProgress(analyses.view, FIRST), { isThisGame: true, done: 1, total: 3 });
+  deepEqual(analysisProgress(analyses.view, SECOND), { isThisGame: false, done: 3, total: 5 });
+  for (const cp of [40, 50]) await worker().answer(cp);
+  equal(analysisProgress(analyses.view, SECOND), undefined);
+});
+
+test('a position is shown as unknown until the engine has seen it, and not at all during an online game', async () => {
+  const { analyses, worker, liveGames, network } = await analysing(FIRST);
+  await worker().answer(20);
+  equal(reviewedPosition(analyses.view, FIRST, 1).evaluation, 'unknown');
+  notEqual(reviewedPosition(analyses.view, FIRST, 0).evaluation, 'unknown');
+  equal(reviewedPosition(analyses.view, undefined, 0).evaluation, undefined);
+  liveGames.note('room1', network.now() + 60_000);
+  equal(reviewedPosition(analyses.view, FIRST, 0).evaluation, undefined);
 });

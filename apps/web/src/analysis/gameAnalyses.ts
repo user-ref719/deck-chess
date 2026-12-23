@@ -2,7 +2,7 @@ import type { SearchLimits } from 'engine';
 import type { Engine } from './engine.ts';
 import type { Evaluation } from './evaluation.ts';
 import type { FairPlay } from './liveGames.ts';
-import { type Evaluations, reviewedGame, type ReviewedGame } from './reviewedGame.ts';
+import { type Evaluations, type Judgement, judgements, reviewedGame, type ReviewedGame } from './reviewedGame.ts';
 import { endScore } from './score.ts';
 
 export interface GameReview {
@@ -19,6 +19,39 @@ export interface AnalysesView {
   /** By the PGN of the game. Empty while an online game is running, so that nothing can be shown by mistake. */
   reviews: ReadonlyMap<string, GameReview>;
 }
+
+/** What the board and the move list show of a finished game. */
+export interface ReviewedPosition {
+  /** `unknown` as long as the engine has not looked at it; undefined if nothing about it may be shown. */
+  evaluation: Evaluation | 'unknown' | undefined;
+  judgements: readonly (Judgement | undefined)[];
+}
+
+export const reviewedPosition = ({ reviews }: AnalysesView, pgn: string | undefined, shown: number): ReviewedPosition => {
+  const review = pgn === undefined ? undefined : reviews.get(pgn);
+  if (!review) return { evaluation: undefined, judgements: [] };
+  return { evaluation: review.evaluations[shown] ?? 'unknown', judgements: judgements(review.game, review.evaluations) };
+};
+
+export interface AnalysisProgress {
+  /** Whether the positions of the game on the board are counted, or those of all games. */
+  isThisGame: boolean;
+  done: number;
+  total: number;
+}
+
+/** What is left to do, first of all for the game with this PGN. Undefined if nothing is being done. */
+export const analysisProgress = ({ state, reviews }: AnalysesView, pgn: string): AnalysisProgress | undefined => {
+  if (state !== 'working') return undefined;
+  const count = (games: Iterable<GameReview>): Omit<AnalysisProgress, 'isThisGame'> => {
+    const evaluations = [...games].flatMap(review => review.evaluations);
+    return { done: evaluations.filter(evaluation => evaluation).length, total: evaluations.length };
+  };
+  const review = reviews.get(pgn);
+  const thisGame = count(review ? [review] : []);
+  if (thisGame.done < thisGame.total) return { isThisGame: true, ...thisGame };
+  return { isThisGame: false, ...count(reviews.values()) };
+};
 
 /** Counted in nodes, so that slow and fast devices come to the same result. */
 export const START_LIMITS: SearchLimits = { nodes: 2_000_000 };

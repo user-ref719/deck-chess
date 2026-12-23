@@ -1,10 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { LiveGames } from './analysis/liveGames.ts';
   import { browserAudio, onTouch } from './browserAudio.ts';
   import DecksScreen from './DecksScreen.svelte';
   import HomeScreen from './HomeScreen.svelte';
   import LocalScreen from './LocalScreen.svelte';
-  import { browserNetwork, readServerUrl } from './online/network.ts';
+  import { browserClock, browserNetwork, readServerUrl } from './online/network.ts';
   import OnlineScreen from './online/OnlineScreen.svelte';
   import { PlayerMemory } from './online/playerMemory.ts';
   import { showTopOfPage } from './page.ts';
@@ -19,6 +20,7 @@
   const library = new SetupLibrary(browserStorage());
   const memory = new PlayerMemory(browserStorage());
   const sounds = new SoundPlayer(browserAudio, memory.isMuted);
+  const liveGames = new LiveGames(browserStorage(), browserClock);
   const serverUrl = readServerUrl(import.meta.env.VITE_SERVER_URL) ?? readServerUrl(DEVELOPMENT_SERVER);
   const network = serverUrl && browserNetwork(serverUrl);
 
@@ -48,12 +50,16 @@
   };
 </script>
 
+<!-- Another tab may have started or finished a game; timers may have slept with the device. -->
+<svelte:window onstorage={() => liveGames.refresh()} />
+<svelte:document onvisibilitychange={() => liveGames.refresh()} />
+
 <SoundSwitch {isMuted} ontoggle={toggleSounds} />
 
 {#if screen === 'online' && network}
-  <OnlineScreen {network} {library} {memory} {sounds} {roomId} onenter={showRoomInAddress} />
+  <OnlineScreen {network} {library} {memory} {sounds} {liveGames} {roomId} onenter={showRoomInAddress} />
 {:else if screen === 'local'}
-  <LocalScreen {library} {sounds} />
+  <LocalScreen {library} {sounds} fairPlay={liveGames} />
 {:else if screen === 'decks'}
   <DecksScreen {library} />
 {:else}
@@ -70,6 +76,8 @@
   Deck Chess is free software under the GPL (<a href="https://github.com/user-ref719/deck-chess">source code</a>).
   Board: <a href="https://github.com/lichess-org/chessground">Chessground</a> by Lichess, GPL-3.0-or-later.
   Pieces: cburnett by Colin M.L. Burnett, GPL-2.0-or-later.
+  Engine: <a href="https://github.com/fairy-stockfish/Fairy-Stockfish">Fairy-Stockfish</a>, GPL-3.0
+  (<a href="https://github.com/user-ref719/deck-chess/tree/main/packages/engine">exact source, changes and build script</a>).
   Sounds: JJTaynos and Kenney, CC0; PyChess, GPL-3.0.
 </footer>
 

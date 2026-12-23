@@ -2,7 +2,7 @@ import type { HistoryEntry, RoomState } from 'server/protocol';
 import type { GameSnapshot } from '../gameRecord.ts';
 import { COUNTDOWN_TICK, LOW_TIME_WARNING, moveCues, NOTIFICATION, resultCues, type Sounds } from '../soundCues.ts';
 import { Alarm } from './alarm.ts';
-import type { Network } from './network.ts';
+import type { Clock } from './network.ts';
 import type { OnlineView } from './onlineRoom.ts';
 import { clockNow, LOW_TIME_MS } from './onlineText.ts';
 
@@ -21,7 +21,7 @@ export const hasSubmittedSetup = ({ submittedSetup, room }: Pick<OnlineView, 'su
  * page catches up on after a reload or a reconnection.
  */
 export class OnlineSounds {
-  readonly #network: Pick<Network, 'now' | 'after'>;
+  readonly #network: Clock;
   readonly #sounds: Sounds;
   readonly #nextTick: Alarm;
   readonly #lowTime: Alarm;
@@ -30,7 +30,7 @@ export class OnlineSounds {
   /** `unknown` until the clock is first read; a clock that is low by then was low before. */
   #ownTime: 'unknown' | 'ample' | 'low' = 'unknown';
 
-  constructor(network: Pick<Network, 'now' | 'after'>, sounds: Sounds) {
+  constructor(network: Clock, sounds: Sounds) {
     this.#network = network;
     this.#sounds = sounds;
     this.#nextTick = new Alarm(network);

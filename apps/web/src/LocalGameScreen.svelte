@@ -1,11 +1,14 @@
 <script lang="ts">
   import { colorOf, type NormalMove, type Outcome, otherPlayer, type PlayerNumber } from 'rules';
   import { flushSync, type Snippet } from 'svelte';
+  import GameAnalysis from './analysis/GameAnalysis.svelte';
+  import type { ShownAnalyses } from './analysis/gameAnalyses.svelte.ts';
+  import { reviewedPosition } from './analysis/gameAnalyses.ts';
   import GameBoard from './GameBoard.svelte';
   import LocalGamePanel from './LocalGamePanel.svelte';
   import { LOCAL_NAMES, type LocalGame } from './localPlay.ts';
   import MovesPanel from './MovesPanel.svelte';
-  import { moveCues, type Sounds } from './soundCues.ts';
+  import { browsingCues, moveCues, type Sounds } from './soundCues.ts';
 
   interface Props {
     game: LocalGame;
@@ -13,11 +16,14 @@
     isSeries: boolean;
     onfinish: (outcome: Outcome) => void;
     onleave: (player: PlayerNumber) => void;
-    /** Shown instead of the buttons of the game when it is over. */
-    result: Snippet;
+    analyses: ShownAnalyses;
+    /** Identifies the game once it is over. */
+    pgn: string | undefined;
+    /** Shown instead of the buttons of the game when it is over; it gets the analysis to show it as well. */
+    result: Snippet<[Snippet]>;
   }
 
-  const { game, sounds, isSeries, onfinish, onleave, result }: Props = $props();
+  const { game, sounds, isSeries, onfinish, onleave, analyses, pgn, result }: Props = $props();
 
   const record = $derived(game.record);
   const names = $derived({ white: LOCAL_NAMES[game.white], black: LOCAL_NAMES[otherPlayer(game.white)] });
@@ -27,6 +33,7 @@
   const moveCount = $derived(snapshot.sans.length);
   let shown = $derived(moveCount);
   const isEarlier = $derived(!game.outcome && shown < moveCount);
+  const reviewed = $derived(reviewedPosition(analyses.view, pgn, shown));
   let claiming = $state(false);
   let board: GameBoard;
 
@@ -43,12 +50,24 @@
     if (snapshot.end) onfinish(snapshot.end);
   };
 
+  const show = (next: number): void => {
+    if (next === shown) return;
+    shown = next;
+    sounds.play(browsingCues(snapshot.sans, next));
+  };
+
   const pressClaimButton = (): void => {
     shown = moveCount;
     flushSync();
     board.pressClaimButton();
   };
 </script>
+
+{#snippet analysis()}
+  {#if pgn}
+    <GameAnalysis {analyses} {pgn} sans={snapshot.sans} judgements={reviewed.judgements} {shown} onshow={show} />
+  {/if}
+{/snippet}
 
 <main class="board-screen">
   <GameBoard
@@ -58,6 +77,7 @@
     {shown}
     {isEarlier}
     isActive={!game.outcome}
+    evaluation={reviewed.evaluation}
     onplay={play}
     onclaim={claimDraw}
   />
@@ -68,7 +88,7 @@
       {/each}
     </p>
     {#if game.outcome}
-      {@render result()}
+      {@render result(analysis)}
     {:else}
       <LocalGamePanel
         {snapshot}
@@ -80,7 +100,7 @@
         {onleave}
       />
     {/if}
-    <div class="moves"><MovesPanel sans={snapshot.sans} bind:shown {isEarlier} {sounds} /></div>
+    <div class="moves"><MovesPanel sans={snapshot.sans} {shown} {isEarlier} judgements={reviewed.judgements} onshow={show} /></div>
   </div>
 </main>
 

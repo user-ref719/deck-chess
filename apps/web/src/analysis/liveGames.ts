@@ -1,4 +1,4 @@
-import type { Network } from '../online/network.ts';
+import type { Clock } from '../online/network.ts';
 import type { SetupStorage } from '../setupLibrary.ts';
 
 /** What everything that shows or calculates a score has to respect (Section 4.3 of DESIGN.md). */
@@ -29,13 +29,13 @@ const parseNotes = (text: string | null | undefined): Notes => {
  */
 export class LiveGames implements FairPlay {
   readonly #storage: SetupStorage | undefined;
-  readonly #clock: Pick<Network, 'now' | 'after'>;
+  readonly #clock: Clock;
   readonly #listeners = new Set<() => void>();
   #unstored: Notes = {};
   #wasRunning = false;
   #cancelAlarm = (): void => {};
 
-  constructor(storage: SetupStorage | undefined, clock: Pick<Network, 'now' | 'after'>) {
+  constructor(storage: SetupStorage | undefined, clock: Clock) {
     this.#storage = storage;
     this.#clock = clock;
     this.refresh();

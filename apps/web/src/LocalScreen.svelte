@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { SeriesLength } from 'rules';
+  import { analyseGames } from './analysis/gameAnalyses.svelte.ts';
+  import type { FairPlay } from './analysis/liveGames.ts';
   import CopyPgnButtons from './CopyPgnButtons.svelte';
   import FormatChooser, { PRESELECTED_LENGTH } from './FormatChooser.svelte';
   import LocalGameScreen from './LocalGameScreen.svelte';
@@ -15,12 +17,14 @@
   import type { SetupLibrary } from './setupLibrary.ts';
   import type { Sounds } from './soundCues.ts';
 
-  const { library, sounds }: { library: SetupLibrary; sounds: Sounds } = $props();
+  const { library, sounds, fairPlay }: { library: SetupLibrary; sounds: Sounds; fairPlay: FairPlay } = $props();
 
   let seriesLength = $state<SeriesLength | null>(PRESELECTED_LENGTH);
   let play = $state.raw<LocalPlay>();
   let view = $state.raw<LocalView>();
 
+  // svelte-ignore state_referenced_locally: it stays the same as long as the page is open.
+  const analyses = analyseGames(fairPlay, () => view?.games ?? []);
   const isSeriesRunning = $derived(play?.seriesLength != null && !view?.seriesEnd);
 
   const start = (event: SubmitEvent): void => {
@@ -68,8 +72,10 @@
       isSeries={play.seriesLength !== null}
       onfinish={outcome => change(play => play.finishGame(outcome))}
       onleave={player => change(play => play.leaveSeries(player))}
+      {analyses}
+      pgn={view.game.outcome && view.games.at(-1)?.pgn}
     >
-      {#snippet result()}
+      {#snippet result(analysis)}
         {#if view?.game?.outcome}
           <ResultPanel
             outcome={view.game.outcome}
@@ -78,6 +84,7 @@
             games={view.games}
             names={LOCAL_NAMES}
             next={nextStep}
+            {analysis}
             footer={leaving}
           />
         {/if}
@@ -102,7 +109,7 @@
     {/key}
   {/if}
   {#if view.seriesEnd && view.games.length > 0}
-    <SeriesSummary {library} games={view.games} names={LOCAL_NAMES} />
+    <SeriesSummary {library} games={view.games} names={LOCAL_NAMES} analyses={analyses.view} />
   {/if}
 {/if}
 
