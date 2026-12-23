@@ -6,5 +6,12 @@
     "moduleResolution": "Bundler",
     "types": ["svelte", "vite/client"]
   },
-  "include": ["src", "test", "vite.config.ts", "../../packages/rules/test/support/node-test.d.ts"]
+  "include": [
+    "src",
+    "test",
+    "tools",
+    "vite.config.ts",
+    "../../packages/rules/test/support/node-test.d.ts",
+    "../../packages/engine/test/support/node.d.ts"
+  ]
 }

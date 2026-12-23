@@ -317,7 +317,7 @@ The rules engine is written first, and no UI work starts until its tests pass. T
 12. **Analysis tests:** scores and their texts, mistakes and blunders, the order of the work, stopping, going on, and an engine that cannot be loaded. An end-to-end test analyses a real game, also on a phone.
 13. **Fair play test:** while an online game is running, no engine is started, none keeps running and no score is on the page, neither in the tab with the game nor in another tab of the same browser. The analysis board does not open.
 14. **Analysis board tests:** setup codes, FEN, PGN and links, also unreadable ones; variations; switching the engine off.
-15. **Computer opponent tests:** the function that chooses the setup never gets the player's new setup, and the choice is the same whatever the player builds; the king rule over whole series, the frequency of files and mirror images, the preference for the side of the player's king; the shortest and the longest time for a move, also with a slow engine; taking back, claiming, reloading in every phase and damaged storage. Every level beats the one below in games with the real engine, and level 1 loses against the simulated beginner. An end-to-end test plays on a phone, reloads the page, finishes a game and checks that nothing gives a score away while it is running and that an online game closes the match.
+15. **Computer opponent tests:** the function that chooses the setup never gets the player's new setup, and the choice is the same whatever the player builds; the king rule over whole series, the frequency of files and mirror images, the preference for the side of the player's king; the shortest and the longest time for a move, also with a slow engine; taking back, claiming, reloading in every phase and damaged storage. Levels 2 to 4 beat the one below in a few games with the real engine, and level 1 loses against the simulated beginner; level 5, whose games take minutes, is compared only in the measurement of Section 8.3. An end-to-end test plays on a phone, reloads the page, finishes a game and checks that nothing gives a score away while it is running and that an online game closes the match.
 
 Tests run automatically on every push (GitHub Actions). No new feature is added while a test is red.
 
@@ -388,7 +388,17 @@ The engine names several good moves with their scores. A level is defined by how
 - **Inaccuracy:** every score gets a random error before the best one is taken. The larger the errors, the more often a worse move is played.
 - **Carelessness:** the chance of playing any legal move without looking at all.
 
-The levels are calibrated by letting them play against each other from the setups they would choose, with `pnpm --filter web measure-levels`. Each level has to score at least 75 % against the one below. Level 1 also has to lose against a simulated beginner, who sees only what can be taken or mated in one move.
+The levels are calibrated by letting them play against each other from the setups they would choose, with `pnpm --filter web measure-levels`. Each level has to score at least 75 % against the one below. Level 1 also has to lose against a simulated beginner, who sees only what can be taken or mated in one move. In the measurement level 5 gets 200,000 nodes per move, about what a slow phone manages in its time.
+
+| Level | Moves compared | Effort | Inaccuracy (centipawns) | Carelessness | Score against the level below |
+| --- | --- | --- | --- | --- | --- |
+| 1 Beginner | all | depth 1 | 130 | 40 % | 20 % against the simulated beginner |
+| 2 Easy | all | depth 2 | 60 | 6 % | 100 % |
+| 3 Medium | 8 | 2,000 nodes | 40 | – | 97 % |
+| 4 Hard | 3 | 15,000 nodes | 15 | – | 99 % |
+| 5 Expert | 1 | 1.5 seconds | – | – | 91 % |
+
+These are the results of 100 games for every pair.
 
 **Time for a move:** the computer never answers sooner than after 0.6 to 1.2 seconds (drawn anew for every move), and it always answers within 2 seconds: the search ends after 1.5 seconds, and after 1.8 seconds the page takes the best that has been found so far. The engine is loaded while the player is still building.
 
@@ -397,7 +407,7 @@ The levels are calibrated by letting them play against each other from the setup
 - **It never sees the player's new setup.** It chooses before the player starts to build, and the function that chooses gets nothing but the level, the format and the finished games. Its choice is neither on the page nor in the storage before the reveal.
 - **Levels 1 and 2** play any legal setup that the king rule allows; all of them are equally likely.
 - **Levels 3 to 5** choose from the list below, half of the time mirrored, so that every king file occurs. First every king file that is still allowed is equally likely, then every setup with the king on that file. So the weak files (c, d, e and f) are neither avoided nor saved for the end, and the order in which the files are used cannot be foreseen.
-- **Levels 4 and 5** also look at the finished games and guess on which side the player's king will stand next. In a series only the files count that the king rule leaves to the player; a, b, g and h count three times as much as the others, because players prefer them. In free play every earlier king file counts as well, because players like to repeat a setup. The more a setup aims at that side, the more likely it becomes, by up to 40 %; the more it aims at the other side, the less likely, by up to 40 %. Rooks and the queen aim at the side on which they stand, bishops along their long diagonal at the opposite one.
+- **Levels 4 and 5** also look at the finished games and guess on which side the player's king will stand next. In a series only the files count that the king rule leaves to the player; a, b, g and h count three times as much as the others, because players prefer them. In free play every earlier king file counts as well, because players like to repeat a setup. The more a setup aims at that side, the more likely it becomes, by up to a half; the more it aims at the other side, the less likely. Rooks and the queen aim at the side on which they stand, bishops along their long diagonal at the opposite one; pieces near the edge count more than those in the middle.
 
 | King file | Setups |
 | --- | --- |

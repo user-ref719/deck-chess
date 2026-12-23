@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "pnpm typecheck && node --test \"test/**/*.test.ts\""
+    "test": "pnpm typecheck && node --test \"test/**/*.test.ts\"",
+    "measure-levels": "node tools/measureLevels.ts"
   },
   "dependencies": {
     "@lichess-org/chessground": "^10.5.0",
