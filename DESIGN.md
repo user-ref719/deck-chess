@@ -122,14 +122,14 @@ The look follows Lichess: plain, dark theme by default, the board at the centre,
 - **Piece and board themes:** open-source Lichess sets (for example the cburnett pieces and the brown or blue board). Each set's licence is checked and credited on the site.
 - **Game screen:** board on the left; on the right the two clocks with the move list between them, and resign/draw buttons below. When a draw can be claimed (Section 2.4), the draw button becomes "Claim draw". On phones the clocks move above and below the board.
 - **Browsing through the moves:** Section 4.2.
-- **Home screen:** three choices, playing online with a friend, playing on the same device, and "My decks" (Section 3.6). The last two work without the server.
+- **Home screen:** four choices, playing online with a friend, playing on the same device, "My decks" (Section 3.6) and "Analysis board" (Section 4.4). The last three work without the server.
 - **Score line:** a narrow line above the setup and game screens shows the number of the game and the score, for example "Game 2 of 4 · Anna 1 – 0 Boris".
 - **Setup screen:** the board shows only the player's own half; the 8 pieces wait in a pocket under the board and are dragged onto the back rank. Next to it: "Random", "Classical", "Saved setups" and "Ready" buttons. From the second game on, the opponent's earlier setups stand above the board (Section 3.1); files forbidden by the king rule are hatched. Unusual choices (same-colour bishops, king not between rooks) get a small informational note, never a warning.
 - **Castling hints:** when the king is selected, the destination of every legal castling move and the square the rook will land on are highlighted, so players learn the rule by seeing it.
 - **Claiming a draw:** the draw button becomes "Claim draw" whenever the player to move has a valid claim (Section 2.4). If the position on the board already qualifies, one click ends the game. Otherwise the click highlights only the moves that would create a qualifying position; choosing one claims the draw without playing the move, and clicking anywhere else cancels. An invalid claim is therefore impossible in the UI; the server rejects one without a time penalty.
 - **Reveal moment:** both setups appear at the same time with a short animation. This is the one "show" moment, carrying the excitement of the hidden setup.
-- **Result of a game:** below the result and the button for what comes next, both setups of the game stand side by side.
-- **Series summary:** one row per game with both setups side by side in the colours in which they were played, and the result between them.
+- **Result of a game:** below the result and the button for what comes next, both setups of the game stand side by side. The analysis of the game (Section 4.3) stands next to the moves.
+- **Series summary:** one row per game with both setups side by side in the colours in which they were played, the result between them, and the evaluation of the starting position.
 - **Sounds:** both players hear every move; Section 4.1 says what is played when. A button on every screen turns all sounds off, and the browser remembers the choice.
 
 **Licence note:** Chessground is GPL-3.0; a site that uses it must also publish its source code under the GPL. The repository is public from the start.
@@ -167,15 +167,43 @@ As on Lichess, every position of a game can be looked at again: online and on on
 - **On phones**, the buttons and the move list stand between the board and the other buttons, the list as a single line that can be scrolled sideways. A pressed move and the board are thus always visible together.
 - Browsing happens in the player's own browser only. The server and the opponent do not learn of it.
 
+### 4.3 Analysis of finished games
+
+When a game is over, online or on one device, a chess engine (Section 5.3) looks at every position of it, by itself and in the player's own browser.
+
+- **Order:** one position after the other. The starting positions come first, those of all games on the page, because they say how good the two setups are against each other; then the moves, those of the latest game first. How far it has come is shown. Nobody has to wait for it: the next game can start at any time, and the earlier games are finished in the background.
+- **Effort:** 2,000,000 nodes for a starting position and 300,000 for every other one, so that the result does not depend on how fast the device is.
+- **Score:** always from White's point of view, in pawns with one decimal: `+0.8` is good for White, `-1.2` for Black. A forced mate is `#3` if White gives it in three moves and `#-3` if Black does; checkmate on the board is `#`.
+- **Evaluation bar:** a narrow bar beside the board, as on Lichess. The side at the bottom of the board has its share at the bottom. It shows the position that is on the board, also while browsing. Without an evaluation yet it is grey.
+- **Starting position:** "Starting position: +0.6" stands out above everything else in the analysis. From -0.3 to +0.3 it says "about equal". The series summary shows the same next to every game.
+- **Graph:** the evaluation after every move, White's advantage above the middle line and Black's below. Pressing it shows that position on the board.
+- **Mistakes and blunders:** a score is turned into winning chances between -1 and 1 with Lichess's formula, `2 / (1 + exp(-0.00368208 * centipawns)) - 1`; a mate counts like a very high score. A move that costs its player 0.2 or more is a mistake (`?`), 0.3 or more a blunder (`??`). Both are marked in the move list and in the graph. When such a move is shown, the text next to the graph names the best move instead of it.
+- **Best move:** an arrow on the board shows the best move in the position on the board.
+- **"Analyse"** opens the game on the analysis board (Section 4.4) in a new tab, so that the room or the running series stays open.
+- **Fair play: as long as an online game is running, the engine does not run and no score is visible anywhere on the site.** This counts from the reveal to the end of the game and for all tabs of the browser, not only for the one with the game: an analysis that is under way stops and goes on after the game. Between two games of a room, in the setup phase, the engine may work on the finished games.
+- **How the tabs know:** the tab with the game notes in localStorage that the game is running, and until when at the latest: until both clocks would have run out. The note is renewed with every move and removed at the end. So a player who closes the page in the middle of a game does not get the engine back at once, and neither is it locked for ever if the server has restarted.
+- **If the engine cannot be loaded**, the page says so and offers to try again. Everything else works as before.
+
+### 4.4 Analysis board
+
+A board on which one person moves the pieces of both sides, with the engine next to it.
+
+- **Opening it:** from the home screen, with two setup codes, a FEN or a PGN; from a finished game with "Analyse"; or through a link. From a PGN the main line is taken, without its variations. What cannot be read gets an explanation.
+- **Moves:** every legal move can be played, for both sides. A different move in an earlier position starts a variation; nothing that was there is lost. The move list shows variations in brackets. Buttons, arrow keys and sounds work as in Section 4.2.
+- **Engine:** it looks at the position on the board and shows the evaluation bar, the score, the depth and the three best continuations, whose first moves can be pressed to play them. It stops after 30 seconds per position. It can be switched off, and the browser remembers that.
+- **Link:** the page's address always describes what is shown: the starting position, the moves up to the position on the board, and the side from which it is seen. "Copy link" copies it; whoever opens it sees the same position. The FEN can be copied too.
+- **During an online game** in the same browser the board cannot be opened, and one that is open is closed: instead of it, the page says why and leads back to the game (Section 4.3). It opens by itself when the game is over.
+
 ## 5. Architecture
 
-Everything is written in TypeScript, in one repository (pnpm workspaces), as three parts. The rules engine runs with the same code on the server and in the browser: the server decides, the browser only uses it for move hints.
+Everything is written in TypeScript, in one repository (pnpm workspaces), except for the chess engine. The rules engine runs with the same code on the server and in the browser: the server decides, the browser only uses it for move hints.
 
 | Part | Technology | Responsibility |
 | --- | --- | --- |
 | `packages/rules` | TypeScript + chessops | Board, move generation, relative castling, check/mate/stalemate, FEN, SAN and PGN; score, colours and king rule of a series. No UI or network dependencies. |
 | `apps/server` | Node.js + Fastify + WebSocket, SQLite | Rooms, secret setups, move validation, clocks. Finished games are written to SQLite as PGN. |
-| `apps/web` | Vite + TypeScript + Svelte + Chessground | Room, setup and game screens. |
+| `packages/engine` | Fairy-Stockfish (C++), compiled to WebAssembly with Emscripten | Evaluates positions in the browser (Section 5.3). Knows nothing about rooms or screens. |
+| `apps/web` | Vite + TypeScript + Svelte + Chessground | Room, setup, game and analysis screens. |
 
 Why these choices:
 
@@ -198,6 +226,7 @@ deck-chess/
   package.json            # pnpm workspace root
   packages/
     rules/                # pure rules engine + tests
+    engine/               # Fairy-Stockfish: patches, build script, compiled engine + tests
   apps/
     server/               # Fastify + WebSocket server + tests
     web/                  # Vite + Svelte + Chessground client
@@ -252,6 +281,23 @@ All messages are JSON over one WebSocket connection per player.
 - **Waking the server:** before connecting, the web app asks the server's `/health` address. Until it answers, the page shows that the server is waking up, and then continues by itself.
 - **Errors:** an error text never repeats what a client sent, so it cannot give a setup away.
 
+### 5.3 Chess engine
+
+- **Which one:** Fairy-Stockfish, GPL-3.0, commit `4779441312a5ddfbee5e340ce46a6b95d23cd421`, with its classical evaluation; there is no neural network for this variant.
+- **Relative castling:** `relative-castling.patch` adds the setting `relativeCastling`. The variant is defined as
+
+    ```ini
+    [deckchess:chess]
+    chess960 = true
+    relativeCastling = true
+    ```
+
+    Castling is written as "king captures own rook", as in Section 2.3. The engine only ever receives positions and moves that the rules engine has accepted.
+- **One thread:** the usual WebAssembly builds need `SharedArrayBuffer`, and with it two HTTP headers that GitHub Pages does not send. `single-thread.patch` therefore lets the engine search in the thread that calls it. Every 40 ms it lets waiting messages through (Emscripten's Asyncify), so that a search can be stopped.
+- **Building:** `packages/engine/build.sh` fetches exactly this commit and exactly one version of the Emscripten compiler, applies both patches and compiles. The compiled engine is in the repository, so that nobody needs the compiler to work on the site. A workflow on GitHub builds it again whenever something in `packages/engine` changes, and fails unless the result is the same byte for byte.
+- **In the browser:** it runs in a web worker of its own and is only downloaded when something is to be analysed for the first time (about 1 MB).
+- **Licence:** the site names Fairy-Stockfish and its licence and links to the exact source, that is the patches and the build script.
+
 ## 6. Testing strategy
 
 The rules engine is written first, and no UI work starts until its tests pass. The relative castling rule makes testing easier: with the king on e1 and the rooks on a1 and h1, it is identical to classical castling, so the known numbers of classical chess serve as direct checks.
@@ -267,11 +313,16 @@ The rules engine is written first, and no UI work starts until its tests pass. T
 9. **Browsing tests:** the four steps and the arrow keys, also at both ends of a game; the position, last move and sound of every step; the return to the latest position when a move arrives. An end-to-end test checks that nothing can be moved in an earlier position while clocks and buttons go on, and that the move list works on a phone.
 10. **Deck tests:** creating, editing, renaming, deleting, default and codes, with decks saved by an older version of the site; saving played setups, once and only after they have been revealed.
 
+11. **Engine tests:** the compiled engine itself is tested, not a separate build. In the classical setup, perft 5 must be 4,865,609. In thousands of positions from games with random setups, its legal moves must be the same as those of `packages/rules`, and after every move its position must be the same too; the positions must include many with castling moves in both directions and with both rooks on the same side of the king.
+12. **Analysis tests:** scores and their texts, mistakes and blunders, the order of the work, stopping, going on, and an engine that cannot be loaded. An end-to-end test analyses a real game, also on a phone.
+13. **Fair play test:** while an online game is running, no engine is started, none keeps running and no score is on the page, neither in the tab with the game nor in another tab of the same browser. The analysis board does not open.
+14. **Analysis board tests:** setup codes, FEN, PGN and links, also unreadable ones; variations; switching the engine off.
+
 Tests run automatically on every push (GitHub Actions). No new feature is added while a test is red.
 
 ## 7. Roadmap
 
-Six stages, each built on the previous one. A stage is not left until its exit criterion is met.
+Eight stages, each built on the previous one. A stage is not left until its exit criterion is met.
 
 1. **Rules engine.** `packages/rules`: board, move generation, relative castling, mate/stalemate/draws, FEN and SAN.
     - Exit: tests 1–3 of Section 6 pass.
@@ -285,10 +336,14 @@ Six stages, each built on the previous one. A stage is not left until its exit c
     - Exit: the end-to-end tests pass for both formats.
 6. **Polish and launch.** Lichess-style theme, phone layout, sounds, browsing through the moves, the page for decks, reveal animation, PGN download, deployment.
     - Exit: one evening of games with friends runs without problems.
+7. **Engine and analysis.** Fairy-Stockfish in the browser, analysis of finished games, analysis board (Sections 4.3, 4.4 and 5.3).
+    - Exit: tests 11–14 of Section 6 pass.
+8. **Playing against the computer** (Section 8.3).
+    - Exit: to be decided together with the design.
 
 ## 8. Future plans
 
-Three larger extensions are kept out of version 1. Order: clock-bidding mode first, the real site if the player base grows, the analysis board last.
+Larger extensions that are kept out of version 1. Order: playing against the computer first, then the clock-bidding mode, and the real site if the player base grows.
 
 ### 8.1 Clock-bidding mode
 
@@ -307,11 +362,9 @@ No real money is ever involved; only in-app points and time. Details (bidding wi
 - Server-side setup library and setup statistics: how often each setup is played and how well it scores with each colour. This makes the meta visible.
 - Alternative route: add the variant to a fork of pychess-variants; accounts, ratings and tournaments come ready.
 
-### 8.3 Analysis board and computer opponent
+### 8.3 Playing against the computer
 
-- Analysis and play against the computer with Fairy-Stockfish; a WebAssembly build (ffish.js / Fairy-Stockfish WASM) can run in the browser.
-- Obstacle: Fairy-Stockfish's variant configuration most likely does not support relative castling; a small C++ change to the engine may be needed. Verify before starting.
-- The same engine could later answer setup questions such as "is this setup better with White or with Black?".
+The engine of Section 5.3 as an opponent. Open: how strong it plays, how it chooses its setup, and whether a series against it is possible.
 
 ## 9. Open questions
 
