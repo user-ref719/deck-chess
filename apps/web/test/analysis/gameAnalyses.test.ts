@@ -1,4 +1,4 @@
-import { deepEqual, equal, notEqual } from 'node:assert/strict';
+import { deepEqual, equal } from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   type AnalysesView,
@@ -116,7 +116,7 @@ test('a position is shown as unknown until the engine has seen it, and not at al
   const { analyses, worker, liveGames, network } = await analysing(FIRST);
   await worker().answer(20);
   equal(reviewedPosition(analyses.view, FIRST, 1).evaluation, 'unknown');
-  notEqual(reviewedPosition(analyses.view, FIRST, 0).evaluation, 'unknown');
+  equal(reviewedPosition(analyses.view, FIRST, 0).evaluation === 'unknown', false);
   equal(reviewedPosition(analyses.view, undefined, 0).evaluation, undefined);
   liveGames.note('room1', network.now() + 60_000);
   equal(reviewedPosition(analyses.view, FIRST, 0).evaluation, undefined);
