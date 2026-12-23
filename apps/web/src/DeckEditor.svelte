@@ -30,7 +30,7 @@
   };
 </script>
 
-<h1>{title}</h1>
+<h1 class="title-line">{title}</h1>
 <main class="board-screen setup">
   <SetupBoard color="white" {draft} barredKingFiles={[]} onchange={next => (draft = next)} />
   <section class="panel">
@@ -49,16 +49,6 @@
 </main>
 
 <style>
-  /* As high as the sound switch, which would otherwise lie on the board. */
-  h1 {
-    margin: 0;
-    padding: 0.35rem 2.75rem;
-    background: var(--panel);
-    font-size: 1rem;
-    line-height: 1.3;
-    text-align: center;
-  }
-
   .panel {
     align-self: start;
   }

@@ -17,6 +17,8 @@
     isEarlier: boolean;
     /** The colour that is played on this screen; without it both players share the board. */
     player?: Color;
+    /** The colour at the bottom. */
+    orientation?: Color;
     /** Whether a move may be made now, if the latest position is shown. */
     isActive: boolean;
     /** Whether the player is choosing the move that claims a draw. */
@@ -27,7 +29,18 @@
     onclaim: (nextMove?: NormalMove) => void;
   }
 
-  let { game, shown, isEarlier, player, isActive, claiming = $bindable(false), evaluation, onplay, onclaim }: Props = $props();
+  let {
+    game,
+    shown,
+    isEarlier,
+    player,
+    orientation = player ?? 'white',
+    isActive,
+    claiming = $bindable(false),
+    evaluation,
+    onplay,
+    onclaim,
+  }: Props = $props();
 
   const NO_MOVES: readonly NormalMove[] = [];
 
@@ -35,7 +48,6 @@
   let promotion = $state.raw<{ square: BoardKey; moves: NormalMove[] }>();
   let board: Board;
 
-  const orientation = $derived(player ?? 'white');
   const moment = $derived(game.moments[shown] ?? { position: game.position, lastMove: undefined });
   const canMove = $derived(isActive && !isEarlier);
   const moves = $derived(canMove ? (claiming ? game.claim.moves : game.legalMoves) : NO_MOVES);

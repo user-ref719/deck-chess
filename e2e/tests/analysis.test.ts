@@ -1,5 +1,5 @@
 import { devices, type Page } from '@playwright/test';
-import { EngineWatch, scoresOn } from '../support/engine.ts';
+import { EngineWatch, expectNoEngine, scoresOn } from '../support/engine.ts';
 import type { Player } from '../support/player.ts';
 import { expect, test } from '../support/test.ts';
 
@@ -95,10 +95,6 @@ test('fair play: during an online game no engine runs and no score is shown, in 
   await gameServer.start();
   const [anna, boris] = [await newPlayer('Anna'), await newPlayer('Boris', PHONE)];
   const watches = [new EngineWatch(anna.page), new EngineWatch(boris.page)];
-  const expectNothingIn = async (page: Page): Promise<void> => {
-    await expect(scoresOn(page)).toHaveCount(0);
-    expect(page.workers()).toHaveLength(0);
-  };
 
   await boris.join(await anna.createRoom());
   // Another tab of Anna's browser with a finished game and its analysis.
@@ -116,17 +112,17 @@ test('fair play: during an online game no engine runs and no score is shown, in 
     await anna.move('e2', 'e4');
     await boris.move('e7', 'e5');
     await expect(other.text('The analysis goes on when your online game is over.')).toBeVisible();
-    for (const { page } of [anna, boris, other]) await expectNothingIn(page);
+    for (const { page } of [anna, boris, other]) await expectNoEngine(page);
     await anna.page.keyboard.press('ArrowLeft');
-    await expectNothingIn(anna.page);
+    await expectNoEngine(anna.page);
     expect(watches.map(({ activity }) => activity)).toEqual(before);
   });
 
   await test.step('a reload in the middle changes nothing', async () => {
     await anna.page.reload();
     await expect(anna.text('Your move')).toBeVisible();
-    await expectNothingIn(anna.page);
-    await expectNothingIn(other.page);
+    await expectNoEngine(anna.page);
+    await expectNoEngine(other.page);
   });
 
   await test.step('after the result all pages show their analyses', async () => {
@@ -146,7 +142,7 @@ test('fair play: during an online game no engine runs and no score is shown, in 
     const before = watches.map(({ activity }) => activity);
     await anna.move('d7', 'd5');
     await expect(movesOf(boris.page)).toContainText('d5');
-    for (const { page } of [anna, boris, other]) await expectNothingIn(page);
+    for (const { page } of [anna, boris, other]) await expectNoEngine(page);
     expect(watches.map(({ activity }) => activity)).toEqual(before);
   });
 });

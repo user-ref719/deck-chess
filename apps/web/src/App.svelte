@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import AnalysisScreen from './analysis/AnalysisScreen.svelte';
+  import { ANALYSIS_PARAMETER } from './analysis/boardAddress.ts';
   import { LiveGames } from './analysis/liveGames.ts';
   import { browserAudio, onTouch } from './browserAudio.ts';
   import DecksScreen from './DecksScreen.svelte';
@@ -17,6 +19,8 @@
   const DEVELOPMENT_SERVER = import.meta.env.DEV ? `http://${location.hostname}:3000` : undefined;
   const ROOM_PARAMETER = 'room';
 
+  type OtherScreen = 'online' | 'local' | 'decks' | 'analysis';
+
   const library = new SetupLibrary(browserStorage());
   const memory = new PlayerMemory(browserStorage());
   const sounds = new SoundPlayer(browserAudio, memory.isMuted);
@@ -25,8 +29,10 @@
   const network = serverUrl && browserNetwork(serverUrl);
 
   let isMuted = $state(memory.isMuted);
-  let roomId = $state(new URLSearchParams(location.search).get(ROOM_PARAMETER) ?? undefined);
-  let screen = $derived<'home' | 'online' | 'local' | 'decks'>(roomId ? 'online' : 'home');
+  const parameters = new URLSearchParams(location.search);
+  let roomId = $state(parameters.get(ROOM_PARAMETER) ?? undefined);
+  const firstScreen = parameters.has(ANALYSIS_PARAMETER) ? 'analysis' : 'home';
+  let screen = $derived<'home' | OtherScreen>(roomId ? 'online' : firstScreen);
 
   onMount(() => onTouch(() => sounds.wake()));
 
@@ -36,7 +42,7 @@
     sounds.isMuted = isMuted;
   };
 
-  const open = (next: 'online' | 'local' | 'decks'): void => {
+  const open = (next: OtherScreen): void => {
     screen = next;
     showTopOfPage();
   };
@@ -62,12 +68,15 @@
   <LocalScreen {library} {sounds} fairPlay={liveGames} />
 {:else if screen === 'decks'}
   <DecksScreen {library} />
+{:else if screen === 'analysis'}
+  <AnalysisScreen {memory} {sounds} {liveGames} />
 {:else}
   <HomeScreen
     isOnlineAvailable={network !== undefined}
     ononline={() => open('online')}
     onlocal={() => open('local')}
     ondecks={() => open('decks')}
+    onanalysis={() => open('analysis')}
   />
 {/if}
 

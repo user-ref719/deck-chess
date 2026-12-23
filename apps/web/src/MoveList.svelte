@@ -2,6 +2,7 @@
   import JudgementSign from './analysis/JudgementSign.svelte';
   import type { Judgement } from './analysis/reviewedGame.ts';
   import { moveRows } from './gameText.ts';
+  import { centerIn } from './page.ts';
 
   interface Props {
     sans: readonly string[];
@@ -16,20 +17,9 @@
 
   let list: HTMLElement;
 
-  /** Not scrollIntoView(), which would scroll the page as well. */
-  const center = (move: Element): void => {
-    const [frame, box] = [list.getBoundingClientRect(), move.getBoundingClientRect()];
-    list.scrollBy(
-      box.left + box.width / 2 - frame.left - frame.width / 2,
-      box.top + box.height / 2 - frame.top - frame.height / 2,
-    );
-  };
-
   $effect(() => {
     void shown;
-    const move = list.querySelector('[aria-current]');
-    if (move) center(move);
-    else list.scrollTo(0, 0);
+    centerIn(list, list.querySelector('[aria-current]'));
   });
 </script>
 

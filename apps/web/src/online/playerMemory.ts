@@ -11,6 +11,7 @@ export interface SavedSeat {
 const NAME_KEY = 'deck-chess.playerName';
 const SEATS_KEY = 'deck-chess.seats';
 const MUTED_KEY = 'deck-chess.muted';
+const ENGINE_OFF_KEY = 'deck-chess.engineOff';
 const MAX_SEATS = 20;
 
 const isSavedSeat = (value: unknown): value is SavedSeat => {
@@ -34,7 +35,7 @@ const parseSeats = (text: string | undefined): SavedSeat[] => {
 
 /**
  * What the browser remembers about its player: the name, the seats in rooms and whether the
- * sounds are off. If the storage fails, all of it lasts until the page is closed.
+ * sounds and the engine of the analysis board are off. If the storage fails, all of it lasts until the page is closed.
  */
 export class PlayerMemory {
   readonly #storage: SetupStorage | undefined;
@@ -58,6 +59,15 @@ export class PlayerMemory {
 
   set isMuted(isMuted: boolean) {
     this.#write(MUTED_KEY, String(isMuted));
+  }
+
+  /** Whether the engine thinks along on the analysis board. */
+  get isEngineOn(): boolean {
+    return this.#read(ENGINE_OFF_KEY) !== 'true';
+  }
+
+  set isEngineOn(isOn: boolean) {
+    this.#write(ENGINE_OFF_KEY, String(!isOn));
   }
 
   seat(roomId: string): SavedSeat | undefined {

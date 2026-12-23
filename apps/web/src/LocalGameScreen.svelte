@@ -65,7 +65,7 @@
 
 {#snippet analysis()}
   {#if pgn}
-    <GameAnalysis {analyses} {pgn} sans={snapshot.sans} judgements={reviewed.judgements} {shown} onshow={show} />
+    <GameAnalysis {analyses} {pgn} sans={snapshot.sans} judgements={reviewed.judgements} {shown} side="white" onshow={show} />
   {/if}
 {/snippet}
 

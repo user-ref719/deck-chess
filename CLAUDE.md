@@ -45,6 +45,8 @@ Keep this section up to date as the project grows.
 - Rules engine tests: `pnpm --filter rules test`
 - Server tests: `pnpm --filter server test`
 - Web app tests: `pnpm --filter web test`
+- Chess engine tests: `pnpm --filter engine test` (compare its moves with the rules engine)
+- Build the chess engine: `packages/engine/build.sh` (only after a change in `packages/engine/source`; downloads the compiler, takes some minutes; commit the new files in `packages/engine/built`)
 - End-to-end tests: `pnpm e2e` (two browsers against the real server; once before: `pnpm --filter e2e exec playwright install chromium`)
 - Run locally: `pnpm dev`, then open the address it prints; online play also needs the server below
 - Run the server locally: `pnpm --filter server start` (settings: `PORT`, `HOST`, `DATABASE_PATH`, `WEB_URL`)

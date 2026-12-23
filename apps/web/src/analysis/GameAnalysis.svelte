@@ -1,5 +1,7 @@
 <script lang="ts">
+  import type { Color } from 'rules';
   import { numberedMove } from '../gameText.ts';
+  import { boardQuery } from './boardAddress.ts';
   import EvaluationGraph from './EvaluationGraph.svelte';
   import { analysisProgress } from './gameAnalyses.ts';
   import type { ShownAnalyses } from './gameAnalyses.svelte.ts';
@@ -16,10 +18,12 @@
     judgements: readonly (Judgement | undefined)[];
     /** The number of moves that lead to the position on the board. */
     shown: number;
+    /** The colour at the bottom of the board. */
+    side: Color;
     onshow: (moveCount: number) => void;
   }
 
-  const { analyses, pgn, sans, judgements, shown, onshow }: Props = $props();
+  const { analyses, pgn, sans, judgements, shown, side, onshow }: Props = $props();
 
   const review = $derived(analyses.view.reviews.get(pgn));
   const progress = $derived(analysisProgress(analyses.view, pgn));
@@ -56,6 +60,11 @@
         <progress value={progress.done} max={progress.total}></progress>
       </label>
     {/if}
+    {#if review}
+      {const { startFen, moves } = $derived(review.game)}
+      <!-- In a new tab, so that the room or the series stays open. -->
+      <a href="./{boardQuery({ startFen, moves, shown, side })}" target="_blank">Analyse</a>
+    {/if}
   {/if}
 </section>
 
@@ -64,7 +73,6 @@
     display: flex;
     flex-direction: column;
     border-top: 1px solid var(--line);
-    padding-bottom: 0.5rem;
   }
 
   p {
@@ -89,6 +97,16 @@
 
   .move strong {
     color: #fff;
+  }
+
+  a {
+    padding: 0.7rem;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  a:hover {
+    background: var(--raised);
   }
 
   label {

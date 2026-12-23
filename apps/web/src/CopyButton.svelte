@@ -12,6 +12,12 @@
 
   let outcome = $state<'copied' | 'blocked'>();
 
+  // Another text has not been copied yet.
+  $effect.pre(() => {
+    void text;
+    outcome = undefined;
+  });
+
   const copy = async (): Promise<void> => {
     outcome = (await copyText(text)) ? 'copied' : 'blocked';
   };

@@ -191,7 +191,7 @@ A board on which one person moves the pieces of both sides, with the engine next
 - **Opening it:** from the home screen, with two setup codes, a FEN or a PGN; from a finished game with "Analyse"; or through a link. From a PGN the main line is taken, without its variations. What cannot be read gets an explanation.
 - **Moves:** every legal move can be played, for both sides. A different move in an earlier position starts a variation; nothing that was there is lost. The move list shows variations in brackets. Buttons, arrow keys and sounds work as in Section 4.2.
 - **Engine:** it looks at the position on the board and shows the evaluation bar, the score, the depth and the three best continuations, whose first moves can be pressed to play them. It stops after 30 seconds per position. It can be switched off, and the browser remembers that.
-- **Link:** the page's address always describes what is shown: the starting position, the moves up to the position on the board, and the side from which it is seen. "Copy link" copies it; whoever opens it sees the same position. The FEN can be copied too.
+- **Link:** the page's address always describes what is shown: the starting position, the moves of the line that is being looked at, which of its positions is on the board, and the side from which it is seen. "Copy link" copies it; whoever opens it sees the same position and can go through the same line. Other variations are not part of the link. The FEN can be copied too.
 - **During an online game** in the same browser the board cannot be opened, and one that is open is closed: instead of it, the page says why and leads back to the game (Section 4.3). It opens by itself when the game is over.
 
 ## 5. Architecture
