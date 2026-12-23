@@ -84,7 +84,7 @@ export class ComputerPlay extends OfflinePlay {
   submitSetup(code: string): void {
     this.requireKingRule(PLAYER, code);
     const color = this.#color ?? (this.#random() < 0.5 ? 'white' : 'black');
-    this.#change(() => this.startGame([code, this.#computerSetup], color === 'white' ? PLAYER : COMPUTER));
+    this.#change(() => this.revealGame([code, this.#computerSetup], color === 'white' ? PLAYER : COMPUTER));
   }
 
   override play(move: NormalMove): void {

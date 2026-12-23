@@ -87,6 +87,8 @@
       player={game.you}
       {isActive}
       evaluation={reviewed.evaluation}
+      revealedAt={game.revealedAt}
+      marksKings={lookMs > 0}
       onplay={move => onlineRoom.play(move)}
       onclaim={nextMove => onlineRoom.claimDraw(nextMove)}
     />

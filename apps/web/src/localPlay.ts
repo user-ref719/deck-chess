@@ -32,7 +32,7 @@ export class LocalPlay extends OfflinePlay {
   submitSetup(code: string): void {
     this.requireKingRule(this.#setupPhase.builder, code);
     const setups = this.#setupPhase.submit(code);
-    if (setups) this.startGame(setups, nextWhite(this.view.games) ?? this.#drawWhite());
+    if (setups) this.revealGame(setups, nextWhite(this.view.games) ?? this.#drawWhite());
   }
 
   override startNextGame(): void {

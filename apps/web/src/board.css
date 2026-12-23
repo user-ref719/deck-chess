@@ -17,6 +17,10 @@ cg-board square.king-barred {
   background-image: repeating-linear-gradient(135deg, var(--barred) 0 5px, transparent 5px 11px);
 }
 
+cg-board square.king-start {
+  background-color: var(--king-mark);
+}
+
 cg-board square.castling-king {
   background-color: var(--castling-king);
 }

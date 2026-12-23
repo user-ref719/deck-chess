@@ -21,7 +21,7 @@ test('two players meet, build setups, play a few moves; one resigns and they pla
   await expect(anna.text('Boris is ready.')).toBeVisible();
   await anna.submitClassicalSetup();
 
-  await expect(anna.text(/White’s clock starts in 0:\d\d/)).toBeVisible();
+  await expect(anna.text(/White’s clock starts in/)).toBeVisible();
   await expect(boris.text('You play Black')).toBeVisible();
   await expect(anna.page.locator('.cg-wrap.orientation-white')).toBeVisible();
   await expect(boris.page.locator('.cg-wrap.orientation-black')).toBeVisible();

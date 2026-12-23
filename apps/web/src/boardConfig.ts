@@ -1,5 +1,6 @@
 import type { Config } from '@lichess-org/chessground/config';
 import type { DrawShape } from '@lichess-org/chessground/draw';
+import { read } from '@lichess-org/chessground/fen';
 import { type Color, makeSquare, type NormalMove, type Position } from 'rules';
 import { boardDests, type BoardKey, shownSquares } from './boardMoves.ts';
 import type { Moment } from './gameRecord.ts';
@@ -42,6 +43,13 @@ export const castlingHints = (position: Position, selected: BoardKey | undefined
     { orig: makeSquare(rookTo), piece: { role: 'rook', color } } as const,
   ]);
   return hints(landings, new Map(landings.map(({ orig, piece }) => [orig, `castling-${piece.role}`])));
+};
+
+/** Lets both players find the kings at a glance, as long as nothing has been played. */
+export const withKingsMarked = (known: Hints, position: Position): Hints => {
+  const kings = [...read(position.toFen())].filter(([, { role }]) => role === 'king');
+  const marks = kings.map(([square]) => [square, 'king-start'] as const);
+  return { ...known, highlight: { custom: new Map([...marks, ...(known.highlight?.custom ?? [])]) } };
 };
 
 /** Adds the arrow of the engine's best move, below whatever is shown already. */

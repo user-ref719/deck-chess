@@ -223,6 +223,20 @@ describe('the game', () => {
     deepEqual(sans(room), ['e4', 'c5']);
   });
 
+  test('only a page that was there at the reveal shows it', async () => {
+    const { room, network, reconnect } = await playing();
+    const revealedAt = room.view.game?.revealedAt;
+    equal(revealedAt, network.now());
+    await reconnect();
+    network.socket.deliver(sync([]));
+    equal(room.view.game?.revealedAt, revealedAt);
+    const reloaded = await enter({ how: 'return', seat: { roomId: 'room1', playerToken: 'secret' } });
+    reloaded.network.socket.deliver(roomState('playing'));
+    reloaded.network.socket.deliver(sync([]));
+    equal(reloaded.room.view.game?.snapshot.sans.length, 0);
+    equal(reloaded.room.view.game?.revealedAt, undefined);
+  });
+
   test('the whole game is there again after a reload', async () => {
     const { network, room } = await enter({ how: 'return', seat: { roomId: 'room1', playerToken: 'secret' } });
     network.socket.deliver(roomState('playing'));

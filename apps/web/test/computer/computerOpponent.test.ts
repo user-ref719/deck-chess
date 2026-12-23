@@ -3,20 +3,28 @@ import { test } from 'node:test';
 import { makeUci, Position } from 'rules';
 import { ComputerOpponent, type PositionToAnswer } from '../../src/computer/computerOpponent.ts';
 import { LEVELS, STRENGTHS } from '../../src/computer/levels.ts';
+import { GameRecord } from '../../src/gameRecord.ts';
+import { REVEAL_MS } from '../../src/reveal.ts';
 import { fakeEngine, settle } from '../analysis/fakeEngine.ts';
 
 const START = Position.fromSetups('RNBQKBNR', 'RNBQKBNR');
-const QUESTION: PositionToAnswer = { startFen: START.toFen(), moves: [], position: START };
+const FIRST_QUESTION: PositionToAnswer = { startFen: START.toFen(), moves: [], position: START };
+const MOVES = ['a2a3', 'a7a6'];
+const QUESTION: PositionToAnswer = {
+  startFen: START.toFen(),
+  moves: MOVES,
+  position: GameRecord.replay(START, MOVES).snapshot().position,
+};
 const SHORT_STEP = 100;
 
-const asking = (randomValue: number) => {
+const asking = (randomValue: number, question = QUESTION) => {
   const surroundings = fakeEngine();
   const { engine, network } = surroundings;
   const opponent = new ComputerOpponent(engine, network, () => randomValue);
   const startedAt = network.now();
   let answer: string | undefined;
   let answeredAfter: number | undefined;
-  void opponent.answer(QUESTION, 5).then(
+  void opponent.answer(question, 8).then(
     choice => {
       answer = choice ? makeUci(choice.move) : 'stopped';
       answeredAfter = network.now() - startedAt;
@@ -40,6 +48,15 @@ test('an answer that is found at once is held back for 0.6 to 1.2 seconds', asyn
     equal(result().answer, 'e2e4');
     equal(Math.abs((result().answeredAfter ?? 0) - pause) <= SHORT_STEP, true);
   }
+});
+
+test('the first move of a game waits until both setups have been turned over', async () => {
+  const { worker, pass, result } = asking(0, FIRST_QUESTION);
+  await worker().answer(20, 'e2e4');
+  await pass(REVEAL_MS);
+  equal(result().answer, undefined);
+  await pass(300);
+  equal(result().answer, 'e2e4');
 });
 
 test('an engine that does not stop in time is stopped after 1.8 seconds, and its best move so far is played', async () => {

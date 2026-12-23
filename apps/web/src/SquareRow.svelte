@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { charToRole } from 'rules';
+  import { pieceClass } from './pieceClass.ts';
 
   /** A drawn row of eight squares, not a board: it cannot be played on. */
   interface Props {
@@ -9,9 +9,6 @@
   }
 
   const { squares, isFirstLight }: Props = $props();
-
-  const pieceClass = (letter: string): string =>
-    `${letter === letter.toUpperCase() ? 'white' : 'black'} ${charToRole(letter)}`;
 </script>
 
 <!-- The cg-wrap class gives the pieces the same images as on the board. -->
