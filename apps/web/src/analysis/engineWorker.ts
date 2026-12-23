@@ -8,6 +8,8 @@ const HASH_MB = 32;
 const report = (message: EngineReport): void => postMessage(message);
 
 const loading = FairyStockfish.load({ hashMb: HASH_MB });
+// The first order may come after the failure. It reports the failure then; until that, nobody is listening.
+loading.catch(() => {});
 let engine: FairyStockfish | undefined;
 /** Whether the search is to end that has been ordered last, even if the engine has not been loaded yet. */
 let isStopped = false;

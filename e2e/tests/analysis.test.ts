@@ -91,6 +91,21 @@ test('without the engine everything else works, and the player can try again', a
   await expect(barOn(page)).toBeVisible();
 });
 
+test('an engine that fails before it gets its first order causes no error on the page', async ({ newPlayer }) => {
+  const players = await newPlayer('Anna and Boris');
+  const { page } = players;
+  await page.context().route(/stockfish.*wasm/, route => route.abort());
+  await players.startOnOneDevice();
+  await players.moveInTurns(BLUNDER.slice(0, 2));
+  const worker = page.waitForEvent('worker');
+  await players.resign();
+  const failure = page.waitForEvent('requestfailed', request => request.url().includes('stockfish'));
+  await page.evaluate(url => void new Worker(url, { type: 'module' }), (await worker).url());
+  await failure;
+  await page.waitForTimeout(500);
+  await expect(players.text('The chess engine could not be loaded')).toBeVisible();
+});
+
 test('fair play: during an online game no engine runs and no score is shown, in no tab', async ({ gameServer, newPlayer }) => {
   await gameServer.start();
   const [anna, boris] = [await newPlayer('Anna'), await newPlayer('Boris', PHONE)];
