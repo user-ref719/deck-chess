@@ -66,7 +66,6 @@
 
   onMount(() => {
     const board = Chessground(element, {
-      orientation: color,
       autoCastle: false,
       highlight: { lastMove: false },
       premovable: { enabled: false },
