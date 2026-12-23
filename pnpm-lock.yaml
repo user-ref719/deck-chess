@@ -29,6 +29,9 @@ importers:
       '@lichess-org/chessground':
         specifier: ^10.5.0
         version: 10.5.0
+      engine:
+        specifier: workspace:*
+        version: link:../../packages/engine
       rules:
         specifier: workspace:*
         version: link:../../packages/rules

@@ -292,9 +292,9 @@ All messages are JSON over one WebSocket connection per player.
     relativeCastling = true
     ```
 
-    Castling is written as "king captures own rook", as in Section 2.3. The engine only ever receives positions and moves that the rules engine has accepted.
+    `castling-rights-at-root.patch` corrects it for the case that both rooks start on the same side of the king and one of them has moved. Castling is written as "king captures own rook", as in Section 2.3. The engine only ever receives positions and moves that the rules engine has accepted.
 - **One thread:** the usual WebAssembly builds need `SharedArrayBuffer`, and with it two HTTP headers that GitHub Pages does not send. `single-thread.patch` therefore lets the engine search in the thread that calls it. Every 40 ms it lets waiting messages through (Emscripten's Asyncify), so that a search can be stopped.
-- **Building:** `packages/engine/build.sh` fetches exactly this commit and exactly one version of the Emscripten compiler, applies both patches and compiles. The compiled engine is in the repository, so that nobody needs the compiler to work on the site. A workflow on GitHub builds it again whenever something in `packages/engine` changes, and fails unless the result is the same byte for byte.
+- **Building:** `packages/engine/build.sh` fetches exactly this commit and exactly one version of the Emscripten compiler, applies the patches and compiles. The compiled engine is in the repository, so that nobody needs the compiler to work on the site. A workflow on GitHub builds it again whenever something in `packages/engine` changes, and fails unless the result is the same byte for byte.
 - **In the browser:** it runs in a web worker of its own and is only downloaded when something is to be analysed for the first time (about 1 MB).
 - **Licence:** the site names Fairy-Stockfish and its licence and links to the exact source, that is the patches and the build script.
 

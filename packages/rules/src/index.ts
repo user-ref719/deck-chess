@@ -3,6 +3,7 @@ export { type ClaimableDraw, Game, type GameEnd } from './game.ts';
 export { type EndReason, type Outcome, type Result, resultOf } from './outcome.ts';
 export { gamePgn, type PgnGame } from './pgn.ts';
 export { Position, type PositionEnd } from './position.ts';
+export { type PgnReading, readPgn } from './readPgn.ts';
 export {
   barredKingFiles,
   colorOf,

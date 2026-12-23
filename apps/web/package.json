@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@lichess-org/chessground": "^10.5.0",
+    "engine": "workspace:*",
     "rules": "workspace:*"
   },
   "devDependencies": {

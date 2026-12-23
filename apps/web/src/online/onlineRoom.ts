@@ -1,5 +1,6 @@
 import { makeUci, type NormalMove } from 'rules';
 import type { ErrorCode, GameStart, HistoryEntry, PlayerState, RoomOptions, RoomState, ServerMessage } from 'server/protocol';
+import type { LiveGames } from '../analysis/liveGames.ts';
 import type { PlayerNames } from '../seriesText.ts';
 import type { Sounds } from '../soundCues.ts';
 import { Connection, type EndOfConnection, type LinkStatus } from './connection.ts';
@@ -48,6 +49,8 @@ export interface RoomSurroundings {
   network: Network;
   memory: PlayerMemory;
   sounds: Sounds;
+  /** Learns when a game is running here, so that the chess engine stays off in the whole browser. */
+  liveGames: LiveGames;
   defaultSetup(): string | undefined;
   onchange(view: OnlineView): void;
 }
@@ -57,6 +60,9 @@ const SETUP_IS_REFUSED: readonly string[] = ['kingFileUsed', 'invalidSetup'];
 
 /** These answers mean that the remembered seat does not exist any more. */
 const SEAT_IS_GONE: readonly string[] = ['roomNotFound', 'wrongPlayerToken', 'roomClosed'];
+
+/** The end of a game may be a little late on its way to this page. */
+const LATE_MESSAGE_MS = 5000;
 
 export const opponentIn = (room: RoomState): PlayerState | undefined => room.players[1 - room.you];
 
@@ -230,6 +236,21 @@ export class OnlineRoom {
     if (lostMove) this.#connection.send({ type: 'move', uci: lostMove });
   }
 
+  #reportGame({ seat, room, game, problem }: OnlineView): void {
+    if (!seat) return;
+    const { liveGames } = this.#surroundings;
+    const isGone = problem !== undefined && SEAT_IS_GONE.includes(problem.code);
+    if (game && !game.result && !isGone) liveGames.note(seat.roomId, this.#latestEnd(game, room));
+    // Until the server has told how things stand, an earlier note of a running game stays.
+    else if (room || isGone) liveGames.remove(seat.roomId);
+  }
+
+  /** When both clocks would have run out if nobody moved any more, except for one move of the opponent. */
+  #latestEnd({ clocks, clocksReadAt }: OnlineGameView, room: RoomState | undefined): number {
+    const incrementMs = (room?.timeControl.incrementSeconds ?? 0) * 1000;
+    return clocksReadAt + clocks.startsInMs + clocks.whiteMs + clocks.blackMs + incrementMs + LATE_MESSAGE_MS;
+  }
+
   #stop({ code, message }: Problem): void {
     this.#connection.close();
     const { seat } = this.#view;
@@ -240,6 +261,7 @@ export class OnlineRoom {
   #update(changes: Partial<OnlineView>): void {
     this.#view = { ...this.#view, ...changes, link: this.#connection.status, game: this.#game?.view };
     this.#sounds.show(this.#view);
+    this.#reportGame(this.#view);
     this.#surroundings.onchange(this.#view);
   }
 }
