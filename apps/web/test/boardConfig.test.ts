@@ -1,7 +1,7 @@
 import { deepEqual } from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { type NormalMove, parseUciMove, Position } from 'rules';
-import { castlingHints, claimHints } from '../src/boardConfig.ts';
+import { castlingHints, claimHints, positionConfig } from '../src/boardConfig.ts';
 
 const squareClasses = (hints: ReturnType<typeof castlingHints>): string[] =>
   [...(hints.highlight?.custom ?? [])].map(([square, name]) => `${square} ${name}`).sort();
@@ -42,4 +42,13 @@ describe('claim hints', () => {
   test('show the arrow at once if only one piece can claim', () => {
     deepEqual(arrows(claimHints(position, moves.slice(2), undefined)), ['h1g3']);
   });
+});
+
+test('a position in which nothing may be moved gives no piece away to the mouse', () => {
+  const position = Position.fromSetups('RNBQKBNR', 'RNBQKBNR');
+  const moment = { position, lastMove: undefined };
+  const closed = positionConfig(moment, { isActive: false, moves: [], player: undefined });
+  deepEqual([closed.draggable, closed.selectable, closed.movable?.dests], [{ enabled: false }, { enabled: false }, new Map()]);
+  const open = positionConfig(moment, { isActive: true, moves: position.legalMoves(), player: 'white' });
+  deepEqual([open.draggable, open.selectable, open.movable?.dests?.size], [{ enabled: true }, { enabled: true }, 10]);
 });

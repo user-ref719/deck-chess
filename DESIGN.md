@@ -163,7 +163,7 @@ As on Lichess, every position of a game can be looked at again: online and on on
 - **Move list:** pressing a move shows the position after it. The move whose position is shown is highlighted and stays in view.
 - **During the game**, no piece can be moved in an earlier position. The board then loses most of its colour and gets an orange frame, and "Earlier position" stands between the buttons.
 - **Back to the game:** as soon as a move is made, by either player, the board shows the latest position again. The end of a game without a move, for example by resignation, leaves the board where it is.
-- **Nothing else changes:** the clocks run on, and resigning, offering, accepting and claiming a draw work as usual. If a claim needs a choice on the board (Section 2.4), the board first returns to the latest position.
+- **Nothing else changes:** the clocks run on, and resigning, offering, accepting and claiming a draw work as usual. If a draw is claimed, the board first returns to the latest position.
 - **On phones**, the buttons and the move list stand between the board and the other buttons, the list as a single line that can be scrolled sideways. A pressed move and the board are thus always visible together.
 - Browsing happens in the player's own browser only. The server and the opponent do not learn of it.
 

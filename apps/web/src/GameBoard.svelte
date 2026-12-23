@@ -8,9 +8,13 @@
 
   interface Props {
     game: GameSnapshot;
+    /** The number of moves that lead to the position on the board. */
+    shown: number;
+    /** Whether the game is going on and has already left the position on the board. */
+    isEarlier: boolean;
     /** The colour that is played on this screen; without it both players share the board. */
     player?: Color;
-    /** Whether a move may be made now. */
+    /** Whether a move may be made now, if the latest position is shown. */
     isActive: boolean;
     /** Whether the player is choosing the move that claims a draw. */
     claiming: boolean;
@@ -18,7 +22,7 @@
     onclaim: (nextMove?: NormalMove) => void;
   }
 
-  let { game, player, isActive, claiming = $bindable(), onplay, onclaim }: Props = $props();
+  let { game, shown, isEarlier, player, isActive, claiming = $bindable(), onplay, onclaim }: Props = $props();
 
   const NO_MOVES: readonly NormalMove[] = [];
 
@@ -27,10 +31,12 @@
   let board: Board;
 
   const orientation = $derived(player ?? 'white');
-  const moves = $derived(isActive ? (claiming ? game.claim.moves : game.legalMoves) : NO_MOVES);
-  const position = $derived(positionConfig(game, moves, player));
+  const moment = $derived(game.moments[shown] ?? { position: game.position, lastMove: undefined });
+  const canMove = $derived(isActive && !isEarlier);
+  const moves = $derived(canMove ? (claiming ? game.claim.moves : game.legalMoves) : NO_MOVES);
+  const position = $derived(positionConfig(moment, { isActive: canMove, moves, player }));
   const hints = $derived(
-    claiming ? claimHints(game.position, moves, selected) : castlingHints(game.position, isActive ? selected : undefined),
+    claiming ? claimHints(game.position, moves, selected) : castlingHints(game.position, canMove ? selected : undefined),
   );
 
   /** Whatever the player had begun no longer fits when the game has moved on. */
@@ -41,6 +47,7 @@
   $effect.pre(() => {
     void game;
     void isActive;
+    void moment;
     abandonChoices();
   });
 
@@ -81,7 +88,7 @@
 
 <svelte:document onclick={cancelClaimOutsideBoard} />
 
-<div class="board">
+<div class={['board', { earlier: isEarlier }]}>
   <Board
     bind:this={board}
     {orientation}
@@ -107,6 +114,20 @@
   .board {
     position: relative;
     aspect-ratio: 1;
+  }
+
+  .earlier :global(cg-board) {
+    filter: grayscale(0.75);
+  }
+
+  /* Inside the board, because on phones it is as wide as the screen. */
+  .earlier::after {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    box-shadow: inset 0 0 0 4px var(--earlier);
+    content: '';
+    pointer-events: none;
   }
 
   @media (max-width: 800px) {

@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 import { type EndReason, type PlayerNumber, Position, type SeriesEnd } from 'rules';
 import type { HistoryEntry } from 'server/protocol';
 import { GameRecord } from '../src/gameRecord.ts';
-import { type Cue, moveCues, resultCues } from '../src/soundCues.ts';
+import { browsingCues, type Cue, moveCues, resultCues } from '../src/soundCues.ts';
 
 /** As in the table of Section 4.1 of DESIGN.md: sound, start, speed, volume. */
 type Row = [Cue['sound'], number, number, number];
@@ -128,4 +128,11 @@ describe('the result', () => {
     equal(start('checkmate', 3), 0);
     for (const reason of ['resignation', 'timeout', 'agreement', 'threefoldRepetition'] as const) equal(start(reason, 0.1), 0);
   });
+});
+
+test('browsing plays the last move of the position shown, without notifications, mate and result', () => {
+  const sans = ['e4', 'exd5', 'O-O', 'O-O+', 'Qxf7+', 'a8=Q', 'bxa8=Q+', 'Qh4#'];
+  const heard = sans.map((_, index) => rows(browsingCues(sans, index + 1)));
+  deepEqual(heard, [[MOVE], [CAPTURE], CASTLING, CASTLING, [CAPTURE], [MOVE], [CAPTURE], [MOVE]]);
+  deepEqual(rows(browsingCues(sans, 0)), [MOVE]);
 });

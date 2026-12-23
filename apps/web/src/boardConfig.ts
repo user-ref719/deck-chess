@@ -2,22 +2,30 @@ import type { Config } from '@lichess-org/chessground/config';
 import type { DrawShape } from '@lichess-org/chessground/draw';
 import { type Color, makeSquare, type NormalMove, type Position } from 'rules';
 import { boardDests, type BoardKey, shownSquares } from './boardMoves.ts';
-import type { GameSnapshot } from './gameRecord.ts';
+import type { Moment } from './gameRecord.ts';
 
 type Hints = Pick<Config, 'drawable' | 'highlight'>;
 
-/** `player` is the only colour whose pieces can be moved here; without it both take turns on this board. */
+interface Interaction {
+  /** Whether pieces can be picked up at all. */
+  isActive: boolean;
+  moves: readonly NormalMove[];
+  /** The only colour whose pieces can be moved here; without it both take turns on this board. */
+  player: Color | undefined;
+}
+
 export const positionConfig = (
-  game: GameSnapshot,
-  moves: readonly NormalMove[],
-  player: Color | undefined,
+  { position, lastMove }: Moment,
+  { isActive, moves, player }: Interaction,
 ): Config => ({
-  fen: game.position.toFen(),
-  turnColor: game.position.turn,
-  check: game.position.isCheck(),
+  fen: position.toFen(),
+  turnColor: position.turn,
+  check: position.isCheck(),
   // An empty list, because Chessground's type does not allow undefined; both mean "no last move".
-  lastMove: game.lastMove ?? [],
-  movable: { color: player ?? game.position.turn, dests: boardDests(game.position, moves) },
+  lastMove: lastMove ?? [],
+  movable: { color: player ?? position.turn, dests: boardDests(position, moves) },
+  draggable: { enabled: isActive },
+  selectable: { enabled: isActive },
 });
 
 const hints = (shapes: DrawShape[], squareClasses = new Map<BoardKey, string>()): Hints => ({

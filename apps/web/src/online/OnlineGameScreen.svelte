@@ -1,8 +1,10 @@
 <script lang="ts">
   import type { Color } from 'rules';
   import type { RoomState } from 'server/protocol';
+  import { flushSync } from 'svelte';
   import GameBoard from '../GameBoard.svelte';
-  import MoveList from '../MoveList.svelte';
+  import MovesPanel from '../MovesPanel.svelte';
+  import type { Sounds } from '../soundCues.ts';
   import OnlineGamePanel from './OnlineGamePanel.svelte';
   import type { OnlineGameView } from './onlineGame.ts';
   import OnlineResultPanel from './OnlineResultPanel.svelte';
@@ -16,9 +18,10 @@
     room: RoomState;
     game: OnlineGameView;
     onlineRoom: OnlineRoom;
+    sounds: Sounds;
   }
 
-  const { view, room, game, onlineRoom }: Props = $props();
+  const { view, room, game, onlineRoom, sounds }: Props = $props();
 
   const time = ticks(100);
   let claiming = $state(false);
@@ -26,6 +29,10 @@
 
   const them = $derived<Color>(game.you === 'white' ? 'black' : 'white');
   const snapshot = $derived(game.snapshot);
+  // Of its own, so that only a new move brings the board back to the latest position, and not every new snapshot.
+  const moveCount = $derived(snapshot.sans.length);
+  let shown = $derived(moveCount);
+  const isEarlier = $derived(!game.result && shown < moveCount);
   const isLinked = $derived(view.link === 'connected' && !view.problem);
   const lookMs = $derived(game.result ? 0 : timeLeft(game.clocks.startsInMs, game.clocksReadAt, time.now));
   const isActive = $derived(isLinked && !game.result && lookMs === 0 && snapshot.position.turn === game.you);
@@ -33,6 +40,12 @@
   const remaining = (color: Color): number => clockNow(game.clocks, game.clocksReadAt, color, time.now);
   const request = (type: RoomRequest): void => onlineRoom.request(type);
   const isRunning = (color: Color): boolean => game.clocks.running === color && lookMs === 0;
+
+  const pressClaimButton = (): void => {
+    shown = moveCount;
+    flushSync();
+    board.pressClaimButton();
+  };
 </script>
 
 <main class="board-screen online-game">
@@ -49,6 +62,8 @@
       bind:this={board}
       bind:claiming
       game={snapshot}
+      {shown}
+      {isEarlier}
       player={game.you}
       {isActive}
       onplay={move => onlineRoom.play(move)}
@@ -76,19 +91,19 @@
         {lookMs}
         {claiming}
         now={time.now}
-        onclaim={() => board.pressClaimButton()}
+        onclaim={pressClaimButton}
         onrequest={request}
       />
     {/if}
   </div>
-  <div class="moves"><MoveList sans={snapshot.sans} /></div>
+  <div class="moves"><MovesPanel sans={snapshot.sans} bind:shown {isEarlier} {sounds} /></div>
 </main>
 
 <style>
   .online-game {
     grid-template:
       'board opponent' auto
-      'board moves' minmax(8rem, 1fr)
+      'board moves' minmax(11rem, 1fr)
       'board you' auto
       'board controls' auto
       / var(--board-size) 19rem;
@@ -114,8 +129,8 @@
   .moves {
     display: flex;
     grid-area: moves;
+    min-width: 0;
     min-height: 0;
-    background: var(--panel);
   }
 
   @media (max-width: 800px) {
@@ -124,8 +139,8 @@
         'opponent' auto
         'board' auto
         'you' auto
+        'moves' auto
         'controls' auto
-        'moves' 10rem
         / 100%;
     }
   }

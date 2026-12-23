@@ -113,7 +113,7 @@
   {:else if view.game}
     <!-- The board is built for one side. After a long absence this may be another game than before. -->
     {#key view.game.you}
-      <OnlineGameScreen {view} room={view.room} game={view.game} {onlineRoom} />
+      <OnlineGameScreen {view} room={view.room} game={view.game} {onlineRoom} {sounds} />
     {/key}
   {:else if view.room.seriesEnd}
     <SeriesLeftScreen {view} room={view.room} {onlineRoom} />
