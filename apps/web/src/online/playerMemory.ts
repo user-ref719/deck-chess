@@ -1,4 +1,5 @@
 import type { SetupStorage } from '../setupLibrary.ts';
+import { TextStore } from '../textStore.ts';
 
 /** A player's place in a room. Whoever knows the token is this player. */
 export interface SavedSeat {
@@ -38,36 +39,35 @@ const parseSeats = (text: string | undefined): SavedSeat[] => {
  * sounds and the engine of the analysis board are off. If the storage fails, all of it lasts until the page is closed.
  */
 export class PlayerMemory {
-  readonly #storage: SetupStorage | undefined;
-  readonly #fallback = new Map<string, string>();
+  readonly #store: TextStore;
 
   constructor(storage: SetupStorage | undefined) {
-    this.#storage = storage;
+    this.#store = new TextStore(storage);
   }
 
   get name(): string {
-    return this.#read(NAME_KEY) ?? '';
+    return this.#store.read(NAME_KEY) ?? '';
   }
 
   set name(name: string) {
-    this.#write(NAME_KEY, name);
+    this.#store.write(NAME_KEY, name);
   }
 
   get isMuted(): boolean {
-    return this.#read(MUTED_KEY) === 'true';
+    return this.#store.read(MUTED_KEY) === 'true';
   }
 
   set isMuted(isMuted: boolean) {
-    this.#write(MUTED_KEY, String(isMuted));
+    this.#store.write(MUTED_KEY, String(isMuted));
   }
 
   /** Whether the engine thinks along on the analysis board. */
   get isEngineOn(): boolean {
-    return this.#read(ENGINE_OFF_KEY) !== 'true';
+    return this.#store.read(ENGINE_OFF_KEY) !== 'true';
   }
 
   set isEngineOn(isOn: boolean) {
-    this.#write(ENGINE_OFF_KEY, String(!isOn));
+    this.#store.write(ENGINE_OFF_KEY, String(!isOn));
   }
 
   seat(roomId: string): SavedSeat | undefined {
@@ -75,37 +75,18 @@ export class PlayerMemory {
   }
 
   keepSeat(seat: SavedSeat): void {
-    this.#write(SEATS_KEY, JSON.stringify([...this.#seatsExcept(seat.roomId), seat].slice(-MAX_SEATS)));
+    this.#store.write(SEATS_KEY, JSON.stringify([...this.#seatsExcept(seat.roomId), seat].slice(-MAX_SEATS)));
   }
 
   forgetSeat(roomId: string): void {
-    this.#write(SEATS_KEY, JSON.stringify(this.#seatsExcept(roomId)));
+    this.#store.write(SEATS_KEY, JSON.stringify(this.#seatsExcept(roomId)));
   }
 
   #seats(): SavedSeat[] {
-    return parseSeats(this.#read(SEATS_KEY));
+    return parseSeats(this.#store.read(SEATS_KEY));
   }
 
   #seatsExcept(roomId: string): SavedSeat[] {
     return this.#seats().filter(seat => seat.roomId !== roomId);
-  }
-
-  #read(key: string): string | undefined {
-    if (this.#fallback.has(key)) return this.#fallback.get(key);
-    try {
-      return this.#storage?.getItem(key) ?? undefined;
-    } catch {
-      return undefined;
-    }
-  }
-
-  #write(key: string, value: string): void {
-    try {
-      if (!this.#storage) throw new Error('No storage');
-      this.#storage.setItem(key, value);
-      this.#fallback.delete(key);
-    } catch {
-      this.#fallback.set(key, value);
-    }
   }
 }

@@ -2,7 +2,7 @@ import { deepEqual } from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SeriesLength } from 'rules';
 import { LocalPlay } from '../src/localPlay.ts';
-import { localCues } from '../src/localSounds.ts';
+import { offlineCues } from '../src/offlineSounds.ts';
 import { SetupLibrary } from '../src/setupLibrary.ts';
 
 const SETUPS = ['KQRRBBNN', 'QKRRBBNN', 'QRKRBBNN', 'QRRKBBNN'] as const;
@@ -12,7 +12,7 @@ const begin = (seriesLength: SeriesLength | null) => {
   const heard = (action: () => void): string[] => {
     const before = play.view;
     action();
-    return localCues(before, play.view).map(({ sound }) => sound);
+    return offlineCues(before, play.view).map(({ sound }) => sound);
   };
   const build = (code: string): void => {
     play.submitSetup(code);
