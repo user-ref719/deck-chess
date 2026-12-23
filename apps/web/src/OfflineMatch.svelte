@@ -82,7 +82,7 @@
 {#if game}
   <OfflineGameScreen {game} {names} player={color} {sounds} {onplay} {onclaim} {analyses} {pgn} {controls} {result} />
 {:else if view.seriesEnd}
-  <main class="card panel">
+  <main class="sheet panel">
     <h1>The series is over</h1>
     {@render nextStep()}
     <CopyPgnButtons games={view.games} />

@@ -32,14 +32,15 @@ test('a whole series of 4 games, with a forbidden king file and a lost connectio
     await expect(anna.page.locator('.cg-wrap.orientation-black')).toBeVisible();
     await expect(boris.page.locator('.cg-wrap.orientation-white')).toBeVisible();
     await anna.expectEarlierSetups('Earlier setups of Boris', [CLASSICAL]);
-    await expect(anna.text('your king has already started on the e-file')).toBeVisible();
+    await expect(anna.text('Place your king. You can’t use e again.')).toBeVisible();
+    await expect(anna.text('Boris can’t put the king on e again.')).toBeVisible();
     await expect(anna.button('Classical')).toBeDisabled();
 
     // Everything but the king is still there. On its old file it cannot be placed.
     await anna.placeFromPocket('king', 'e8');
     await expect(anna.button('king')).toBeVisible();
     await expect(anna.button('Ready')).toBeDisabled();
-    await anna.button('Saved setups').click();
+    await anna.button('My decks').click();
     await anna.importSetup(CLASSICAL);
     await expect(anna.page.getByRole('alert').filter({ hasText: 'the king stands on a file' })).toBeVisible();
     anna.sendToServer({ type: 'setup:submit', setup: CLASSICAL });

@@ -54,25 +54,32 @@ export class Player {
     return this.page.getByText(text);
   }
 
-  async createRoom({ timeControl = '5+3', seriesLength }: RoomChoice = {}): Promise<string> {
+  link(name: string): Locator {
+    return this.page.getByRole('link', { name, exact: true });
+  }
+
+  option(name: string): Locator {
+    return this.page.getByRole('radio', { name, exact: true });
+  }
+
+  async createRoom({ timeControl = '5 + 3', seriesLength }: RoomChoice = {}): Promise<string> {
     await this.page.goto('/');
-    await this.button(/Play online with a friend/).click();
+    await this.option('Friend').check();
     await this.page.getByLabel('Your name').fill(this.name);
     await this.chooseFormat(seriesLength);
-    await this.page.getByRole('radio', { name: timeControl }).check();
-    await this.button('Create the room').click();
+    await this.option(timeControl).check();
+    await this.button('Create a link').click();
     return await this.page.locator('.link').innerText();
   }
 
   async chooseFormat(seriesLength: RoomChoice['seriesLength']): Promise<void> {
-    if (!seriesLength) return await this.page.getByRole('radio', { name: 'Free play' }).check();
-    await this.page.getByRole('radio', { name: `${seriesLength} games` }).check();
+    await this.option(seriesLength ? `${seriesLength} games` : 'Free play').check();
   }
 
   /** Two people share this page; both setups are given in the order of the players. */
   async startOnOneDevice({ seriesLength, setups }: LocalChoice = {}): Promise<void> {
     await this.page.goto('/');
-    await this.button(/Play on this device/).click();
+    await this.option('Same device').check();
     await this.chooseFormat(seriesLength);
     await this.button('Start').click();
     for (const index of [0, 1] as const) {
@@ -85,10 +92,10 @@ export class Player {
   /** Leads to the setup of the first game. */
   async startAgainstComputer({ level, seriesLength }: ComputerChoice): Promise<void> {
     await this.page.goto('/');
-    await this.button(/Play against the computer/).click();
-    await this.page.getByRole('radio', { name: new RegExp(`^${level} ·`) }).check();
+    await this.option('Computer').check();
+    await this.page.getByRole('radio', { name: `Level ${level},` }).check();
     await this.chooseFormat(seriesLength);
-    await this.button('Start').click();
+    await this.button('Play').click();
   }
 
   async join(inviteLink: string): Promise<void> {
@@ -103,7 +110,7 @@ export class Player {
   }
 
   async submitSetup(code: string): Promise<void> {
-    await this.button('Saved setups').click();
+    await this.button('My decks').click();
     await this.importSetup(code);
     await this.button('Ready').click();
   }
@@ -117,7 +124,7 @@ export class Player {
   /** Takes a piece out of the pocket and presses a square with it, as on a phone. */
   async placeFromPocket(piece: string, square: string): Promise<void> {
     await this.button(piece).first().click();
-    await this.#pressSquare(square);
+    await this.pressSquare(square);
   }
 
   async resign(): Promise<void> {
@@ -162,8 +169,8 @@ export class Player {
 
   /** Clicks two squares, whether or not that is a move now. */
   async press(from: string, to: string): Promise<void> {
-    await this.#pressSquare(from);
-    await this.#pressSquare(to);
+    await this.pressSquare(from);
+    await this.pressSquare(to);
   }
 
   async drag(from: string, to: string): Promise<void> {
@@ -196,7 +203,7 @@ export class Player {
     this.#isOffline = false;
   }
 
-  async #pressSquare(square: string): Promise<void> {
+  async pressSquare(square: string): Promise<void> {
     const [board, center] = [await this.#board(), await this.#centerOf(square)];
     const position = { x: center.x - board.x, y: center.y - board.y };
     await this.page.locator('cg-board').click({ position, force: true });

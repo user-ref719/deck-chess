@@ -30,7 +30,7 @@
         <SetupStrip code={game.setups[1]} color={colorOf(1, game.white)} />
         <div>
           <SaveSetupButton {library} code={game.setups[0]} playerName={names[0]} gameNumber={index + 1} />
-          <span>
+          <span class="note">
             Game {index + 1} · {END_REASONS[game.reason]}
             {#if review}<br /><StartEvaluation {review} />{/if}
           </span>
@@ -43,17 +43,14 @@
 
 <style>
   section {
-    width: min(60rem, 100%);
-    margin: 1.5rem auto 0;
-    padding: 0.8rem;
+    width: min(100% - 2 * var(--page-margin), 960px);
+    margin: 24px auto 0;
   }
 
   h2 {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 3.4rem;
-    margin: 0 0 0.6rem;
-    font-size: 1.1rem;
+    gap: 56px;
     text-align: center;
   }
 
@@ -65,7 +62,7 @@
 
   ol {
     display: grid;
-    gap: 0.9rem;
+    gap: var(--group-gap);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -73,13 +70,12 @@
 
   li {
     display: grid;
-    grid-template-columns: 1fr 3.4rem 1fr;
+    grid-template-columns: 1fr 56px 1fr;
     align-items: center;
     text-align: center;
   }
 
-  strong {
-    color: #fff;
+  li > strong {
     white-space: nowrap;
   }
 
@@ -88,7 +84,5 @@
     grid-column: 1 / -1;
     align-items: center;
     justify-content: space-between;
-    color: var(--dim);
-    font-size: 0.85rem;
   }
 </style>

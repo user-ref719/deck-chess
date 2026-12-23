@@ -3,19 +3,23 @@
   import { analyseGames } from '../analysis/gameAnalyses.svelte.ts';
   import type { LiveGames } from '../analysis/liveGames.ts';
   import { showTopOfPage } from '../page.ts';
+  import { HOME_ADDRESS } from '../pageAddress.ts';
+  import type { GameChoices } from '../home/newGame.ts';
   import ScoreLine from '../ScoreLine.svelte';
   import SeriesSummary from '../SeriesSummary.svelte';
   import type { SetupLibrary } from '../setupLibrary.ts';
+  import SiteHeader from '../SiteHeader.svelte';
   import type { Sounds } from '../soundCues.ts';
   import InvitePanel from './InvitePanel.svelte';
+  import JoinForm from './JoinForm.svelte';
   import type { Network } from './network.ts';
   import OnlineGameScreen from './OnlineGameScreen.svelte';
   import { type Entry, namesIn, OnlineRoom, type OnlineView, opponentIn } from './onlineRoom.ts';
   import OnlineSetupScreen from './OnlineSetupScreen.svelte';
   import { LINK_TEXTS, problemText } from './onlineText.ts';
   import type { PlayerMemory } from './playerMemory.ts';
-  import RoomForm from './RoomForm.svelte';
   import SeriesLeftScreen from './SeriesLeftScreen.svelte';
+  import SetupCountdown from './SetupCountdown.svelte';
 
   interface Props {
     network: Network;
@@ -25,11 +29,15 @@
     liveGames: LiveGames;
     /** The room in the page's address, if there is one. */
     roomId: string | undefined;
+    /** What the room is to be like that is created if the address leads to none. */
+    newRoom: Pick<GameChoices, 'seriesLength' | 'timeControl'>;
     /** The player has a seat in this room now, so the page's address should lead there. */
     onenter: (roomId: string) => void;
+    /** No room could be created. */
+    onfail: (reason: string) => void;
   }
 
-  const { network, library, memory, sounds, liveGames, roomId, onenter }: Props = $props();
+  const { network, library, memory, sounds, liveGames, roomId, newRoom, onenter, onfail }: Props = $props();
 
   let onlineRoom = $state.raw<OnlineRoom>();
   let view = $state.raw<OnlineView>();
@@ -40,6 +48,7 @@
     const hasEntered = !view?.seat && next.seat;
     const hasNewPhase = view?.room?.phase !== next.room?.phase;
     view = next;
+    if (next.problem && !next.seat && roomId === undefined) return onfail(problemText(next.problem));
     if (hasEntered) onenter(hasEntered.roomId);
     // The result of a game appears next to the board, where the players are already looking.
     if (hasNewPhase && !next.game?.result) showTopOfPage();
@@ -63,7 +72,15 @@
     if (seat) enter({ how: 'return', seat });
   };
 
-  returnToSeat();
+  /** The name has been asked for before a room is created. */
+  const createRoom = (): void => {
+    const { seriesLength, timeControl } = newRoom;
+    enter({ how: 'create', playerName: memory.name, seriesLength, timeControl });
+  };
+
+  // svelte-ignore state_referenced_locally
+  if (roomId === undefined) createRoom();
+  else returnToSeat();
   onDestroy(() => onlineRoom?.leave());
 
   const checkConnection = (): void => {
@@ -85,29 +102,32 @@
 <svelte:document onvisibilitychange={checkConnection} />
 
 {#if !onlineRoom || !view || (view.problem && !view.seat)}
-  <RoomForm
+  <JoinForm
     {network}
     {memory}
-    invitedTo={roomId}
     error={view?.problem && problemText(view.problem)}
-    onsubmit={enter}
+    onjoin={playerName => roomId && enter({ how: 'join', playerName, roomId })}
   />
 {:else if view.problem && !view.game?.result}
-  <main class="card panel">
+  <SiteHeader />
+  <main class="sheet panel">
     <p role="alert">{problemText(view.problem)}</p>
     {#if view.problem.code === 'replaced'}
-      <button class="active" onclick={returnToSeat}>Play here</button>
+      <button class="main" onclick={returnToSeat}>Play here</button>
     {:else}
-      <p><a href="./">Back to the start page</a></p>
+      <a class="button" href={HOME_ADDRESS}>Back to the start page</a>
     {/if}
   </main>
 {:else if !view.room}
-  <main class="card panel">
+  <SiteHeader />
+  <main class="sheet panel">
     <p role="status">{LINK_TEXTS[view.link]}</p>
   </main>
 {:else}
   {#if view.room.phase !== 'waiting'}
-    <ScoreLine names={namesIn(view.room)} games={view.games} gameNumber={view.room.gameNumber} seriesLength={view.room.seriesLength} />
+    <ScoreLine names={namesIn(view.room)} games={view.games} gameNumber={view.room.gameNumber} seriesLength={view.room.seriesLength}>
+      {#if view.room.phase === 'setup'}<SetupCountdown room={view.room} readAt={view.roomReadAt} />{/if}
+    </ScoreLine>
   {/if}
   {#if view.room.phase === 'waiting'}
     <InvitePanel {view} room={view.room} />
@@ -143,9 +163,14 @@
     bottom: 0;
     left: 0;
     z-index: 30;
-    padding: 0.8rem 1rem;
-    background: #7a2420;
-    color: #fff;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    justify-content: center;
+    min-height: 56px;
+    padding: 6px var(--page-margin);
+    background: var(--alert);
     text-align: center;
   }
 </style>

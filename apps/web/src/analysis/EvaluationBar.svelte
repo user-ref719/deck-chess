@@ -34,8 +34,8 @@
     flex-direction: column;
     justify-content: flex-end;
     overflow: hidden;
-    border-radius: 3px;
-    background: #403d39;
+    border-radius: var(--radius-board);
+    background: var(--bar-dark);
   }
 
   .flipped {
@@ -43,13 +43,13 @@
   }
 
   .white {
-    background: #e8e6e3;
+    background: var(--bar-light);
     transition: height 0.4s ease;
   }
 
   .unknown,
   .unknown .white {
-    background: #6b6864;
+    background: var(--bar-unknown);
   }
 
   /* The middle, so that a small advantage can be seen. */
@@ -60,17 +60,17 @@
     left: 0;
     height: 2px;
     margin-top: -1px;
-    background: rgb(214 79 0 / 65%);
+    background: var(--bar-middle);
     content: '';
   }
 
   span {
     position: absolute;
-    top: 0.3rem;
+    top: 5px;
     right: 0;
     left: 0;
-    color: #fff;
-    font-size: 0.65rem;
+    color: var(--text);
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: -0.03em;
     text-align: center;
@@ -78,11 +78,11 @@
 
   .below {
     top: auto;
-    bottom: 0.3rem;
+    bottom: 5px;
   }
 
   .dark {
-    color: #262421;
+    color: var(--on-selected);
   }
 
   @media (prefers-reduced-motion: reduce) {

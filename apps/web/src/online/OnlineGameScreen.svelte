@@ -124,10 +124,10 @@
   .online-game {
     grid-template:
       'board opponent' auto
-      'board moves' minmax(11rem, 1fr)
+      'board moves' minmax(176px, 1fr)
       'board you' auto
       'board controls' auto
-      / var(--board-size) 19rem;
+      / var(--board-size) var(--column);
     row-gap: 0;
   }
 
@@ -145,6 +145,7 @@
 
   .controls {
     grid-area: controls;
+    padding-top: var(--button-gap);
   }
 
   .moves {
@@ -152,6 +153,7 @@
     grid-area: moves;
     min-width: 0;
     min-height: 0;
+    padding: var(--button-gap) 0;
   }
 
   @media (max-width: 800px) {
@@ -163,6 +165,10 @@
         'moves' auto
         'controls' auto
         / 100%;
+    }
+
+    .moves {
+      padding: 1px 0 0;
     }
   }
 </style>

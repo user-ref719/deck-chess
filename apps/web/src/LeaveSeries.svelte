@@ -26,5 +26,5 @@
     {disabled}
   />
 {:else}
-  <div class="buttons"><button class="danger" onclick={() => (isAsking = true)}>Leave the series</button></div>
+  <div class="buttons"><button onclick={() => (isAsking = true)}>Leave the series</button></div>
 {/if}

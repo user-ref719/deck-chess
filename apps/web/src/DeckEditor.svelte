@@ -1,7 +1,7 @@
 <script lang="ts">
   import { CLASSICAL_SETUP, isValidSetupCode, randomSetupCode } from 'rules';
   import { untrack } from 'svelte';
-  import SetupBoard from './SetupBoard.svelte';
+  import OwnSetup from './OwnSetup.svelte';
   import type { SetupDraft } from './setupDraft.ts';
   import { MAX_NAME_LENGTH } from './setupLibrary.ts';
   import SetupNotes from './SetupNotes.svelte';
@@ -30,35 +30,40 @@
   };
 </script>
 
+{#snippet side()}
+  <SetupNotes {draft} />
+  <form autocomplete="off" onsubmit={save}>
+    <input aria-label="Name of the deck" placeholder="Name of the deck" maxlength={MAX_NAME_LENGTH} bind:value={name} />
+    <div class="secondary">
+      <button type="button" onclick={() => (draft = randomSetupCode())}>Random</button>
+      <button type="button" onclick={() => (draft = CLASSICAL_SETUP)}>Classical</button>
+      <button type="button" onclick={oncancel}>Cancel</button>
+    </div>
+    <button class="main" disabled={missing !== ''}>Save deck</button>
+    {#if missing}<p class="note">To save, {missing}.</p>{/if}
+  </form>
+{/snippet}
+
 <h1 class="title-line">{title}</h1>
-<main class="board-screen setup">
-  <SetupBoard color="white" {draft} barredKingFiles={[]} onchange={next => (draft = next)} />
-  <section class="panel">
-    <form autocomplete="off" onsubmit={save}>
-      <input aria-label="Name of the deck" placeholder="Name of the deck" maxlength={MAX_NAME_LENGTH} bind:value={name} />
-      <div class="buttons">
-        <button type="button" onclick={() => (draft = randomSetupCode())}>Random</button>
-        <button type="button" onclick={() => (draft = CLASSICAL_SETUP)}>Classical</button>
-        <button type="button" onclick={oncancel}>Cancel</button>
-        <button class="active" disabled={missing !== ''}>Save deck</button>
-      </div>
-    </form>
-    {#if missing}<p class="hint">To save, {missing}.</p>{/if}
-    <SetupNotes {draft} />
-  </section>
+<main class="setup-screen">
+  <OwnSetup label="Setup" color="white" {draft} onchange={next => (draft = next)} {side} />
 </main>
 
 <style>
-  .panel {
-    align-self: start;
+  form {
+    display: grid;
+    gap: var(--button-gap);
   }
 
-  input {
-    width: calc(100% - 2rem);
-    margin: 0.8rem 1rem;
+  .secondary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--button-gap);
   }
 
-  .hint {
-    margin: 0.6rem 1rem;
+  @media (max-width: 800px) {
+    form {
+      margin-top: auto;
+    }
   }
 </style>

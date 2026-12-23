@@ -1,8 +1,7 @@
 <script lang="ts">
   import type { Color, SeriesLength } from 'rules';
   import type { Snippet } from 'svelte';
-  import { COLOR_NAMES } from '../gameText.ts';
-  import RadioTiles from '../RadioTiles.svelte';
+  import OptionGroup from '../OptionGroup.svelte';
   import type { PlayerNames } from '../seriesText.ts';
   import { setupContext } from '../setupContext.ts';
   import type { SetupLibrary } from '../setupLibrary.ts';
@@ -32,30 +31,25 @@
   const choose = (choice: Choice): void => oncolor(choice === 'random' ? undefined : choice);
 </script>
 
-<main class="board-screen setup">
-  <SetupScreen
-    {library}
-    savedSetups={() => library.list()}
-    {context}
-    ownName={names[0]}
-    opponentName={names[1]}
-    {onready}
-    {footer}
-  >
-    <strong>Build your setup</strong>
-    <p>The computer has already chosen its own, without knowing yours. Both appear when the game starts.</p>
-    {#if seriesLength === null}
-      <div class="colors">
-        <RadioTiles legend="Your colour" name="color" choices={COLOR_CHOICES} bind:value={() => view.color ?? 'random', choose} />
-      </div>
-    {:else}
-      <p>{view.color ? `You play ${COLOR_NAMES[view.color]}.` : 'Colours are drawn when the game starts.'}</p>
-    {/if}
-  </SetupScreen>
-</main>
-
-<style>
-  .colors {
-    margin-top: 0.7rem;
-  }
-</style>
+<SetupScreen
+  {library}
+  savedSetups={() => library.list()}
+  {context}
+  ownName={names[0]}
+  opponentName={names[1]}
+  {onready}
+  {footer}
+>
+  <p>The computer has already chosen its own, without knowing yours. Both appear when the game starts.</p>
+  {#if seriesLength === null}
+    <OptionGroup
+      label="Your colour"
+      name="color"
+      choices={COLOR_CHOICES}
+      columns={3}
+      bind:value={() => view.color ?? 'random', choose}
+    />
+  {:else if !view.color}
+    <p>Colours are drawn when the game starts.</p>
+  {/if}
+</SetupScreen>

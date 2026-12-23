@@ -2,7 +2,7 @@ import { deepEqual, equal } from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { CLASSICAL_SETUP, isValidSetupCode } from 'rules';
 import { LocalPlay } from '../src/localPlay.ts';
-import { EMPTY_DRAFT, keepPieces, placePiece, pocketSlots, swapSquares } from '../src/setupDraft.ts';
+import { EMPTY_DRAFT, keepPieces, placePiece, pocketPieces, swapSquares } from '../src/setupDraft.ts';
 import { SetupLibrary } from '../src/setupLibrary.ts';
 
 const placeAll = (letters: string): string =>
@@ -10,19 +10,19 @@ const placeAll = (letters: string): string =>
 
 const takeBack = (draft: string, taken: number): string => keepPieces(draft, file => file !== taken);
 
-const pocket = (draft: string): string => pocketSlots(draft).map(letter => letter ?? '.').join('');
+const pocket = (draft: string): string => pocketPieces(draft).join('');
 
 describe('building a setup', () => {
-  test('a placed piece leaves its place in the pocket and comes back when taken off', () => {
+  test('a placed piece leaves the pocket and comes back to its place when taken off', () => {
     equal(pocket(EMPTY_DRAFT), 'KQRRBBNN');
     const withRook = placePiece(EMPTY_DRAFT, 'R', 3);
-    equal(pocket(withRook), 'KQ.RBBNN');
+    equal(pocket(withRook), 'KQRBBNN');
     equal(pocket(takeBack(withRook, 3)), 'KQRRBBNN');
-    equal(pocket(CLASSICAL_SETUP), '........');
+    equal(pocket(CLASSICAL_SETUP), '');
   });
 
   test('a piece placed on another one sends it back to the pocket', () => {
-    equal(pocket(placePiece(placePiece(EMPTY_DRAFT, 'Q', 0), 'K', 0)), '.QRRBBNN');
+    equal(pocket(placePiece(placePiece(EMPTY_DRAFT, 'Q', 0), 'K', 0)), 'QRRBBNN');
   });
 
   test('placed pieces move to empty squares and swap with each other', () => {

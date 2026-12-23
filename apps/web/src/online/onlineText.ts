@@ -26,7 +26,7 @@ export const problemText = ({ code, message }: Problem): string =>
   PROBLEM_TEXTS[code] ?? message ?? 'Something went wrong.';
 
 export const timeControlText = ({ initialSeconds, incrementSeconds }: TimeControl): string =>
-  `${initialSeconds / 60}+${incrementSeconds}`;
+  `${initialSeconds / 60} + ${incrementSeconds}`;
 
 const TIMEOUT_TEXTS: Record<Exclude<TimeoutSetup['kind'], 'default'>, string> = {
   classical: 'the classical setup',

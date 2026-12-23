@@ -1,0 +1,84 @@
+/*
+ * All colours and sizes of the site (VISUAL_DESIGN.md). Everything else refers to these names.
+ * Media queries cannot read them: phones end at 800px, and the home screen has one column below 1024px.
+ */
+:root {
+  --page: #10201b;
+  --panel: #1a3029;
+  --raised: #264239;
+  --line: #48635a;
+  --field-line: #6d877d;
+  --text: #f3ead8;
+  --text-2: #c3d0c7;
+  --label: #a9bbb0;
+  --selected: #f0d9b5;
+  --on-selected: #2a1a10;
+  --primary: #c9412f;
+  --on-primary: #ffffff;
+  --primary-off: #48322d;
+  --on-primary-off: #e4cfc6;
+  --king-mark: #e8836f;
+  --used-file: #f0907e;
+  --light-square: #f0d9b5;
+  --dark-square: #b58863;
+
+  /* Colours beyond the first table of VISUAL_DESIGN.md. */
+  --raised-hover: #315247;
+  --primary-hover: #b53828;
+  --error: #f7a898;
+  --alert: #6b4213;
+  --earlier: #e9b44c;
+  --mistake: #f0b429;
+  --blunder: #ff9c8f;
+  --low-time: #f2a65a;
+  --bar-dark: #0a1512;
+  --bar-light: #f3ead8;
+  --bar-unknown: #48635a;
+  --bar-middle: #c9812f;
+
+  /* On the squares of the board. */
+  --barred: rgb(160 30 25 / 75%);
+  --castling-king: rgb(20 95 60 / 65%);
+  --castling-rook: rgb(230 145 0 / 60%);
+  --claim: rgb(20 95 60 / 55%);
+
+  --size-heading: 20px;
+  --size-main: 17px;
+  --size-body: 16px;
+  --size-option: 15px;
+  --size-label: 14px;
+  --size-small: 13px;
+  --size-clock: 28px;
+
+  --radius-board: 4px;
+  --radius-control: 5px;
+  --radius-panel: 6px;
+
+  --touch: 44px;
+  --move-height: 32px;
+  --button-height: 48px;
+  --main-button-height: 52px;
+  --option-gap: 6px;
+  --button-gap: 10px;
+  --panel-padding: 18px;
+  --group-gap: 14px;
+  --label-gap: 6px;
+  --page-margin: 24px;
+  --column-gap: 28px;
+  --column: 340px;
+  --board-limit: 640px;
+}
+
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  :root {
+    --move-height: 44px;
+  }
+}
+
+@media (max-width: 800px) {
+  :root {
+    --main-button-height: 58px;
+    --page-margin: 16px;
+  }
+}

@@ -75,19 +75,18 @@
 </button>
 
 <style>
-  /* Written with .panel, because the buttons of a panel look different. */
-  :global(.panel) button {
+  button {
     position: relative;
     display: block;
-    height: 5rem;
-    margin: 0 0.6rem;
+    width: 100%;
+    height: 80px;
     padding: 0;
-    background: #1d1b19;
-    touch-action: manipulation;
+    border-radius: var(--radius-board);
+    background: var(--bar-dark);
   }
 
-  :global(.panel) button:hover:enabled {
-    background: #1d1b19;
+  button:hover {
+    background: var(--bar-dark);
   }
 
   svg {
@@ -97,23 +96,23 @@
   }
 
   .white {
-    fill: #d7d4d0;
+    fill: var(--bar-light);
     fill-opacity: 0.85;
   }
 
   .black {
-    fill: #57534f;
+    fill: var(--bar-unknown);
   }
 
   .middle {
-    stroke: var(--dim);
+    stroke: var(--label);
     stroke-width: 1px;
     vector-effect: non-scaling-stroke;
   }
 
   polyline {
     fill: none;
-    stroke: #d98a3d;
+    stroke: var(--bar-middle);
     stroke-linejoin: round;
     stroke-width: 2px;
     vector-effect: non-scaling-stroke;
@@ -130,11 +129,11 @@
     bottom: 0;
     width: 2px;
     margin-left: -1px;
-    background: var(--accent);
+    background: var(--king-mark);
   }
 
   .pointed {
-    background: var(--dim);
+    background: var(--label);
   }
 
   .mark {
@@ -142,7 +141,7 @@
     height: 8px;
     margin: -4px;
     border-radius: 50%;
-    box-shadow: 0 0 0 2px #1d1b19;
+    box-shadow: 0 0 0 2px var(--bar-dark);
   }
 
   .mistake {
@@ -156,11 +155,11 @@
   .hint {
     bottom: calc(100% + 2px);
     z-index: 5;
-    padding: 0.15rem 0.45rem;
-    border-radius: 3px;
-    background: #000;
-    color: var(--text);
-    font-size: 0.8rem;
+    padding: 3px 8px;
+    border-radius: var(--radius-control);
+    background: var(--bar-dark);
+    font-size: var(--size-small);
+    font-weight: 400;
     white-space: nowrap;
   }
 </style>

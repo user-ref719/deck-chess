@@ -33,12 +33,12 @@
   };
 </script>
 
-<div class="library">
+<div class="panel">
   <div class="line">
     <span>Setup code: <code>{code ?? '–'}</code></span>
     <button disabled={!code} onclick={async () => code && (copyMessage = await copyCode(code))}>Copy code</button>
   </div>
-  <p role="status">{copyMessage}</p>
+  <p class="note" role="status">{copyMessage}</p>
   <form class="line" autocomplete="off" onsubmit={save}>
     <input aria-label="Name for this setup" placeholder="Name for this setup" maxlength={MAX_NAME_LENGTH} bind:value={name} />
     <button disabled={!code || !name.trim()}>Save</button>
@@ -49,34 +49,20 @@
     onimport={onload}
   />
   {#if note}
-    <p>{note}</p>
+    <p class="note">{note}</p>
   {/if}
   <SavedSetupList {library} {setups} {barredKingFiles} onopen={({ code }) => onload(code)} {onchange} />
 </div>
 
 <style>
-  .library {
-    padding: 0.4rem 0;
-    border-top: 1px solid var(--line);
-  }
-
   .line {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--button-gap);
     align-items: center;
-    justify-content: space-between;
-    padding-left: 1rem;
   }
 
   code {
     user-select: all;
-  }
-
-  p {
-    margin: 0.4rem 1rem;
-    font-size: 0.85rem;
-  }
-
-  p:empty {
-    display: none;
   }
 </style>

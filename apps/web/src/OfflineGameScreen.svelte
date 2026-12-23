@@ -109,15 +109,16 @@
   .side {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--button-gap);
+    min-width: 0;
   }
 
   .players {
     display: flex;
+    flex-wrap: wrap;
+    column-gap: 16px;
     justify-content: space-between;
-    margin: 0;
-    padding: 0 1rem;
-    color: var(--dim);
+    color: var(--text-2);
   }
 
   .moves {
@@ -127,6 +128,10 @@
 
   /* The board and the buttons for browsing belong together. */
   @media (max-width: 800px) {
+    .players {
+      padding: 0 var(--page-margin);
+    }
+
     .moves {
       order: -1;
     }

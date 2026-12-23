@@ -43,27 +43,27 @@
 
   button {
     position: absolute;
+    min-width: 0;
+    min-height: 0;
     padding: 0;
-    border: 0;
-    cursor: pointer;
   }
 
   .backdrop {
     inset: 0;
-    background: rgb(22 21 18 / 60%);
+    border-radius: var(--radius-board);
+    background: rgb(16 32 27 / 65%);
   }
 
   .choice {
     width: 12.5%;
     height: 12.5%;
-    border-radius: 50%;
-    background: radial-gradient(#fff, #999);
+    border-radius: var(--radius-control);
+    background: var(--light-square);
   }
 
   .choice:hover,
   .choice:focus-visible {
-    border-radius: 0;
-    background: radial-gradient(#ffd59a, #d64f00);
+    background: var(--king-mark);
   }
 
   .choice piece {

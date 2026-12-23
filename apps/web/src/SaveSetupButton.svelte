@@ -19,33 +19,10 @@
 </script>
 
 <button
+  class="quiet"
   disabled={isSaved}
   aria-label="{isSaved ? 'Saved' : 'Save'}: {name}"
   onclick={() => library.save(name, code)}
 >
   {isSaved ? 'Saved ✓' : 'Save'}
 </button>
-
-<style>
-  button {
-    min-height: 2.25rem;
-    padding: 0 0.9rem;
-    border: 0;
-    border-radius: 3px;
-    background: none;
-    color: var(--accent);
-    font: inherit;
-    font-size: 0.9rem;
-    cursor: pointer;
-    touch-action: manipulation;
-  }
-
-  button:hover:enabled {
-    background: var(--raised);
-  }
-
-  button:disabled {
-    color: var(--dim);
-    cursor: default;
-  }
-</style>

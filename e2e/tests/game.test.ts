@@ -10,7 +10,7 @@ test('two players meet, build setups, play a few moves; one resigns and they pla
   const anna = await newPlayer('Anna', CLIPBOARD);
   const boris = await newPlayer('Boris', phone);
 
-  const inviteLink = await anna.createRoom({ timeControl: '3+2' });
+  const inviteLink = await anna.createRoom({ timeControl: '3 + 2' });
   await anna.button('Copy link').click();
   expect(await anna.page.evaluate(() => navigator.clipboard.readText())).toBe(inviteLink);
   await boris.join(inviteLink);
@@ -109,7 +109,7 @@ test('the default setup is played when the time runs out', async ({ gameServer, 
   await gameServer.start({ setupPhaseMs: 6000 });
   const [anna, boris] = [await newPlayer('Anna', CLIPBOARD), await newPlayer('Boris')];
   await boris.join(await anna.createRoom());
-  await anna.button('Saved setups').click();
+  await anna.button('My decks').click();
   await anna.page.getByLabel('Setup code to import').fill('BBNNRRQK');
   await anna.button('Import').click();
   await anna.page.getByLabel('Name for this setup').fill('Cannon');
@@ -130,7 +130,7 @@ test('two people can play on one device without the server', async ({ newPlayer 
   const players = await newPlayer('Anna and Boris');
   const { page } = players;
   await page.goto('/');
-  await players.button(/Play on this device/).click();
+  await players.option('Same device').check();
   await expect(page.getByRole('radio', { name: '4 games' })).toBeChecked();
   await players.button('Start').click();
   for (const name of ['Player 1', 'Player 2']) {

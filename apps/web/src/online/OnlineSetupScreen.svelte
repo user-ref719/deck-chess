@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { RoomState } from 'server/protocol';
-  import { COLOR_NAMES } from '../gameText.ts';
   import { setupContext } from '../setupContext.ts';
   import type { SetupLibrary } from '../setupLibrary.ts';
   import SetupScreen from '../SetupScreen.svelte';
@@ -52,7 +51,7 @@
 {/snippet}
 
 {#if isReady}
-  <main class="card panel">
+  <main class="sheet panel">
     <h1>Your setup is ready</h1>
     {#if view.submittedSetup}<p>You play <code>{view.submittedSetup}</code>.</p>{/if}
     {@render opponentStatus()}
@@ -60,32 +59,20 @@
     {@render leaving()}
   </main>
 {:else}
-  <main class="board-screen setup">
-    <SetupScreen
-      {library}
-      savedSetups={() => library.list()}
-      {context}
-      ownName={namesIn(room)[room.you]}
-      {opponentName}
-      onready={code => onlineRoom.submitSetup(code)}
-      onlibrarychange={() => onlineRoom.sendDefaultSetup()}
-      footer={leaving}
-    >
-      <strong class="title"><span>Build your setup</span><span role="timer">{countdown}</span></strong>
-      {@render opponentStatus()}
-      <p>
-        {context.color ? `You play ${COLOR_NAMES[context.color]}.` : 'Colours are drawn at the reveal.'}
-        If the time runs out, you play {timeoutText(view.games, room.seriesLength, room.you, defaultSetup)}.
-      </p>
-    </SetupScreen>
-  </main>
+  <SetupScreen
+    {library}
+    savedSetups={() => library.list()}
+    {context}
+    ownName={namesIn(room)[room.you]}
+    {opponentName}
+    onready={code => onlineRoom.submitSetup(code)}
+    onlibrarychange={() => onlineRoom.sendDefaultSetup()}
+    footer={leaving}
+  >
+    {@render opponentStatus()}
+    <p>
+      {#if !context.color}Colours are drawn at the reveal.{/if}
+      If the time runs out, you play {timeoutText(view.games, room.seriesLength, room.you, defaultSetup)}.
+    </p>
+  </SetupScreen>
 {/if}
-
-<style>
-  /* Stronger than the general rule for headings in a status. */
-  .title.title.title {
-    display: flex;
-    justify-content: space-between;
-    font-variant-numeric: tabular-nums;
-  }
-</style>

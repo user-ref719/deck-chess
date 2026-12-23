@@ -50,7 +50,7 @@ test('a game against the strongest computer on a phone, without the game server'
     await page.reload();
     await expect(movesOf(page)).toHaveCount(8);
     await page.goto('/');
-    await anna.button(/Play against the computer/).tap();
+    await anna.button('Go on').tap();
     await expect(movesOf(page)).toHaveCount(8);
   });
 
@@ -80,7 +80,7 @@ test('a series: the king rule holds for both sides, and scores wait until the ga
   await expect(analysisOn(page).getByText('Starting position:')).toBeVisible();
   await anna.button('Next game').click();
   await expect(anna.button('Classical')).toBeDisabled();
-  await expect(anna.text(/King used on/)).toBeVisible();
+  await expect(anna.text(/can’t put the king on . again/)).toBeVisible();
   await anna.submitSetup('RKBQNBNR');
   await expect(anna.text('Your move')).toBeVisible();
   await expect(scoresOn(page)).toHaveCount(0);
@@ -89,7 +89,8 @@ test('a series: the king rule holds for both sides, and scores wait until the ga
   await anna.button('Yes, leave').click();
   await expect(page.getByRole('region', { name: 'Summary of the series' })).toBeVisible();
   await anna.button('New match').click();
-  await expect(anna.button('Start')).toBeVisible();
+  await expect(anna.option('Computer')).toBeChecked();
+  await expect(anna.button('Play')).toBeVisible();
 });
 
 test('without the engine the match waits, and the player can try again', async ({ newPlayer }) => {

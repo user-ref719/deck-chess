@@ -7,6 +7,8 @@ export interface SavedSeat {
   playerToken: string;
   /** Only the player who created the room has it. */
   inviteLink?: string;
+  /** When the player was in the room the last time, in milliseconds since 1970. */
+  seenAt?: number;
 }
 
 const NAME_KEY = 'deck-chess.playerName';
@@ -14,14 +16,17 @@ const SEATS_KEY = 'deck-chess.seats';
 const MUTED_KEY = 'deck-chess.muted';
 const ENGINE_OFF_KEY = 'deck-chess.engineOff';
 const MAX_SEATS = 20;
+/** The server closes a room that nobody has been in for so long. */
+const ROOM_LIFETIME_MS = 30 * 60_000;
 
 const isSavedSeat = (value: unknown): value is SavedSeat => {
   if (typeof value !== 'object' || value === null) return false;
-  const { roomId, playerToken, inviteLink } = value as Record<keyof SavedSeat, unknown>;
+  const { roomId, playerToken, inviteLink, seenAt } = value as Record<keyof SavedSeat, unknown>;
   return (
     typeof roomId === 'string' &&
     typeof playerToken === 'string' &&
-    (inviteLink === undefined || typeof inviteLink === 'string')
+    (inviteLink === undefined || typeof inviteLink === 'string') &&
+    (seenAt === undefined || typeof seenAt === 'number')
   );
 };
 
@@ -72,6 +77,12 @@ export class PlayerMemory {
 
   seat(roomId: string): SavedSeat | undefined {
     return this.#seats().find(seat => seat.roomId === roomId);
+  }
+
+  /** The room in which the player was last, if it can still be open. */
+  recentRoom(now: number): string | undefined {
+    const seat = this.#seats().at(-1);
+    return seat?.seenAt !== undefined && now - seat.seenAt < ROOM_LIFETIME_MS ? seat.roomId : undefined;
   }
 
   keepSeat(seat: SavedSeat): void {

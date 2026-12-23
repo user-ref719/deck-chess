@@ -35,7 +35,7 @@
 </script>
 
 <section class="panel">
-  <div class="status" role="status">
+  <div role="status">
     {#if claiming}
       <p>Choose a highlighted piece and its move to claim the draw. Click anywhere else to cancel.</p>
     {:else}
@@ -64,7 +64,7 @@
   {:else}
     <div class="buttons">
       {#if canClaim}
-        <button data-claim-draw class={{ active: claiming }} onclick={onclaim}>Claim draw</button>
+        <button data-claim-draw class={{ on: claiming }} onclick={onclaim}>Claim draw</button>
       {:else}
         <button onclick={() => (question = 'draw')}>Agree a draw</button>
       {/if}

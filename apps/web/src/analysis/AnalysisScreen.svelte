@@ -3,6 +3,7 @@
   import ClosedDuringOnlineGame from '../ClosedDuringOnlineGame.svelte';
   import type { PlayerMemory } from '../online/playerMemory.ts';
   import { showTopOfPage } from '../page.ts';
+  import { pageAddress } from '../pageAddress.ts';
   import type { Sounds } from '../soundCues.ts';
   import AnalysisBoard from './AnalysisBoard.svelte';
   import AnalysisForm from './AnalysisForm.svelte';
@@ -18,7 +19,8 @@
 
   const { memory, sounds, liveGames }: Props = $props();
 
-  const isLinked = new URLSearchParams(location.search).has(ANALYSIS_PARAMETER);
+  /** Without a value the address leads to the form. */
+  const isLinked = Boolean(new URLSearchParams(location.search).get(ANALYSIS_PARAMETER));
   const linked = isLinked ? readBoardQuery(location.search) : undefined;
 
   /** Kept here, so that nothing is lost while the board is closed during an online game. */
@@ -33,7 +35,7 @@
 
   const close = (): void => {
     variations = undefined;
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(null, '', pageAddress('analysis'));
     showTopOfPage();
   };
 </script>

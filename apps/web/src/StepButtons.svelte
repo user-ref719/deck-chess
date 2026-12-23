@@ -57,7 +57,7 @@
   div {
     display: grid;
     flex: none;
-    grid-template-columns: 1fr 1fr 5rem 1fr 1fr;
+    grid-template-columns: 1fr 1fr 80px 1fr 1fr;
     align-items: stretch;
     border-bottom: 1px solid var(--line);
   }
@@ -65,22 +65,16 @@
   span {
     align-self: center;
     color: var(--earlier);
-    font-size: 0.85rem;
-    line-height: 1.15;
+    font-size: var(--size-small);
+    line-height: 1.2;
     text-align: center;
   }
 
   button {
-    display: grid;
-    place-items: center;
-    min-height: 2.75rem;
+    min-height: var(--touch);
     padding: 0;
-    border: 0;
+    border-radius: 0;
     background: none;
-    color: var(--text);
-    cursor: pointer;
-    /* Two quick presses are two moves and not a zoom. */
-    touch-action: manipulation;
   }
 
   button:hover {
@@ -89,8 +83,8 @@
 
   button[aria-disabled='true'] {
     background: none;
+    color: var(--line);
     cursor: default;
-    opacity: 0.35;
   }
 
   .back {
@@ -98,7 +92,7 @@
   }
 
   svg {
-    width: 1.4rem;
+    width: 22px;
     fill: currentColor;
     stroke: currentColor;
     stroke-linecap: round;

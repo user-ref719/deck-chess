@@ -1,0 +1,88 @@
+/* What Chessground draws, in the colours and sizes of the site. */
+
+.cg-wrap piece {
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 92%;
+}
+
+cg-board {
+  border-radius: var(--radius-board);
+  /* Two by two squares, repeated. */
+  background: repeating-conic-gradient(var(--dark-square) 0 25%, var(--light-square) 0 50%) 0 0 / 25% 25%;
+}
+
+/* Squares marked by boardConfig.ts and setupBoardConfig.ts. */
+cg-board square.king-barred {
+  background-image: repeating-linear-gradient(135deg, var(--barred) 0 5px, transparent 5px 11px);
+}
+
+cg-board square.castling-king {
+  background-color: var(--castling-king);
+}
+
+cg-board square.castling-rook {
+  background-color: var(--castling-rook);
+}
+
+cg-board square.claim-origin {
+  background-color: var(--claim);
+}
+
+.cg-wrap cg-auto-pieces piece {
+  opacity: 0.6;
+}
+
+/*
+ * Coordinates stand next to the board, where no piece covers them. Chessground's own colours alternate
+ * and are hard to read; the :nth-child(n) only makes these rules strong enough to override them.
+ */
+.cg-wrap coords {
+  font-family: inherit;
+  font-size: var(--size-small);
+  line-height: 1;
+  opacity: 1;
+}
+
+.cg-wrap coords.files coord:nth-child(n),
+.cg-wrap coords.ranks coord:nth-child(n) {
+  color: var(--label);
+  transform: none;
+}
+
+.cg-wrap coords.files {
+  top: calc(100% + 5px);
+  bottom: auto;
+  left: 0;
+  height: auto;
+  text-transform: none;
+}
+
+.cg-wrap coords.files coord {
+  flex-basis: 0;
+}
+
+.cg-wrap coords.ranks {
+  top: 0;
+  left: -15px;
+}
+
+.cg-wrap coords.ranks coord {
+  display: flex;
+  flex-basis: 0;
+  align-items: center;
+}
+
+/* No room next to the board on phones: the numbers move into the corners of the squares. */
+@media (max-width: 800px) {
+  .cg-wrap coords.ranks {
+    top: 2px;
+    left: 2px;
+    z-index: 3;
+  }
+
+  .cg-wrap coords.ranks coord:nth-child(n) {
+    align-items: start;
+    color: var(--on-selected);
+  }
+}

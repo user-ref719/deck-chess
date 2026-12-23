@@ -5,6 +5,7 @@
   import SavedSetupList from './SavedSetupList.svelte';
   import { EMPTY_DRAFT, type SetupDraft } from './setupDraft.ts';
   import type { SavedSetup, SetupLibrary } from './setupLibrary.ts';
+  import SiteHeader from './SiteHeader.svelte';
 
   const { library }: { library: SetupLibrary } = $props();
 
@@ -32,29 +33,15 @@
     oncancel={() => edit(undefined)}
   />
 {:else}
-  <main class="card">
+  <SiteHeader current="decks" />
+  <main class="sheet panel">
     <h1>My decks</h1>
-    <p>Your saved setups. They are kept in this browser. The default deck is played online if your time to build runs out.</p>
-    <div class="panel">
-      <button class="active" onclick={() => edit({ draft: EMPTY_DRAFT })}>New deck</button>
-      <ImportCodeForm label="Add by code" onimport={code => edit({ draft: code })} />
-      <SavedSetupList {library} setups={library.list()} isEditable onopen={deck => edit({ deck, draft: deck.code })} />
-    </div>
+    <p class="note">
+      Build setups in advance and look after the saved ones. They are kept in this browser. The default deck is played online if
+      your time to build runs out.
+    </p>
+    <button class="main" onclick={() => edit({ draft: EMPTY_DRAFT })}>New deck</button>
+    <ImportCodeForm label="Add by code" onimport={code => edit({ draft: code })} />
+    <SavedSetupList {library} setups={library.list()} isEditable onopen={deck => edit({ deck, draft: deck.code })} />
   </main>
 {/if}
-
-<style>
-  .panel {
-    margin-top: 1.2rem;
-  }
-
-  .active {
-    margin-bottom: 0.4rem;
-  }
-
-  @media (max-width: 800px) {
-    .card {
-      padding: 1.5rem 0.8rem;
-    }
-  }
-</style>

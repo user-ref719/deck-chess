@@ -84,7 +84,9 @@ describe('entering a room', () => {
       { type: 'room:create', seriesLength: 4, timeControl: TIME_CONTROL, playerName: 'Anna', defaultSetup: 'NRKBBQRN' },
     ]);
     const seat = { roomId: 'room1', playerToken: 'secret', inviteLink: 'https://example.org/?room=room1' };
-    deepEqual([memory.seat('room1'), room.view.seat], [seat, seat]);
+    const { seenAt, ...remembered } = memory.seat('room1') ?? {};
+    deepEqual([remembered, room.view.seat], [seat, seat]);
+    equal(typeof seenAt, 'number');
   });
 
   test('whoever has a seat returns to it instead of joining as the opponent', async () => {

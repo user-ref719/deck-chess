@@ -27,7 +27,7 @@ test('decks are built, edited, renamed, deleted, made the default and exchanged 
   await page.goto('/');
   await page.evaluate(decks => localStorage.setItem('deck-chess.setups', JSON.stringify(decks)), OLDER_DECKS);
   await page.reload();
-  await anna.button(/My decks/).tap();
+  await anna.link('My decks').tap();
   await expectDecks(anna, ['Old friend', 'Cannon']);
   await expect(deck(anna, 'Cannon')).toContainText('default');
 
@@ -85,10 +85,27 @@ test('decks are built, edited, renamed, deleted, made the default and exchanged 
 
   expect(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth)).toBe(true);
   await page.reload();
-  await anna.button(/My decks/).tap();
+  await anna.link('My decks').tap();
   await expectDecks(anna, ['Best friend', 'Big cannon', 'From Boris']);
   await expect(deck(anna, 'Best friend')).toContainText('default');
 });
+
+for (const [device, options] of Object.entries({ mouse: {}, finger: PHONE })) {
+  test(`a selected piece goes back into the pocket with a ${device}`, async ({ newPlayer }) => {
+    const anna = await newPlayer('Anna', options);
+    await anna.page.goto('/?decks');
+    await anna.button('New deck').click();
+    await anna.button('Classical').click();
+    const takeBack = anna.button('Take the selected piece back');
+    await expect(takeBack).toHaveCount(0);
+    await anna.pressSquare('d1');
+    await takeBack.click();
+    await expect(anna.button('queen')).toHaveCount(1);
+    await expect(takeBack).toHaveCount(0);
+    await anna.placeFromPocket('queen', 'd1');
+    await expect(anna.button('queen')).toHaveCount(0);
+  });
+}
 
 test('both setups of a played game can be saved, but nothing before the reveal', async ({ gameServer, newPlayer }) => {
   await gameServer.start();
@@ -109,7 +126,7 @@ test('both setups of a played game can be saved, but nothing before the reveal',
   // In the next setup phase the same setups are listed again.
   await expect(anna.button('Saved: Boris, game 1')).toBeVisible();
   await anna.button('Show my earlier setups').tap();
-  await anna.button('Saved setups').tap();
+  await anna.button('My decks').tap();
   await anna.button('Save: Anna, game 1').tap();
   await expectDecks(anna, ['Boris, game 1', 'Anna, game 1']);
   await expect(deck(anna, 'Boris, game 1')).toContainText('BBNNRRQK');

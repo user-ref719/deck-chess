@@ -1,6 +1,6 @@
 import { deepEqual, equal } from 'node:assert/strict';
 import { test } from 'node:test';
-import { allPgns, filesText, gameNumberText, kingRuleText, pointsText, seriesEndText } from '../src/seriesText.ts';
+import { allPgns, closedFilesText, filesText, gameNumberText, kingRuleText, pointsText, seriesEndText } from '../src/seriesText.ts';
 
 const NAMES = ['Anna', 'Boris'] as const;
 
@@ -28,4 +28,12 @@ test('the end of a series names the winner first', () => {
 
 test('all PGNs together are separated by an empty line', () => {
   equal(allPgns([{ pgn: '[A]\n\n1. e4 1-0\n' }, { pgn: '[B]\n\n0-1\n' }]), '[A]\n\n1. e4 1-0\n\n[B]\n\n0-1\n');
+});
+
+test('the files that a king has used are told by name', () => {
+  equal(closedFilesText('Boris', []), undefined);
+  equal(closedFilesText('Boris', [1]), 'Boris can’t put the king on b again.');
+  equal(closedFilesText('Boris', [0, 1, 7]), 'Boris can’t put the king on a, b or h again.');
+  equal(closedFilesText('Boris', [0, 1, 3, 4, 5, 6, 7]), 'Boris can only put the king on c now.');
+  equal(closedFilesText('You', [0, 1, 3, 4, 5, 6, 7]), 'You can only use c now.');
 });

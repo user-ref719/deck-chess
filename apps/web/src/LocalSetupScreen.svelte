@@ -1,7 +1,6 @@
 <script lang="ts">
   import { otherPlayer, type SeriesLength } from 'rules';
   import type { Snippet } from 'svelte';
-  import { COLOR_NAMES } from './gameText.ts';
   import { LOCAL_NAMES, type LocalView } from './localPlay.ts';
   import { setupContext } from './setupContext.ts';
   import type { SetupLibrary } from './setupLibrary.ts';
@@ -22,27 +21,25 @@
   const context = $derived(setupContext(view.games, seriesLength, builder));
 </script>
 
-<main class="board-screen setup">
-  <SetupScreen
-    {library}
-    savedSetups={() => setupPhase.savedSetups()}
-    libraryNote={setupPhase.hidesSavedSetups
-      ? `Setups that ${LOCAL_NAMES[0]} has just saved are hidden until the game starts.`
-      : undefined}
-    {context}
-    ownName={LOCAL_NAMES[builder]}
-    opponentName={LOCAL_NAMES[otherPlayer(builder)]}
-    {onready}
-    {footer}
-  >
-    <strong>{LOCAL_NAMES[builder]}: build your setup</strong>
-    <p>{context.color ? `You play ${COLOR_NAMES[context.color]}.` : 'Colours are drawn when the game starts.'}</p>
-    <p>
-      {#if builder === 0}
-        {LOCAL_NAMES[1]} builds next and does not see your setup.
-      {:else}
-        {LOCAL_NAMES[0]} is ready. Both setups appear when the game starts.
-      {/if}
-    </p>
-  </SetupScreen>
-</main>
+<SetupScreen
+  {library}
+  savedSetups={() => setupPhase.savedSetups()}
+  libraryNote={setupPhase.hidesSavedSetups
+    ? `Setups that ${LOCAL_NAMES[0]} has just saved are hidden until the game starts.`
+    : undefined}
+  {context}
+  label="{LOCAL_NAMES[builder]}: build your setup"
+  ownName={LOCAL_NAMES[builder]}
+  opponentName={LOCAL_NAMES[otherPlayer(builder)]}
+  {onready}
+  {footer}
+>
+  {#if !context.color}<p>Colours are drawn when the game starts.</p>{/if}
+  <p>
+    {#if builder === 0}
+      {LOCAL_NAMES[1]} builds next and does not see your setup.
+    {:else}
+      {LOCAL_NAMES[0]} is ready. Both setups appear when the game starts.
+    {/if}
+  </p>
+</SetupScreen>

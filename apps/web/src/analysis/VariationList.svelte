@@ -24,7 +24,7 @@
       <span class={part.kind}>{part.kind === 'open' ? '(' : ')'}</span>
     {/if}
   {:else}
-    <p>Move the pieces of both sides.</p>
+    <p class="note">Move the pieces of both sides.</p>
   {/each}
 </div>
 
@@ -35,42 +35,39 @@
     flex-wrap: wrap;
     align-content: start;
     align-items: center;
-    min-height: 6rem;
-    padding: 0.3rem 0.5rem;
+    min-height: 96px;
+    padding: 6px 8px;
     overflow-y: auto;
   }
 
   p {
-    margin: 0.3rem 0.5rem;
-    color: var(--dim);
+    padding: 4px 8px;
   }
 
   span {
-    color: var(--dim);
+    color: var(--label);
   }
 
   button {
-    padding: 0.2rem 0.4rem;
-    border: 0;
-    border-radius: 3px;
+    min-width: 0;
+    min-height: var(--move-height);
+    padding: 0 6px;
     background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-    touch-action: manipulation;
+    font-weight: 400;
   }
 
   button span {
-    margin-right: 0.25rem;
+    margin-right: 4px;
   }
 
   button:hover {
     background: var(--raised);
   }
 
-  button[aria-current] {
-    background: rgb(54 146 231 / 35%);
-    color: #fff;
+  button[aria-current],
+  button[aria-current] span {
+    background: var(--selected);
+    color: var(--on-selected);
   }
 
   /* One line that can be scrolled sideways, so that the board stays in view. */
@@ -78,18 +75,18 @@
     .list {
       flex: none;
       flex-wrap: nowrap;
-      height: 2.75rem;
+      height: var(--touch);
       min-height: 0;
-      padding: 0 0.5rem;
+      padding: 0 8px;
       overflow: auto hidden;
       scrollbar-width: none;
     }
 
     button {
       flex: none;
-      min-width: 2.75rem;
-      height: 100%;
-      padding: 0 0.5rem;
+      min-width: var(--touch);
+      min-height: var(--touch);
+      padding: 0 8px;
     }
   }
 </style>
