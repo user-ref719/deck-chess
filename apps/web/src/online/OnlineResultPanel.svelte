@@ -1,13 +1,15 @@
 <script lang="ts">
   import type { GameResult, RoomState } from 'server/protocol';
   import ResultPanel from '../ResultPanel.svelte';
+  import type { SetupLibrary } from '../setupLibrary.ts';
   import OnlineLeaveSeries from './OnlineLeaveSeries.svelte';
   import NextStep from './NextStep.svelte';
   import type { OnlineGameView } from './onlineGame.ts';
-  import { isSeriesRunning, type OnlineView, opponentIn, type RoomRequest } from './onlineRoom.ts';
+  import { isSeriesRunning, namesIn, type OnlineView, opponentIn, type RoomRequest } from './onlineRoom.ts';
   import { outcomeOf } from './onlineText.ts';
 
   interface Props {
+    library: SetupLibrary;
     view: OnlineView;
     room: RoomState;
     game: OnlineGameView;
@@ -17,13 +19,13 @@
     onrequest: (request: RoomRequest) => void;
   }
 
-  const { view, room, game, result, isLinked, now, onrequest }: Props = $props();
+  const { library, view, room, game, result, isLinked, now, onrequest }: Props = $props();
 
   const outcome = $derived(outcomeOf(result));
   const verdict = $derived(outcome.winner && (outcome.winner === game.you ? 'You won!' : 'You lost.'));
 </script>
 
-<ResultPanel {outcome} verdict={verdict ?? ''} pgn={result.pgn} games={view.games}>
+<ResultPanel {outcome} verdict={verdict ?? ''} pgn={result.pgn} {library} games={view.games} names={namesIn(room)}>
   {#snippet next()}
     <NextStep {view} {room} {isLinked} {now} {onrequest} />
   {/snippet}

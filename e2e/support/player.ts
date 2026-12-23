@@ -9,6 +9,11 @@ export interface RoomChoice {
   seriesLength?: 4 | 6 | 8;
 }
 
+export interface LocalChoice {
+  seriesLength?: 4 | 6 | 8;
+  setups?: readonly [string, string];
+}
+
 /** One person with a browser of their own. */
 export class Player {
   readonly page: Page;
@@ -52,6 +57,19 @@ export class Player {
   async chooseFormat(seriesLength: RoomChoice['seriesLength']): Promise<void> {
     if (!seriesLength) return await this.page.getByRole('radio', { name: 'Free play' }).check();
     await this.page.getByRole('radio', { name: `${seriesLength} games` }).check();
+  }
+
+  /** Two people share this page; both setups are given in the order of the players. */
+  async startOnOneDevice({ seriesLength, setups }: LocalChoice = {}): Promise<void> {
+    await this.page.goto('/');
+    await this.button(/Play on this device/).click();
+    await this.chooseFormat(seriesLength);
+    await this.button('Start').click();
+    for (const index of [0, 1] as const) {
+      await expect(this.text(`Player ${index + 1}: build your setup`)).toBeVisible();
+      if (setups) await this.submitSetup(setups[index]);
+      else await this.submitClassicalSetup();
+    }
   }
 
   async join(inviteLink: string): Promise<void> {
@@ -110,10 +128,43 @@ export class Player {
     await this.press(from, to);
   }
 
-  /** The same on one device, where there is no turn to wait for. */
+  /**
+   * Moves of both players on one device. Each one has to be on the screen before the next begins: the page
+   * redraws the board after a move, and no human is fast enough to pick up a piece before that.
+   */
+  async moveInTurns(moves: readonly (readonly [from: string, to: string])[]): Promise<void> {
+    const played = this.page.getByRole('list', { name: 'Moves' }).getByRole('button');
+    for (const [from, to] of moves) {
+      const count = await played.count();
+      await this.press(from, to);
+      await expect(played).toHaveCount(count + 1);
+    }
+  }
+
+  /** Clicks two squares, whether or not that is a move now. */
   async press(from: string, to: string): Promise<void> {
     await this.#pressSquare(from);
     await this.#pressSquare(to);
+  }
+
+  async drag(from: string, to: string): Promise<void> {
+    const [start, end] = [await this.#centerOf(from), await this.#centerOf(to)];
+    await this.page.mouse.move(start.x, start.y);
+    await this.page.mouse.down();
+    await this.page.mouse.move(end.x, end.y, { steps: 5 });
+    await this.page.mouse.up();
+  }
+
+  /** The squares on which pieces stand, once they have stopped moving. */
+  async piecesOnBoard(): Promise<string[]> {
+    const board = await this.#board();
+    const pieces = this.page.locator('cg-board > piece:not(.anim):not(.dragging):not(.ghost):not(.fading)');
+    const boxes = await pieces.evaluateAll(all => all.map(piece => piece.getBoundingClientRect()).map(({ x, y }) => ({ x, y })));
+    const cell = board.width / 8;
+    return boxes.map(({ x, y }) => {
+      const [column, row] = [Math.round((x - board.x) / cell), Math.round((y - board.y) / cell)];
+      return board.isWhiteBelow ? `${FILES.charAt(column)}${8 - row}` : `${FILES.charAt(7 - column)}${row + 1}`;
+    });
   }
 
   /** Cuts the page off from the server, as a phone in a tunnel is. */
@@ -127,14 +178,22 @@ export class Player {
   }
 
   async #pressSquare(square: string): Promise<void> {
-    const board = this.page.locator('cg-board');
-    const box = await board.boundingBox();
+    const [board, center] = [await this.#board(), await this.#centerOf(square)];
+    const position = { x: center.x - board.x, y: center.y - board.y };
+    await this.page.locator('cg-board').click({ position, force: true });
+  }
+
+  async #board(): Promise<{ x: number; y: number; width: number; height: number; isWhiteBelow: boolean }> {
+    const box = await this.page.locator('cg-board').boundingBox();
     if (!box) throw new Error('No board is shown');
-    const isWhiteBelow = (await this.page.locator('.cg-wrap.orientation-white').count()) > 0;
+    return { ...box, isWhiteBelow: (await this.page.locator('.cg-wrap.orientation-white').count()) > 0 };
+  }
+
+  async #centerOf(square: string): Promise<{ x: number; y: number }> {
+    const board = await this.#board();
     const [column, row] = [FILES.indexOf(square.charAt(0)), Number(square.charAt(1)) - 1];
-    const [x, y] = isWhiteBelow ? [column, 7 - row] : [7 - column, row];
-    const position = { x: ((x + 0.5) * box.width) / 8, y: ((y + 0.5) * box.height) / 8 };
-    await board.click({ position, force: true });
+    const [x, y] = board.isWhiteBelow ? [column, 7 - row] : [7 - column, row];
+    return { x: board.x + ((x + 0.5) * board.width) / 8, y: board.y + ((y + 0.5) * board.height) / 8 };
   }
 
   async #controlNetwork(): Promise<void> {

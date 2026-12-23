@@ -5,7 +5,7 @@
   import type { SetupLibrary } from '../setupLibrary.ts';
   import SetupScreen from '../SetupScreen.svelte';
   import OnlineLeaveSeries from './OnlineLeaveSeries.svelte';
-  import { isSeriesRunning, type OnlineRoom, type OnlineView, opponentIn } from './onlineRoom.ts';
+  import { isSeriesRunning, namesIn, type OnlineRoom, type OnlineView, opponentIn } from './onlineRoom.ts';
   import { hasSubmittedSetup } from './onlineSounds.ts';
   import { countdownText, timeLeft, timeoutText } from './onlineText.ts';
   import { ticks } from './ticks.svelte.ts';
@@ -20,18 +20,13 @@
   const { view, room, library, onlineRoom }: Props = $props();
 
   const time = ticks(200);
-  let defaultSetup = $derived(library.defaultSetup());
+  const defaultSetup = $derived(library.defaultSetup());
 
   const opponent = $derived(opponentIn(room));
   const opponentName = $derived(opponent?.name ?? 'Your opponent');
   const context = $derived(setupContext(view.games, room.seriesLength, room.you));
   const isReady = $derived(hasSubmittedSetup(view));
   const countdown = $derived(countdownText(timeLeft(room.setupEndsInMs ?? 0, view.roomReadAt, time.now)));
-
-  const libraryChanged = (): void => {
-    defaultSetup = library.defaultSetup();
-    onlineRoom.sendDefaultSetup();
-  };
 </script>
 
 {#snippet opponentStatus()}
@@ -70,9 +65,10 @@
       {library}
       savedSetups={() => library.list()}
       {context}
+      ownName={namesIn(room)[room.you]}
       {opponentName}
       onready={code => onlineRoom.submitSetup(code)}
-      onlibrarychange={libraryChanged}
+      onlibrarychange={() => onlineRoom.sendDefaultSetup()}
       footer={leaving}
     >
       <strong class="title"><span>Build your setup</span><span role="timer">{countdown}</span></strong>

@@ -17,10 +17,16 @@ const classicalGame = (moves: string): GameRecord => {
   return game;
 };
 
-test('a snapshot records the moves in SAN and the last move', () => {
-  const { sans, lastMove } = classicalGame('e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1h1').snapshot();
+test('a snapshot records the moves in SAN and every position with its last move', () => {
+  const { sans, moments, position } = classicalGame('e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1h1').snapshot();
   deepEqual(sans, ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'O-O']);
-  deepEqual(lastMove, ['e1', 'g1']);
+  equal(moments.length, 8);
+  deepEqual(moments[0]?.lastMove, undefined);
+  equal(moments[0]?.position.toFen(), 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w HAha - 0 1');
+  deepEqual(moments[1]?.lastMove, ['e2', 'e4']);
+  equal(moments[1]?.position.toFen(), 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b HAha - 0 1');
+  deepEqual(moments[7]?.lastMove, ['e1', 'g1']);
+  equal(moments[7]?.position, position);
 });
 
 test('no move is offered after the game has ended', () => {

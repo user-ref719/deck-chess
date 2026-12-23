@@ -1,10 +1,10 @@
 <script lang="ts">
   import { colorOf, type NormalMove, type Outcome, otherPlayer, type PlayerNumber } from 'rules';
-  import type { Snippet } from 'svelte';
+  import { flushSync, type Snippet } from 'svelte';
   import GameBoard from './GameBoard.svelte';
   import LocalGamePanel from './LocalGamePanel.svelte';
   import { LOCAL_NAMES, type LocalGame } from './localPlay.ts';
-  import MoveList from './MoveList.svelte';
+  import MovesPanel from './MovesPanel.svelte';
   import { moveCues, type Sounds } from './soundCues.ts';
 
   interface Props {
@@ -23,6 +23,10 @@
   const names = $derived({ white: LOCAL_NAMES[game.white], black: LOCAL_NAMES[otherPlayer(game.white)] });
 
   let snapshot = $derived(record.snapshot());
+  // Of its own, so that only a new move brings the board back to the latest position, and not every new snapshot.
+  const moveCount = $derived(snapshot.sans.length);
+  let shown = $derived(moveCount);
+  const isEarlier = $derived(!game.outcome && shown < moveCount);
   let claiming = $state(false);
   let board: GameBoard;
 
@@ -38,10 +42,25 @@
     snapshot = record.snapshot();
     if (snapshot.end) onfinish(snapshot.end);
   };
+
+  const pressClaimButton = (): void => {
+    shown = moveCount;
+    flushSync();
+    board.pressClaimButton();
+  };
 </script>
 
 <main class="board-screen">
-  <GameBoard bind:this={board} bind:claiming game={snapshot} isActive={!game.outcome} onplay={play} onclaim={claimDraw} />
+  <GameBoard
+    bind:this={board}
+    bind:claiming
+    game={snapshot}
+    {shown}
+    {isEarlier}
+    isActive={!game.outcome}
+    onplay={play}
+    onclaim={claimDraw}
+  />
   <div class="side">
     <p class="players">
       {#each [0, 1] as const as player (player)}
@@ -56,12 +75,12 @@
         {names}
         {claiming}
         {isSeries}
-        onclaim={() => board.pressClaimButton()}
+        onclaim={pressClaimButton}
         {onfinish}
         {onleave}
       />
     {/if}
-    <div class="moves"><MoveList sans={snapshot.sans} /></div>
+    <div class="moves"><MovesPanel sans={snapshot.sans} bind:shown {isEarlier} {sounds} /></div>
   </div>
 </main>
 
@@ -83,7 +102,12 @@
   .moves {
     display: flex;
     flex: 1;
-    min-height: 8rem;
-    background: var(--panel);
+  }
+
+  /* The board and the buttons for browsing belong together. */
+  @media (max-width: 800px) {
+    .moves {
+      order: -1;
+    }
   }
 </style>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Color } from 'rules';
+  import type { Snippet } from 'svelte';
   import type { PastSetup } from './setupContext.ts';
   import SetupStrip from './SetupStrip.svelte';
 
@@ -12,16 +13,18 @@
     orientation: Color;
     /** The latest setup is always the one next to the board. */
     place: 'aboveBoard' | 'belowBoard';
+    /** What can be done with a setup. */
+    action: Snippet<[PastSetup]>;
   }
 
-  const { label, setups, color, orientation, place }: Props = $props();
+  const { label, setups, color, orientation, place, action }: Props = $props();
 </script>
 
 <ol class={place} aria-label={label}>
-  {#each setups as { gameNumber, code } (gameNumber)}
+  {#each setups as setup (setup.gameNumber)}
     <li>
-      <span class="number" aria-label="Game {gameNumber}">{gameNumber}</span>
-      <SetupStrip {code} {color} {orientation} />
+      <div><span>Game {setup.gameNumber}</span>{@render action(setup)}</div>
+      <SetupStrip code={setup.code} {color} {orientation} />
     </li>
   {/each}
 </ol>
@@ -48,26 +51,34 @@
   li {
     --cell-ratio: 1.9;
 
-    position: relative;
+    display: flex;
     flex: none;
+    flex-direction: column;
+  }
+
+  li :global(.strip) {
     opacity: 0.6;
   }
 
   li:first-child {
     --cell-ratio: 1;
+  }
 
+  li:first-child :global(.strip) {
     opacity: 1;
   }
 
-  .number {
-    position: absolute;
-    top: 1px;
-    left: 3px;
-    z-index: 3;
-    color: #fff;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1.2;
-    text-shadow: 0 0 3px #000, 0 0 3px #000;
+  /* Next to the board there is always a setup and not this line. */
+  .belowBoard li {
+    flex-direction: column-reverse;
+  }
+
+  div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 0.5rem;
+    color: var(--dim);
+    font-size: 0.85rem;
   }
 </style>

@@ -3,12 +3,13 @@
   import { type Snippet, untrack } from 'svelte';
   import PastSetups from './PastSetups.svelte';
   import { filesText, kingRuleText } from './seriesText.ts';
+  import SaveSetupButton from './SaveSetupButton.svelte';
   import SetupBoard from './SetupBoard.svelte';
   import type { SetupContext } from './setupContext.ts';
   import { isKingOn, type SetupDraft } from './setupDraft.ts';
   import type { SavedSetup, SetupLibrary } from './setupLibrary.ts';
-  import { setupNotes } from './setupText.ts';
   import SetupLibraryPanel from './SetupLibraryPanel.svelte';
+  import SetupNotes from './SetupNotes.svelte';
 
   interface Props {
     library: SetupLibrary;
@@ -16,6 +17,8 @@
     savedSetups: () => readonly SavedSetup[];
     libraryNote?: string | undefined;
     context: SetupContext;
+    /** Also the name under which the own earlier setups are saved. */
+    ownName: string;
     opponentName: string;
     onready: (code: string) => void;
     onlibrarychange?: () => void;
@@ -25,7 +28,7 @@
     footer?: Snippet;
   }
 
-  const { library, savedSetups, libraryNote, context, opponentName, onready, onlibrarychange, children, footer }: Props =
+  const { library, savedSetups, libraryNote, context, ownName, opponentName, onready, onlibrarychange, children, footer }: Props =
     $props();
 
   // Read only once: a message from the server must not undo what the player has built.
@@ -33,6 +36,7 @@
   let isLibraryOpen = $state(false);
   let areOwnSetupsShown = $state(false);
 
+  const setups = $derived(savedSetups());
   const color = $derived(context.color ?? 'white');
   const opponentColor = $derived(color === 'white' ? 'black' : 'white');
   const { barredFiles, opponentBarredFiles, ownSetups, opponentSetups } = $derived(context);
@@ -55,7 +59,11 @@
       color={opponentColor}
       orientation={color}
       place="aboveBoard"
-    />
+    >
+      {#snippet action({ code, gameNumber })}
+        <SaveSetupButton {library} {setups} {code} playerName={opponentName} {gameNumber} />
+      {/snippet}
+    </PastSetups>
   {/if}
   <SetupBoard {color} {draft} barredKingFiles={barredFiles} onchange={show} />
   {#if ownSetups.length > 0}
@@ -63,7 +71,11 @@
       {areOwnSetupsShown ? 'Hide' : 'Show'} my earlier setups
     </button>
     {#if areOwnSetupsShown}
-      <PastSetups label="My earlier setups" setups={ownSetups} {color} orientation={color} place="belowBoard" />
+      <PastSetups label="My earlier setups" setups={ownSetups} {color} orientation={color} place="belowBoard">
+        {#snippet action({ code, gameNumber })}
+          <SaveSetupButton {library} {setups} {code} playerName={ownName} {gameNumber} />
+        {/snippet}
+      </PastSetups>
     {/if}
   {/if}
 </div>
@@ -79,15 +91,11 @@
     <button aria-expanded={isLibraryOpen} onclick={() => (isLibraryOpen = !isLibraryOpen)}>Saved setups</button>
     <button class="active" disabled={!isComplete} onclick={() => onready(draft)}>Ready</button>
   </div>
-  <div class="notes" role="status">
-    {#each setupNotes(draft) as note (note)}
-      <p>{note}</p>
-    {/each}
-  </div>
+  <SetupNotes {draft} />
   {#if isLibraryOpen}
     <SetupLibraryPanel
       {library}
-      {savedSetups}
+      {setups}
       note={libraryNote}
       code={isComplete ? draft : undefined}
       barredKingFiles={barredFiles}
@@ -134,14 +142,5 @@
 
   button[aria-expanded='true'] {
     background: var(--raised);
-  }
-
-  .notes {
-    color: var(--dim);
-    font-size: 0.85rem;
-  }
-
-  .notes p {
-    margin: 0.6rem 1rem;
   }
 </style>

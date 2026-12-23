@@ -6,6 +6,8 @@
   --text: #bababa;
   --dim: #8c8c8c;
   --accent: #3692e7;
+  /* Marks an earlier position while the game goes on. */
+  --earlier: #e0a35c;
 }
 
 * {

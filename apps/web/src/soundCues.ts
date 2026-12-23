@@ -45,6 +45,13 @@ export const moveCues = ({ sans, end }: Pick<GameSnapshot, 'sans' | 'end'>): rea
   return [piece];
 };
 
+/** What somebody hears who looks at an earlier position: its last move, but none of the notifications. */
+export const browsingCues = (sans: readonly string[], moveCount: number): readonly Cue[] => {
+  if (moveCount === 0) return [cue('move')];
+  const cues = moveCues({ sans: sans.slice(0, moveCount), end: undefined });
+  return cues.filter(({ sound }) => sound !== 'notify');
+};
+
 /** Seconds from the start of the move that ended the game to the result. Other endings have no move to wait for. */
 const RESULT_STARTS: Partial<Record<EndReason, number>> = {
   checkmate: 0.75,

@@ -110,6 +110,10 @@ Both formats work on one device without the server, with the same rules. The pla
 
 Each player can name and save setups ("decks"). Version 1 has no accounts, so the library is stored in the browser (localStorage). One saved setup can be marked as the default setup, which an online game uses when the setup phase runs out (Sections 3.3 and 3.4). Setups are exported and imported as setup codes.
 
+- **My decks:** a page of its own, reached from the home screen, on which the library is looked after without a game. A new deck is built on the same half board as in the setup phase, with "Random" and "Classical"; it is always shown from White's side. Every deck can be edited (name and pieces), renamed, deleted after a confirmation, made the default, and its code can be copied. A pasted code opens as a new deck, which only needs a name.
+- **Saving played setups:** next to every setup listed from an earlier game there is a "Save" button, for the own setups and the opponent's alike. They are listed in three places: in the setup phase (Section 3.1), with the result of a game, and in the summary of a series. One press saves the setup under the player's name and the number of the game, for example "Boris, game 2"; it can be renamed later. If the library already contains the setup, the button says "Saved".
+- **Only revealed setups** can be saved this way. While the second player builds on one device, the buttons do not tell what the first player has just saved (Section 3.5).
+
 ## 4. Interface and look
 
 The look follows Lichess: plain, dark theme by default, the board at the centre, no decoration.
@@ -117,12 +121,14 @@ The look follows Lichess: plain, dark theme by default, the board at the centre,
 - **Board:** Chessground, Lichess's own board component. Dragging, last-move highlight, move destinations, premoves and arrows come ready.
 - **Piece and board themes:** open-source Lichess sets (for example the cburnett pieces and the brown or blue board). Each set's licence is checked and credited on the site.
 - **Game screen:** board on the left; on the right the two clocks with the move list between them, and resign/draw buttons below. When a draw can be claimed (Section 2.4), the draw button becomes "Claim draw". On phones the clocks move above and below the board.
-- **Home screen:** two choices, playing online with a friend and playing on the same device. The second one works without the server.
+- **Browsing through the moves:** Section 4.2.
+- **Home screen:** three choices, playing online with a friend, playing on the same device, and "My decks" (Section 3.6). The last two work without the server.
 - **Score line:** a narrow line above the setup and game screens shows the number of the game and the score, for example "Game 2 of 4 · Anna 1 – 0 Boris".
 - **Setup screen:** the board shows only the player's own half; the 8 pieces wait in a pocket under the board and are dragged onto the back rank. Next to it: "Random", "Classical", "Saved setups" and "Ready" buttons. From the second game on, the opponent's earlier setups stand above the board (Section 3.1); files forbidden by the king rule are hatched. Unusual choices (same-colour bishops, king not between rooks) get a small informational note, never a warning.
 - **Castling hints:** when the king is selected, the destination of every legal castling move and the square the rook will land on are highlighted, so players learn the rule by seeing it.
 - **Claiming a draw:** the draw button becomes "Claim draw" whenever the player to move has a valid claim (Section 2.4). If the position on the board already qualifies, one click ends the game. Otherwise the click highlights only the moves that would create a qualifying position; choosing one claims the draw without playing the move, and clicking anywhere else cancels. An invalid claim is therefore impossible in the UI; the server rejects one without a time penalty.
 - **Reveal moment:** both setups appear at the same time with a short animation. This is the one "show" moment, carrying the excitement of the hidden setup.
+- **Result of a game:** below the result and the button for what comes next, both setups of the game stand side by side.
 - **Series summary:** one row per game with both setups side by side in the colours in which they were played, and the result between them.
 - **Sounds:** both players hear every move; Section 4.1 says what is played when. A button on every screen turns all sounds off, and the browser remembers the choice.
 
@@ -146,6 +152,20 @@ There are six short sounds: move, capture, win, loss, draw and notification. The
 - **Notification:** when the opponent enters the room, at the reveal, and when the opponent offers a draw or a rematch. Two in a row, once per game, when the own clock falls to 20 seconds.
 - **Setup phase:** a quiet move sound (volume 0.4) in each of the last 5 seconds, unless the own setup has been submitted.
 - **Nothing old:** what happened while the page was closed or disconnected stays silent, and so does everything before the first touch, because browsers forbid it.
+- **Browsing through the moves (Section 4.2):** only the move or capture sound of the move that led to the position shown, castling with both strokes; the starting position has the plain move sound. The notifications for check and promotion, the extra strokes for mate and stalemate, and the result are not repeated.
+
+### 4.2 Browsing through the moves
+
+As on Lichess, every position of a game can be looked at again: online and on one device, during the game and after it.
+
+- **Four buttons** stand directly above the move list: to the start, one move back, one move forward, to the end. The start is the position before the first move.
+- **Keyboard:** left and right arrow go one move back and forward, the up arrow goes to the start and the down arrow to the end. While something is being typed, the arrows belong to the text field.
+- **Move list:** pressing a move shows the position after it. The move whose position is shown is highlighted and stays in view.
+- **During the game**, no piece can be moved in an earlier position. The board then loses most of its colour and gets an orange frame, and "Earlier position" stands between the buttons.
+- **Back to the game:** as soon as a move is made, by either player, the board shows the latest position again. The end of a game without a move, for example by resignation, leaves the board where it is.
+- **Nothing else changes:** the clocks run on, and resigning, offering, accepting and claiming a draw work as usual. If a draw is claimed, the board first returns to the latest position.
+- **On phones**, the buttons and the move list stand between the board and the other buttons, the list as a single line that can be scrolled sideways. A pressed move and the board are thus always visible together.
+- Browsing happens in the player's own browser only. The server and the opponent do not learn of it.
 
 ## 5. Architecture
 
@@ -244,6 +264,8 @@ The rules engine is written first, and no UI work starts until its tests pass. T
 6. **End-to-end test:** an automated test (Playwright) opens two browser contexts: create a room, join, submit setups, play a few moves, resign. Two longer ones play a full series of 4 games, in which a forbidden king file is refused and a player loses the connection and comes back, and free play with two rematches with the same setups. Further tests cover coming back after a lost connection or a reload, the creator opening the own invite link, a sleeping server and a restarted one.
 7. **Series tests:** every rule of Section 3 has a test, including that exactly one king file is left in the last game of a series of 8.
 8. **Sound tests:** every row of the table in Section 4.1, their order of precedence, the results from each player's side, and the silence after a reload or a reconnection. An end-to-end test checks which sounds the browser really starts.
+9. **Browsing tests:** the four steps and the arrow keys, also at both ends of a game; the position, last move and sound of every step; the return to the latest position when a move arrives. An end-to-end test checks that nothing can be moved in an earlier position while clocks and buttons go on, and that the move list works on a phone.
+10. **Deck tests:** creating, editing, renaming, deleting, default and codes, with decks saved by an older version of the site; saving played setups, once and only after they have been revealed.
 
 Tests run automatically on every push (GitHub Actions). No new feature is added while a test is red.
 
@@ -261,7 +283,7 @@ Six stages, each built on the previous one. A stage is not left until its exit c
     - Exit: secrecy and clock tests pass; a full game is played between two different devices.
 5. **Free play and series.** Unlimited rematches and series of 4, 6 or 8 games with the king rule (Section 3), online and on one device.
     - Exit: the end-to-end tests pass for both formats.
-6. **Polish and launch.** Lichess-style theme, phone layout, reveal animation, PGN download, deployment.
+6. **Polish and launch.** Lichess-style theme, phone layout, sounds, browsing through the moves, the page for decks, reveal animation, PGN download, deployment.
     - Exit: one evening of games with friends runs without problems.
 
 ## 8. Future plans
