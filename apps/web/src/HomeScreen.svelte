@@ -3,12 +3,13 @@
     /** Whether this copy of the site knows the address of a game server. */
     isOnlineAvailable: boolean;
     ononline: () => void;
+    oncomputer: () => void;
     onlocal: () => void;
     ondecks: () => void;
     onanalysis: () => void;
   }
 
-  const { isOnlineAvailable, ononline, onlocal, ondecks, onanalysis }: Props = $props();
+  const { isOnlineAvailable, ononline, oncomputer, onlocal, ondecks, onanalysis }: Props = $props();
 </script>
 
 <main class="card">
@@ -18,6 +19,10 @@
     <button disabled={!isOnlineAvailable} onclick={ononline}>
       <strong>Play online with a friend</strong>
       {isOnlineAvailable ? 'Create a room and send your friend the link.' : 'Online play is not set up on this site yet.'}
+    </button>
+    <button onclick={oncomputer}>
+      <strong>Play against the computer</strong>
+      Five levels, from beginner to expert.
     </button>
     <button onclick={onlocal}>
       <strong>Play on this device</strong>

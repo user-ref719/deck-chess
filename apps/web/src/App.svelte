@@ -4,6 +4,9 @@
   import { ANALYSIS_PARAMETER } from './analysis/boardAddress.ts';
   import { LiveGames } from './analysis/liveGames.ts';
   import { browserAudio, onTouch } from './browserAudio.ts';
+  import ClosedDuringOnlineGame from './ClosedDuringOnlineGame.svelte';
+  import { ComputerMemory } from './computer/computerMemory.ts';
+  import ComputerScreen from './computer/ComputerScreen.svelte';
   import DecksScreen from './DecksScreen.svelte';
   import HomeScreen from './HomeScreen.svelte';
   import LocalScreen from './LocalScreen.svelte';
@@ -18,11 +21,14 @@
   // During development the server runs on the same computer as the site, also when a phone opens it.
   const DEVELOPMENT_SERVER = import.meta.env.DEV ? `http://${location.hostname}:3000` : undefined;
   const ROOM_PARAMETER = 'room';
+  /** With this in its address the page opens the match against the computer. */
+  const COMPUTER_PARAMETER = 'computer';
 
-  type OtherScreen = 'online' | 'local' | 'decks' | 'analysis';
+  type OtherScreen = 'online' | 'computer' | 'local' | 'decks' | 'analysis';
 
   const library = new SetupLibrary(browserStorage());
   const memory = new PlayerMemory(browserStorage());
+  const computerMemory = new ComputerMemory(browserStorage());
   const sounds = new SoundPlayer(browserAudio, memory.isMuted);
   const liveGames = new LiveGames(browserStorage(), browserClock);
   const serverUrl = readServerUrl(import.meta.env.VITE_SERVER_URL) ?? readServerUrl(DEVELOPMENT_SERVER);
@@ -31,7 +37,8 @@
   let isMuted = $state(memory.isMuted);
   const parameters = new URLSearchParams(location.search);
   let roomId = $state(parameters.get(ROOM_PARAMETER) ?? undefined);
-  const firstScreen = parameters.has(ANALYSIS_PARAMETER) ? 'analysis' : 'home';
+  const linkedScreen = parameters.has(COMPUTER_PARAMETER) ? 'computer' : 'home';
+  const firstScreen = parameters.has(ANALYSIS_PARAMETER) ? 'analysis' : linkedScreen;
   let screen = $derived<'home' | OtherScreen>(roomId ? 'online' : firstScreen);
 
   onMount(() => onTouch(() => sounds.wake()));
@@ -47,12 +54,21 @@
     showTopOfPage();
   };
 
-  /** After a reload the page finds the room in its own address. */
-  const showRoomInAddress = (enteredRoomId: string): void => {
-    roomId = enteredRoomId;
+  /** After a reload the page finds in its own address what it has shown. */
+  const setInAddress = (parameter: string, value: string): void => {
     const address = new URL(location.href);
-    address.searchParams.set(ROOM_PARAMETER, enteredRoomId);
+    address.searchParams.set(parameter, value);
     history.replaceState(null, '', address);
+  };
+
+  const enterRoom = (enteredRoomId: string): void => {
+    roomId = enteredRoomId;
+    setInAddress(ROOM_PARAMETER, enteredRoomId);
+  };
+
+  const openComputer = (): void => {
+    open('computer');
+    setInAddress(COMPUTER_PARAMETER, '');
   };
 </script>
 
@@ -63,7 +79,15 @@
 <SoundSwitch {isMuted} ontoggle={toggleSounds} />
 
 {#if screen === 'online' && network}
-  <OnlineScreen {network} {library} {memory} {sounds} {liveGames} {roomId} onenter={showRoomInAddress} />
+  <OnlineScreen {network} {library} {memory} {sounds} {liveGames} {roomId} onenter={enterRoom} />
+{:else if screen === 'computer'}
+  <ClosedDuringOnlineGame
+    {liveGames}
+    title="Play against the computer"
+    text="Until it is over you cannot play against the computer. Afterwards your match goes on where it was."
+  >
+    <ComputerScreen {library} {sounds} {liveGames} memory={computerMemory} playerName={memory.name} />
+  </ClosedDuringOnlineGame>
 {:else if screen === 'local'}
   <LocalScreen {library} {sounds} fairPlay={liveGames} />
 {:else if screen === 'decks'}
@@ -74,6 +98,7 @@
   <HomeScreen
     isOnlineAvailable={network !== undefined}
     ononline={() => open('online')}
+    oncomputer={openComputer}
     onlocal={() => open('local')}
     ondecks={() => open('decks')}
     onanalysis={() => open('analysis')}

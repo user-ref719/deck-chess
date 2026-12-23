@@ -1,54 +1,54 @@
+<script lang="ts" module>
+  import type { Snippet } from 'svelte';
+
+  /** What the buttons next to the board need to know about it. */
+  export interface ClaimButton {
+    /** Whether the move that claims a draw is being chosen. */
+    claiming: boolean;
+    press: () => void;
+  }
+</script>
+
 <script lang="ts">
-  import { colorOf, type NormalMove, type Outcome, otherPlayer, type PlayerNumber } from 'rules';
-  import { flushSync, type Snippet } from 'svelte';
+  import { type Color, colorOf, type NormalMove } from 'rules';
+  import { flushSync } from 'svelte';
   import GameAnalysis from './analysis/GameAnalysis.svelte';
   import type { ShownAnalyses } from './analysis/gameAnalyses.svelte.ts';
   import { reviewedPosition } from './analysis/gameAnalyses.ts';
   import GameBoard from './GameBoard.svelte';
-  import LocalGamePanel from './LocalGamePanel.svelte';
-  import { LOCAL_NAMES, type LocalGame } from './localPlay.ts';
   import MovesPanel from './MovesPanel.svelte';
-  import { browsingCues, moveCues, type Sounds } from './soundCues.ts';
+  import type { OfflineGame } from './offlinePlay.ts';
+  import type { PlayerNames } from './seriesText.ts';
+  import { browsingCues, type Sounds } from './soundCues.ts';
 
   interface Props {
-    game: LocalGame;
+    game: OfflineGame;
+    names: PlayerNames;
+    /** The colour of the only person at the screen; without it two people share the board. */
+    player: Color | undefined;
     sounds: Sounds;
-    isSeries: boolean;
-    onfinish: (outcome: Outcome) => void;
-    onleave: (player: PlayerNumber) => void;
+    onplay: (move: NormalMove) => void;
+    onclaim: (nextMove?: NormalMove) => void;
     analyses: ShownAnalyses;
     /** Identifies the game once it is over. */
     pgn: string | undefined;
-    /** Shown instead of the buttons of the game when it is over; it gets the analysis to show it as well. */
+    /** The buttons of the running game. */
+    controls: Snippet<[ClaimButton]>;
+    /** Shown instead of the buttons when the game is over; it gets the analysis to show it as well. */
     result: Snippet<[Snippet]>;
   }
 
-  const { game, sounds, isSeries, onfinish, onleave, analyses, pgn, result }: Props = $props();
+  const { game, names, player, sounds, onplay, onclaim, analyses, pgn, controls, result }: Props = $props();
 
-  const record = $derived(game.record);
-  const names = $derived({ white: LOCAL_NAMES[game.white], black: LOCAL_NAMES[otherPlayer(game.white)] });
-
-  let snapshot = $derived(record.snapshot());
+  const snapshot = $derived(game.snapshot);
   // Of its own, so that only a new move brings the board back to the latest position, and not every new snapshot.
   const moveCount = $derived(snapshot.sans.length);
   let shown = $derived(moveCount);
   const isEarlier = $derived(!game.outcome && shown < moveCount);
   const reviewed = $derived(reviewedPosition(analyses.view, pgn, shown));
+  const isActive = $derived(!game.outcome && (player === undefined || player === snapshot.position.turn));
   let claiming = $state(false);
   let board: GameBoard;
-
-  const play = (move: NormalMove): void => {
-    record.play(move);
-    snapshot = record.snapshot();
-    sounds.play(moveCues(snapshot));
-    if (snapshot.end) onfinish(snapshot.end);
-  };
-
-  const claimDraw = (nextMove?: NormalMove): void => {
-    record.claimDraw(nextMove);
-    snapshot = record.snapshot();
-    if (snapshot.end) onfinish(snapshot.end);
-  };
 
   const show = (next: number): void => {
     if (next === shown) return;
@@ -65,7 +65,15 @@
 
 {#snippet analysis()}
   {#if pgn}
-    <GameAnalysis {analyses} {pgn} sans={snapshot.sans} judgements={reviewed.judgements} {shown} side="white" onshow={show} />
+    <GameAnalysis
+      {analyses}
+      {pgn}
+      sans={snapshot.sans}
+      judgements={reviewed.judgements}
+      {shown}
+      side={player ?? 'white'}
+      onshow={show}
+    />
   {/if}
 {/snippet}
 
@@ -76,29 +84,22 @@
     game={snapshot}
     {shown}
     {isEarlier}
-    isActive={!game.outcome}
+    {...player && { player }}
+    {isActive}
     evaluation={reviewed.evaluation}
-    onplay={play}
-    onclaim={claimDraw}
+    {onplay}
+    {onclaim}
   />
   <div class="side">
     <p class="players">
-      {#each [0, 1] as const as player (player)}
-        <span>{LOCAL_NAMES[player]}: {colorOf(player, game.white)}</span>
+      {#each [0, 1] as const as number (number)}
+        <span>{names[number]}: {colorOf(number, game.white)}</span>
       {/each}
     </p>
     {#if game.outcome}
       {@render result(analysis)}
     {:else}
-      <LocalGamePanel
-        {snapshot}
-        {names}
-        {claiming}
-        {isSeries}
-        onclaim={pressClaimButton}
-        {onfinish}
-        {onleave}
-      />
+      {@render controls({ claiming, press: pressClaimButton })}
     {/if}
     <div class="moves"><MovesPanel sans={snapshot.sans} {shown} {isEarlier} judgements={reviewed.judgements} onshow={show} /></div>
   </div>

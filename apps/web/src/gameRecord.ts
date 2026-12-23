@@ -1,4 +1,4 @@
-import { Game, type GameEnd, type NormalMove, type Position } from 'rules';
+import { Game, type GameEnd, makeUci, type NormalMove, parseUciMove, type Position } from 'rules';
 import { type BoardKey, shownSquares } from './boardMoves.ts';
 
 /** How the player to move may claim a draw: at once, by announcing one of `moves`, or not at all. */
@@ -28,6 +28,7 @@ export interface GameSnapshot {
 /** A game that is played in this browser or shown in it, move by move. */
 export class GameRecord {
   readonly #game: Game;
+  readonly #ucis: string[] = [];
   readonly #sans: string[] = [];
   readonly #moments: Moment[];
 
@@ -36,9 +37,26 @@ export class GameRecord {
     this.#moments = [{ position: start, lastMove: undefined }];
   }
 
+  /** The game in which `ucis` have been played already. Fails if one of them is not legal. */
+  static replay(start: Position, ucis: readonly string[]): GameRecord {
+    const record = new GameRecord(start);
+    for (const uci of ucis) {
+      const move = parseUciMove(uci);
+      if (!move) throw new Error(`Not a move: ${uci}`);
+      record.play(move);
+    }
+    return record;
+  }
+
+  /** All moves so far, in UCI notation. */
+  get ucis(): readonly string[] {
+    return [...this.#ucis];
+  }
+
   play(move: NormalMove): void {
     const before = this.#game.position;
     this.#game.play(move);
+    this.#ucis.push(makeUci(move));
     this.#sans.push(before.toSan(move));
     this.#moments.push({ position: this.#game.position, lastMove: shownSquares(before, move) });
   }

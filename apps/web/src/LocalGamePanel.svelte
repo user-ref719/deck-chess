@@ -1,25 +1,27 @@
 <script lang="ts">
-  import type { Color, Outcome, PlayerNumber } from 'rules';
-  import type { GameSnapshot } from './gameRecord.ts';
+  import { type Outcome, playerOf } from 'rules';
+  import type { Snippet } from 'svelte';
   import { COLOR_NAMES, turnText } from './gameText.ts';
-  import LocalLeaveSeries from './LocalLeaveSeries.svelte';
+  import { LOCAL_NAMES } from './localPlay.ts';
+  import type { OfflineGame } from './offlinePlay.ts';
   import Question from './Question.svelte';
 
   interface Props {
-    snapshot: GameSnapshot;
-    names: Record<Color, string>;
+    game: OfflineGame;
     claiming: boolean;
     isSeries: boolean;
     onclaim: () => void;
     onfinish: (outcome: Outcome) => void;
-    onleave: (player: PlayerNumber) => void;
+    footer: Snippet;
   }
 
-  const { snapshot, names, claiming, isSeries, onclaim, onfinish, onleave }: Props = $props();
+  const { game, claiming, isSeries, onclaim, onfinish, footer }: Props = $props();
 
   let question = $state<'resign' | 'draw'>();
 
+  const snapshot = $derived(game.snapshot);
   const turn = $derived(snapshot.position.turn);
+  const name = $derived(LOCAL_NAMES[playerOf(turn, game.white)]);
   const canClaim = $derived(snapshot.claim.forPosition || snapshot.claim.moves.length > 0);
 
   const forget = (): void => {
@@ -37,12 +39,12 @@
     {#if claiming}
       <p>Choose a highlighted piece and its move to claim the draw. Click anywhere else to cancel.</p>
     {:else}
-      <p>{turnText(turn)} ({names[turn]})</p>
+      <p>{turnText(turn)} ({name})</p>
     {/if}
   </div>
   {#if question === 'resign'}
     <Question
-      question="{names[turn]} ({COLOR_NAMES[turn]}), do you really want to resign{isSeries ? ' this game' : ''}?"
+      question="{name} ({COLOR_NAMES[turn]}), do you really want to resign{isSeries ? ' this game' : ''}?"
       answers={[
         {
           label: 'Yes, resign',
@@ -69,5 +71,5 @@
       <button onclick={() => (question = 'resign')}>Resign</button>
     </div>
   {/if}
-  {#if isSeries}<LocalLeaveSeries {onleave} />{/if}
+  {@render footer()}
 </section>

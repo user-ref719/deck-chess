@@ -1,4 +1,4 @@
-import { type Color, makeUci, type NormalMove, parseUciMove, Position } from 'rules';
+import { type Color, makeUci, type NormalMove, Position } from 'rules';
 import type { Clocks, GameProgress, GameResult, GameStart } from 'server/protocol';
 import { GameRecord, type GameSnapshot } from '../gameRecord.ts';
 
@@ -93,13 +93,7 @@ export class OnlineGame {
 
   #replay(moves: readonly string[]): GameRecord {
     const { white, black } = this.#start.setups;
-    const record = new GameRecord(Position.fromSetups(white, black));
-    for (const uci of moves) {
-      const move = parseUciMove(uci);
-      if (!move) throw new Error(`Not a move: ${uci}`);
-      record.play(move);
-    }
-    return record;
+    return GameRecord.replay(Position.fromSetups(white, black), moves);
   }
 
   #showConfirmed(): void {

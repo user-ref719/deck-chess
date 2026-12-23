@@ -46,6 +46,7 @@ Keep this section up to date as the project grows.
 - Server tests: `pnpm --filter server test`
 - Web app tests: `pnpm --filter web test`
 - Chess engine tests: `pnpm --filter engine test` (compare its moves with the rules engine)
+- Measure the computer's levels: `pnpm --filter web measure-levels` (after a change in `apps/web/src/computer/levels.ts`; takes about a quarter of an hour; put the results into Section 8.3 of `DESIGN.md`)
 - Build the chess engine: `packages/engine/build.sh` (only after a change in `packages/engine/source`; downloads the compiler, takes some minutes; commit the new files in `packages/engine/built`)
 - End-to-end tests: `pnpm e2e` (two browsers against the real server; once before: `pnpm --filter e2e exec playwright install chromium`)
 - Run locally: `pnpm dev`, then open the address it prints; online play also needs the server below

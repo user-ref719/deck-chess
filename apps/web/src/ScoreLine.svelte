@@ -48,4 +48,15 @@
   strong {
     color: #fff;
   }
+
+  @media (max-width: 800px) {
+    p {
+      gap: 0.4rem;
+      padding-left: 0.6rem;
+    }
+
+    .number {
+      margin-right: 0;
+    }
+  }
 </style>

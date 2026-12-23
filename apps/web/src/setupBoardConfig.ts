@@ -27,6 +27,7 @@ export const setupBoardConfig = (draft: SetupDraft, color: Color, barredKingFile
   );
   return {
     fen: color === 'white' ? `8/8/8/8/8/8/PPPPPPPP/${draft}` : `${draft.toLowerCase()}/pppppppp/8/8/8/8/8/8`,
+    orientation: color,
     turnColor: color,
     lastMove: [],
     movable: { color, dests },
