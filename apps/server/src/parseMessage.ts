@@ -1,5 +1,5 @@
 import { isValidSetupCode, SERIES_LENGTHS, type SeriesLength } from 'rules';
-import type { ClientMessage, TimeControl } from './protocol.ts';
+import { type ClientMessage, SETUP_MINUTES, type SetupMinutes, type TimeControl } from './protocol.ts';
 import { type ErrorCode, Rejection } from './rejection.ts';
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -59,11 +59,19 @@ const seriesLength = (value: unknown): SeriesLength | null => {
   return length;
 };
 
+const setupMinutes = (value: unknown): SetupMinutes => {
+  const minutes = SETUP_MINUTES.find(allowed => allowed === value);
+  if (!minutes) throw new Rejection('invalidSetupTime');
+  return minutes;
+};
+
 const PARSERS: Parsers = {
   'room:create': fields => ({
     type: 'room:create',
     seriesLength: seriesLength(fields.seriesLength),
     timeControl: timeControl(fields.timeControl),
+    // A page that was opened before this choice existed does not send it.
+    setupMinutes: optional(fields.setupMinutes, setupMinutes) ?? 1,
     playerName: playerName(fields.playerName),
     defaultSetup: optional(fields.defaultSetup, setupCode),
   }),

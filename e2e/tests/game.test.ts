@@ -105,8 +105,19 @@ test('Black promotes on the far side of the own view of the board', async ({ gam
   await expect(anna.text('bxa1=Q')).toBeVisible();
 });
 
+test('the players can choose how long they build', async ({ gameServer, newPlayer }) => {
+  await gameServer.start();
+  const [anna, boris] = [await newPlayer('Anna'), await newPlayer('Boris')];
+  const inviteLink = await anna.createRoom({ setupTime: '2 minutes' });
+  await expect(anna.text('you both have 2 minutes to build your setups')).toBeVisible();
+  await boris.page.goto(inviteLink);
+  await expect(boris.text('both players have 2 minutes to build their setups')).toBeVisible();
+  await boris.join(inviteLink);
+  for (const player of [anna, boris]) await expect(player.text(/^(2:00|1:5\d)$/)).toBeVisible();
+});
+
 test('the default setup is played when the time runs out', async ({ gameServer, newPlayer }) => {
-  await gameServer.start({ setupPhaseMs: 6000 });
+  await gameServer.start({ setupMinuteMs: 6000 });
   const [anna, boris] = [await newPlayer('Anna', CLIPBOARD), await newPlayer('Boris')];
   await boris.join(await anna.createRoom());
   await anna.button('My decks').click();

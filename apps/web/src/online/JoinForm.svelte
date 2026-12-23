@@ -2,17 +2,20 @@
   import { onMount, untrack } from 'svelte';
   import PlayerNameField from '../PlayerNameField.svelte';
   import SiteHeader from '../SiteHeader.svelte';
+  import type { SetupMinutes } from 'server/protocol';
   import type { Network } from './network.ts';
+  import { minutesText } from './onlineText.ts';
   import type { PlayerMemory } from './playerMemory.ts';
 
   interface Props {
     network: Network;
     memory: PlayerMemory;
+    setupMinutes: SetupMinutes;
     error: string | undefined;
     onjoin: (playerName: string) => void;
   }
 
-  const { network, memory, error, onjoin }: Props = $props();
+  const { network, memory, setupMinutes, error, onjoin }: Props = $props();
 
   let name = $state(untrack(() => memory.name));
 
@@ -34,7 +37,7 @@
     <PlayerNameField bind:name />
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     <button class="main" disabled={!name.trim()}>Join the game</button>
-    <p class="note">After you join, both players have one minute to build their setups.</p>
+    <p class="note">After you join, both players have {minutesText(setupMinutes)} to build their setups.</p>
   </form>
 </main>
 

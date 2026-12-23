@@ -5,6 +5,7 @@ import { withoutMessage } from './errorLog.ts';
 import { GameArchive } from './gameArchive.ts';
 import { Lobby } from './lobby.ts';
 import { randomColor } from './randomness.ts';
+import type { RoomServices } from './room.ts';
 import { Session } from './session.ts';
 import { DEFAULT_SETTINGS, type Settings } from './settings.ts';
 import { connectSocket } from './socketWire.ts';
@@ -27,11 +28,13 @@ export interface RunningServer {
   close(): Promise<void>;
 }
 
-const inviteLinks = (webUrl: string): ((roomId: string) => string) => {
+const inviteLinks = (webUrl: string): RoomServices['inviteLink'] => {
   const base = new URL(webUrl);
-  return roomId => {
+  return (roomId, { setupMinutes }) => {
     const link = new URL(base);
     link.searchParams.set('room', roomId);
+    // So that invited players know before they join how long they will have.
+    if (setupMinutes > 1) link.searchParams.set('build', String(setupMinutes));
     return link.href;
   };
 };

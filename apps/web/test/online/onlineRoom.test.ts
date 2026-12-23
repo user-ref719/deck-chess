@@ -8,7 +8,7 @@ import { PlayerMemory } from '../../src/online/playerMemory.ts';
 import { FakeNetwork } from './fakeNetwork.ts';
 
 const TIME_CONTROL = { initialSeconds: 300, incrementSeconds: 3 };
-const CREATE: Entry = { how: 'create', playerName: 'Anna', seriesLength: 4, timeControl: TIME_CONTROL };
+const CREATE: Entry = { how: 'create', playerName: 'Anna', seriesLength: 4, timeControl: TIME_CONTROL, setupMinutes: 1 };
 const JOIN: Entry = { how: 'join', playerName: 'Boris', roomId: 'room1' };
 const CLOCKS: Clocks = { whiteMs: 300_000, blackMs: 300_000, running: 'white', startsInMs: 0 };
 
@@ -24,7 +24,7 @@ const roomState = (phase: RoomState['phase'], isReady = false, gameNumber = 1): 
   type: 'room:state',
   phase,
   seriesLength: 4,
-  timeControl: TIME_CONTROL,
+  timeControl: TIME_CONTROL, setupMinutes: 1,
   you: 0,
   gameNumber,
   players: ['Anna', 'Boris'].map(name => ({ name, connected: true, ready: isReady, winClaimInMs: null })),
@@ -81,7 +81,7 @@ describe('entering a room', () => {
   test('the creator remembers the seat and the invite link', async () => {
     const { network, memory, room } = await seated('NRKBBQRN');
     deepEqual(network.socket.sent, [
-      { type: 'room:create', seriesLength: 4, timeControl: TIME_CONTROL, playerName: 'Anna', defaultSetup: 'NRKBBQRN' },
+      { type: 'room:create', seriesLength: 4, timeControl: TIME_CONTROL, setupMinutes: 1, playerName: 'Anna', defaultSetup: 'NRKBBQRN' },
     ]);
     const seat = { roomId: 'room1', playerToken: 'secret', inviteLink: 'https://example.org/?room=room1' };
     const { seenAt, ...remembered } = memory.seat('room1') ?? {};

@@ -94,9 +94,9 @@ Two players meet in a room created through an invite link and play as many games
 
 ### 3.4 Room flow
 
-1. A player creates a room: chooses the format and the time control (for example 5+3) and receives an invite link.
+1. A player creates a room: chooses the format, the time control (for example 5+3) and the time to build a setup (1, 2 or 5 minutes; 1 is preselected) and receives an invite link.
 2. The opponent joins through the link.
-3. **Setup phase:** each player picks a saved setup or builds a new one. The phase has a time limit (default 60 s). If it runs out in the first game, the player's default setup is used, or the classical setup if none is saved; for later games see Sections 3.2 and 3.3.
+3. **Setup phase:** each player picks a saved setup or builds a new one. The phase lasts as long as the creator has chosen, in every game of the room. The invitation says how long that is, on the creator's page as well as on the one on which the opponent joins. If it runs out in the first game, the player's default setup is used, or the classical setup if none is saved; for later games see Sections 3.2 and 3.3.
 4. The setup is sent to the server and **kept secret on the server**; a client never receives the opponent's setup before the reveal. The opponent only sees that the player is ready, not whether the setup was changed since the last game.
 5. When both setups have arrived, the server reveals both setups at the same moment, together with the colours if they were still unknown.
 6. After the reveal, both players have 10 seconds to look at the position while neither clock runs; then White's clock starts. The game is played with a normal chess clock. At the end, the result, the score and the PGN are shown.
@@ -123,7 +123,7 @@ Colours, type, sizes and the layout of the screens are defined in [VISUAL_DESIGN
 - **Game screen:** board on the left; on the right the two clocks with the move list between them, and resign/draw buttons below. When a draw can be claimed (Section 2.4), the draw button becomes "Claim draw". On phones the clocks move above and below the board.
 - **Browsing through the moves:** Section 4.2.
 - **Header:** the screens without a board have a header with links to the home screen, "My decks" (Section 3.6) and "Analysis board" (Section 4.4). Screens with a board have the score line instead; their way back is "Start page" in the footer.
-- **Home screen:** a panel on which every new game is set up at once, next to the picture of a board. The opponent is a friend, the computer (Section 8.3) or somebody on the same device (Section 3.5); the format, the time control and the level are chosen in the same place. Only playing with a friend needs the server; if this copy of the site knows none, that choice is switched off and the page says so.
+- **Home screen:** a panel on which every new game is set up at once, next to the picture of a board. The opponent is a friend, the computer (Section 8.3) or somebody on the same device (Section 3.5); the format, the time control, the time to build a setup and the level are chosen in the same place. Only playing with a friend needs the server; if this copy of the site knows none, that choice is switched off and the page says so.
     - The last choices and the name are remembered in this browser.
     - **Nothing is lost:** a room in which the player was less than 30 minutes ago (the server closes unused rooms after that time), a running online game and a match against the computer are offered above the choices, to go on with. If a game or a series against the computer is not over, a new match asks first.
 - **Score line:** a narrow line above the setup and game screens shows the number of the game and the score, for example "Game 2 of 4 · Anna 1 – 0 Boris".
@@ -244,12 +244,12 @@ All messages are JSON over one WebSocket connection per player.
 
 | Message | Direction | Payload |
 | --- | --- | --- |
-| `room:create` | client → server | series length (4, 6, 8, or `null` for free play), time control, player name, default setup code (optional) |
+| `room:create` | client → server | series length (4, 6, 8, or `null` for free play), time control, minutes to build a setup (1, 2 or 5; 1 if they are missing), player name, default setup code (optional) |
 | `room:created` | server → client | room id, invite link, player token |
 | `room:join` | client → server | room id, player name, default setup code (optional) |
 | `room:joined` | server → client | room id, player token |
 | `room:reconnect` | client → server | room id, player token |
-| `room:state` | server → clients | series length, players present, phase (waiting / setup / playing / finished), number of the game, who is ready, time left in the setup phase or until the next game, when the win can be claimed against a disconnected player, who offers a rematch, how the series ended |
+| `room:state` | server → clients | series length, time control, minutes to build a setup, players present, phase (waiting / setup / playing / finished), number of the game, who is ready, time left in the setup phase or until the next game, when the win can be claimed against a disconnected player, who offers a rematch, how the series ended |
 | `room:history` | server → clients | all finished games of the room or series: both setups, who played White, winner, reason, PGN |
 | `setup:default` | client → server | the player's new default setup code, or none |
 | `setup:submit` | client → server | setup code |
@@ -271,6 +271,7 @@ All messages are JSON over one WebSocket connection per player.
 | `error` | server → sender | error code, fixed English text |
 
 - **Reconnecting:** the player token is a secret that the server gives to one player only; the browser keeps it. Whoever sends it with `room:reconnect` gets that player's seat back, and an older connection of the same player is closed. The room id, which is part of the invite link, is not enough.
+- **Invite link:** `?room=` and the room id. If the players have 2 or 5 minutes to build, `&build=` and that number follow, so that the invited player knows before joining. This is only information; the server alone decides when the time is up.
 - **Default setup:** it is as secret as a submitted setup. The server needs it in advance, because the player may be disconnected when the setup phase runs out. The player can choose another one at any time; it counts from the next reveal.
 - **Look time:** moves are rejected during the 10 seconds after the reveal, so both players really get them.
 - **Draw offer:** it stays open until the opponent accepts it or makes a move.
@@ -310,7 +311,7 @@ The rules engine is written first, and no UI work starts until its tests pass. T
 2. **Castling unit tests:** every row of the table and every condition in Section 2.2 is a test: no castling when the rook is one or two squares away; none when a square between is occupied; none when the king passes through an attacked square; only the nearer rook when two rooks stand on the same side.
 3. **Differential random testing:** in random positions with the classical king and rook placement, the engine's legal move list is compared with chessops'; a single difference across thousands of positions counts as a bug.
 4. **Secrecy test:** a server test checks that no message sent to a client before the game starts contains the opponent's setup. From the second game on, it also checks that the messages are the same whether the player keeps the previous setup, changes it or tries a forbidden one.
-5. **Clock tests:** flag fall, increment, and clock behaviour on disconnect.
+5. **Clock tests:** flag fall, increment, and clock behaviour on disconnect. The time to build a setup is as long as chosen, and the server refuses every other number.
 6. **End-to-end test:** an automated test (Playwright) opens two browser contexts: create a room, join, submit setups, play a few moves, resign. Two longer ones play a full series of 4 games, in which a forbidden king file is refused and a player loses the connection and comes back, and free play with two rematches with the same setups. Further tests cover coming back after a lost connection or a reload, the creator opening the own invite link, a sleeping server and a restarted one.
 7. **Series tests:** every rule of Section 3 has a test, including that exactly one king file is left in the last game of a series of 8.
 8. **Sound tests:** every row of the table in Section 4.1, their order of precedence, the results from each player's side, and the silence after a reload or a reconnection. An end-to-end test checks which sounds the browser really starts.
@@ -425,7 +426,7 @@ These are the results of 100 games for every pair.
 
 These do not block version 1; each starts with the default answer and is revisited after play.
 
-- [ ] How long should the setup phase be? (Default: 60 s.)
+- [ ] How long should the setup phase be? (The creator of a room chooses 1, 2 or 5 minutes; 1 is preselected.)
 - [ ] Should a disconnected player's clock keep running, and when may the opponent claim the win? (Default: the clock runs; after 60 s the opponent may claim the win.)
 - [ ] Does White's first-move advantage grow with hidden setups? White/Black results from friendly games will be collected; if a clear gap appears, a balancing rule will be considered.
 - [ ] Final name: "Deck Chess" is a working name.

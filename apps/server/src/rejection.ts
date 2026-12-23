@@ -3,6 +3,7 @@ export const ERROR_TEXTS = {
   invalidMessage: 'The server did not understand this message.',
   invalidName: 'A name has 1 to 30 characters.',
   invalidTimeControl: 'This time control is not available.',
+  invalidSetupTime: 'The time to build a setup is 1, 2 or 5 minutes.',
   invalidSetup: 'This is not a valid setup.',
   invalidSeriesLength: 'A series has 4, 6 or 8 games.',
   tooManyMessages: 'Too many messages at once.',

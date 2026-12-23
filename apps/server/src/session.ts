@@ -69,9 +69,9 @@ export class Session implements Client {
   #handle(message: ClientMessage): void {
     switch (message.type) {
       case 'room:create': {
-        const { seriesLength, timeControl, playerName, defaultSetup } = message;
+        const { seriesLength, timeControl, setupMinutes, playerName, defaultSetup } = message;
         return this.#takeSeat(
-          () => this.#lobby.createRoom({ seriesLength, timeControl }),
+          () => this.#lobby.createRoom({ seriesLength, timeControl, setupMinutes }),
           room => room.enter(this, playerName, defaultSetup),
         );
       }

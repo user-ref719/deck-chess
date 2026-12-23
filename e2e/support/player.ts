@@ -5,6 +5,7 @@ const FILES = 'abcdefgh';
 
 export interface RoomChoice {
   timeControl?: string;
+  setupTime?: '1 minute' | '2 minutes' | '5 minutes';
   /** The number of games; without it the room is for free play. */
   seriesLength?: 4 | 6 | 8;
 }
@@ -62,12 +63,13 @@ export class Player {
     return this.page.getByRole('radio', { name, exact: true });
   }
 
-  async createRoom({ timeControl = '5 + 3', seriesLength }: RoomChoice = {}): Promise<string> {
+  async createRoom({ timeControl = '5 + 3', setupTime = '1 minute', seriesLength }: RoomChoice = {}): Promise<string> {
     await this.page.goto('/');
     await this.option('Friend').check();
     await this.page.getByLabel('Your name').fill(this.name);
     await this.chooseFormat(seriesLength);
     await this.option(timeControl).check();
+    await this.option(setupTime).check();
     await this.button('Create a link').click();
     return await this.page.locator('.link').innerText();
   }

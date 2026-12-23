@@ -8,6 +8,8 @@ const { defaultBrowserType: _, ...PHONE } = devices['iPhone 13'];
 const LENGTHS = ['Free play', '4 games', '6 games', '8 games'];
 const TIMES = ['3 + 2', '5 + 3', '10 + 0', '10 + 5', '15 + 10', '30 + 20'];
 
+const BUILD_TIMES = ['1 minute', '2 minutes', '5 minutes'];
+
 const expectOptions = async (page: Page, group: string, names: readonly string[]): Promise<void> => {
   const options = page.getByRole('group', { name: group }).getByRole('radio');
   await expect(options).toHaveCount(names.length);
@@ -29,6 +31,8 @@ for (const [size, options] of Object.entries({ computer: { viewport: { width: 12
     await expect(anna.button('Create a link')).toBeEnabled();
     await expectOptions(page, 'Games in the series', LENGTHS);
     await expectOptions(page, 'Minutes + seconds per move', TIMES);
+    await expectOptions(page, 'Time to build a setup', BUILD_TIMES);
+    await expect(anna.option('1 minute')).toBeChecked();
     await expect(anna.text('a player’s king may not start twice on the same file')).toBeVisible();
     await anna.option('Free play').check();
     await expect(anna.text('As many rematches as you like')).toBeVisible();
@@ -56,6 +60,7 @@ test('the last choices are remembered', async ({ newPlayer }) => {
   const { page } = anna;
   await page.goto('/');
   await anna.option('10 + 5').check();
+  await anna.option('5 minutes').check();
   await anna.option('8 games').check();
   await anna.option('Computer').check();
   await page.getByRole('radio', { name: 'Level 4,' }).check();
@@ -65,6 +70,7 @@ test('the last choices are remembered', async ({ newPlayer }) => {
   await expect(page.getByRole('radio', { name: 'Level 4,' })).toBeChecked();
   await anna.option('Friend').check();
   await expect(anna.option('10 + 5')).toBeChecked();
+  await expect(anna.option('5 minutes')).toBeChecked();
 });
 
 const matchOf = (player: Player): Promise<string | null> =>

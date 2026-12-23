@@ -1,5 +1,6 @@
 export interface Settings {
-  setupPhaseMs: number;
+  /** How long each of the minutes lasts that the players have to build; only tests make them shorter. */
+  setupMinuteMs: number;
   /** Time to look at the position between the reveal and the start of White's clock. */
   lookMs: number;
   /** How long the players of a series can look at the result before the next setup phase starts. */
@@ -24,7 +25,7 @@ const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 
 export const DEFAULT_SETTINGS: Settings = {
-  setupPhaseMs: 60 * SECOND,
+  setupMinuteMs: MINUTE,
   lookMs: 10 * SECOND,
   nextGameMs: 30 * SECOND,
   winClaimMs: 60 * SECOND,

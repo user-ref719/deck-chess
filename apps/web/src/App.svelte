@@ -103,6 +103,7 @@
     {sounds}
     {liveGames}
     {roomId}
+    invitedFor={address.setupMinutes}
     newRoom={choices}
     onenter={enterRoom}
     onfail={failToCreate}

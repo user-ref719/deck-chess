@@ -161,7 +161,7 @@ describe('errors inside the server', () => {
     const pickColor = (): never => {
       throw new Error(`cannot start with ${SECRET}`);
     };
-    await withServer({ pickColor, settings: { setupPhaseMs: 30 } }, async ({ log, connect }) => {
+    await withServer({ pickColor, settings: { setupMinuteMs: 30 } }, async ({ log, connect }) => {
       const [anna, boris] = [connect(), connect()];
       await anna.send({ ...CREATE, defaultSetup: SECRET });
       const { roomId } = await anna.wait('room:created');

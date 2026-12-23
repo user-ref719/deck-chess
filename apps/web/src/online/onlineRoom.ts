@@ -153,8 +153,8 @@ export class OnlineRoom {
     }
     const defaultSetup = this.#surroundings.defaultSetup();
     if (this.#entry.how === 'create') {
-      const { playerName, seriesLength, timeControl } = this.#entry;
-      this.#connection.send({ type: 'room:create', seriesLength, timeControl, playerName, defaultSetup });
+      const { playerName, seriesLength, timeControl, setupMinutes } = this.#entry;
+      this.#connection.send({ type: 'room:create', seriesLength, timeControl, setupMinutes, playerName, defaultSetup });
     } else if (this.#entry.how === 'join') {
       const { playerName, roomId } = this.#entry;
       this.#connection.send({ type: 'room:join', roomId, playerName, defaultSetup });

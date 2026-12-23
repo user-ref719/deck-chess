@@ -27,7 +27,8 @@
   import { untrack } from 'svelte';
   import { type Level, LEVEL_NAMES, LEVELS } from '../computer/levels.ts';
   import { isUnfinished } from '../computer/savedMatch.ts';
-  import { timeControlText } from '../online/onlineText.ts';
+  import { SETUP_MINUTES } from 'server/protocol';
+  import { minutesText, timeControlText } from '../online/onlineText.ts';
   import OptionGroup from '../OptionGroup.svelte';
   import PlayerNameField from '../PlayerNameField.svelte';
   import Question from '../Question.svelte';
@@ -43,6 +44,7 @@
     ...SERIES_LENGTHS.map(length => ({ value: length, label: String(length), fullLabel: `${length} games` })),
   ];
   const TIMES = TIME_CONTROLS.map((choice, index) => ({ value: index, label: timeControlText(choice) }));
+  const BUILD_TIMES = SETUP_MINUTES.map(minutes => ({ value: minutes, label: minutesText(minutes) }));
   const LEVEL_CHOICES = LEVELS.map(level => ({
     value: level,
     label: String(level),
@@ -153,6 +155,13 @@
             initialSeconds === choices.timeControl.initialSeconds && incrementSeconds === choices.timeControl.incrementSeconds),
           index => choose({ timeControl: TIME_CONTROLS[index] ?? choices.timeControl })
         }
+      />
+      <OptionGroup
+        label="Time to build a setup"
+        name="setup-time"
+        choices={BUILD_TIMES}
+        columns={3}
+        bind:value={() => choices.setupMinutes, setupMinutes => choose({ setupMinutes })}
       />
     {/if}
     {#if error && isWithFriend}<p class="error" role="alert">{error}</p>{/if}

@@ -7,6 +7,7 @@ const ROOM = {
   type: 'room:create',
   seriesLength: 4,
   timeControl: { initialSeconds: 300, incrementSeconds: 3 },
+  setupMinutes: 2,
   playerName: 'Anna',
 };
 
@@ -55,4 +56,16 @@ test('names, setups, series lengths and time controls are checked', () => {
     equal(refusal({ ...ROOM, timeControl }), 'invalidTimeControl', String(initialSeconds));
   }
   equal(refusal({ ...ROOM, timeControl: undefined }), 'invalidTimeControl');
+});
+
+test('the time to build a setup is 1, 2 or 5 minutes', () => {
+  for (const setupMinutes of [1, 2, 5]) equal(refusal({ ...ROOM, setupMinutes }), 'accepted');
+  for (const setupMinutes of [0, 3, 1.5, -1, 60, 1e9, '2', [2], {}, true]) {
+    equal(refusal({ ...ROOM, setupMinutes }), 'invalidSetupTime', String(setupMinutes));
+  }
+});
+
+test('a page from before the choice existed gets one minute', () => {
+  const { setupMinutes: _, ...older } = ROOM;
+  deepEqual(parseMessage(JSON.stringify(older)), { ...ROOM, setupMinutes: 1, defaultSetup: undefined });
 });
