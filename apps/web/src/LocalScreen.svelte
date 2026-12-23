@@ -74,7 +74,9 @@
           <ResultPanel
             outcome={view.game.outcome}
             pgn={view.games.at(-1)?.pgn ?? ''}
+            {library}
             games={view.games}
+            names={LOCAL_NAMES}
             next={nextStep}
             footer={leaving}
           />
@@ -100,7 +102,7 @@
     {/key}
   {/if}
   {#if view.seriesEnd && view.games.length > 0}
-    <SeriesSummary games={view.games} names={LOCAL_NAMES} />
+    <SeriesSummary {library} games={view.games} names={LOCAL_NAMES} />
   {/if}
 {/if}
 

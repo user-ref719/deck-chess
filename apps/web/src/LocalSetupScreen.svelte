@@ -30,6 +30,7 @@
       ? `Setups that ${LOCAL_NAMES[0]} has just saved are hidden until the game starts.`
       : undefined}
     {context}
+    ownName={LOCAL_NAMES[builder]}
     opponentName={LOCAL_NAMES[otherPlayer(builder)]}
     {onready}
     {footer}

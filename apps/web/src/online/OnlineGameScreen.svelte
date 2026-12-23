@@ -4,6 +4,7 @@
   import { flushSync } from 'svelte';
   import GameBoard from '../GameBoard.svelte';
   import MovesPanel from '../MovesPanel.svelte';
+  import type { SetupLibrary } from '../setupLibrary.ts';
   import type { Sounds } from '../soundCues.ts';
   import OnlineGamePanel from './OnlineGamePanel.svelte';
   import type { OnlineGameView } from './onlineGame.ts';
@@ -18,10 +19,11 @@
     room: RoomState;
     game: OnlineGameView;
     onlineRoom: OnlineRoom;
+    library: SetupLibrary;
     sounds: Sounds;
   }
 
-  const { view, room, game, onlineRoom, sounds }: Props = $props();
+  const { view, room, game, onlineRoom, library, sounds }: Props = $props();
 
   const time = ticks(100);
   let claiming = $state(false);
@@ -80,7 +82,7 @@
   </div>
   <div class="controls">
     {#if game.result}
-      <OnlineResultPanel {view} {room} {game} result={game.result} {isLinked} now={time.now} onrequest={request} />
+      <OnlineResultPanel {library} {view} {room} {game} result={game.result} {isLinked} now={time.now} onrequest={request} />
     {:else}
       <OnlineGamePanel
         {view}

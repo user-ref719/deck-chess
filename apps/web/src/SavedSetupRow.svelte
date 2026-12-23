@@ -1,18 +1,21 @@
 <script lang="ts">
   import { MAX_NAME_LENGTH, type SavedSetup } from './setupLibrary.ts';
+  import SetupStrip from './SetupStrip.svelte';
 
   interface Props {
     setup: SavedSetup;
     /** Whether the king rule forbids this setup in the next game. */
     isBarred: boolean;
-    onload: () => void;
+    /** Whether opening the setup means editing it. Then there is a button for it, and the pieces are shown. */
+    isEditable: boolean;
+    onopen: () => void;
     oncopy: () => void;
     onrename: (name: string) => void;
     ondefaultchange: () => void;
     onremove: () => void;
   }
 
-  const { setup, isBarred, onload, oncopy, onrename, ondefaultchange, onremove }: Props = $props();
+  const { setup, isBarred, isEditable, onopen, oncopy, onrename, ondefaultchange, onremove }: Props = $props();
 
   let mode = $state<'show' | 'rename' | 'delete'>('show');
   let newName = $state('');
@@ -42,19 +45,24 @@
       </div>
     </form>
   {:else}
-    <button class="load" disabled={isBarred} onclick={onload}>
+    <button class="open" disabled={isBarred} onclick={onopen}>
       <span>
         {setup.name}
         {#if setup.isDefault}<small>default</small>{/if}
         {#if isBarred}<small>king file used</small>{/if}
       </span>
-      <code>{setup.code}</code>
+      {#if isEditable}
+        <SetupStrip code={setup.code} color="white" />
+      {:else}
+        <code>{setup.code}</code>
+      {/if}
     </button>
-    <div class="actions">
+    <div class={['actions', { roomy: isEditable }]}>
       {#if mode === 'delete'}
         <button class="danger" onclick={onremove}>Delete for good</button>
         <button onclick={() => (mode = 'show')}>Keep</button>
       {:else}
+        {#if isEditable}<button onclick={onopen}>Edit</button>{/if}
         <button onclick={ondefaultchange}>{setup.isDefault ? 'Not default' : 'Make default'}</button>
         <button onclick={oncopy}>Copy code</button>
         <button onclick={startRenaming}>Rename</button>
@@ -82,7 +90,7 @@
     margin: 0 1rem;
   }
 
-  .load {
+  .open {
     display: flex;
     gap: 0.8rem;
     align-items: baseline;
@@ -92,11 +100,11 @@
     text-align: left;
   }
 
-  .load:disabled:disabled {
+  .open:disabled:disabled {
     opacity: 0.45;
   }
 
-  .load span {
+  .open > span:first-child {
     overflow-wrap: anywhere;
   }
 
@@ -121,5 +129,23 @@
 
   .actions .danger {
     color: #e88;
+  }
+
+  /* The page of the decks has room for the pieces and for buttons that a finger hits easily. */
+  .open:has(+ .roomy) {
+    display: grid;
+    grid-template-columns: minmax(0, 20rem);
+    gap: 0.4rem;
+    justify-content: start;
+  }
+
+  .actions.roomy {
+    flex-wrap: wrap;
+    padding: 0 0.6rem 0.3rem;
+  }
+
+  .roomy button {
+    padding: 0.9rem 0.4rem;
+    font-size: 0.85rem;
   }
 </style>

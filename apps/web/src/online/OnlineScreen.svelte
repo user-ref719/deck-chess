@@ -113,13 +113,13 @@
   {:else if view.game}
     <!-- The board is built for one side. After a long absence this may be another game than before. -->
     {#key view.game.you}
-      <OnlineGameScreen {view} room={view.room} game={view.game} {onlineRoom} {sounds} />
+      <OnlineGameScreen {view} room={view.room} game={view.game} {onlineRoom} {library} {sounds} />
     {/key}
   {:else if view.room.seriesEnd}
     <SeriesLeftScreen {view} room={view.room} {onlineRoom} />
   {/if}
   {#if view.room.seriesEnd && view.games.length > 0}
-    <SeriesSummary games={view.games} names={namesIn(view.room)} />
+    <SeriesSummary {library} games={view.games} names={namesIn(view.room)} />
   {/if}
   {#if view.problem || view.link !== 'connected'}
     <div class="banner" role="status">

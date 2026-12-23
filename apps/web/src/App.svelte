@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { browserAudio, onTouch } from './browserAudio.ts';
+  import DecksScreen from './DecksScreen.svelte';
   import HomeScreen from './HomeScreen.svelte';
   import LocalScreen from './LocalScreen.svelte';
   import { browserNetwork, readServerUrl } from './online/network.ts';
@@ -23,7 +24,7 @@
 
   let isMuted = $state(memory.isMuted);
   let roomId = $state(new URLSearchParams(location.search).get(ROOM_PARAMETER) ?? undefined);
-  let screen = $derived<'home' | 'online' | 'local'>(roomId ? 'online' : 'home');
+  let screen = $derived<'home' | 'online' | 'local' | 'decks'>(roomId ? 'online' : 'home');
 
   onMount(() => onTouch(() => sounds.wake()));
 
@@ -33,7 +34,7 @@
     sounds.isMuted = isMuted;
   };
 
-  const open = (next: 'online' | 'local'): void => {
+  const open = (next: 'online' | 'local' | 'decks'): void => {
     screen = next;
     showTopOfPage();
   };
@@ -53,8 +54,15 @@
   <OnlineScreen {network} {library} {memory} {sounds} {roomId} onenter={showRoomInAddress} />
 {:else if screen === 'local'}
   <LocalScreen {library} {sounds} />
+{:else if screen === 'decks'}
+  <DecksScreen {library} />
 {:else}
-  <HomeScreen isOnlineAvailable={network !== undefined} ononline={() => open('online')} onlocal={() => open('local')} />
+  <HomeScreen
+    isOnlineAvailable={network !== undefined}
+    ononline={() => open('online')}
+    onlocal={() => open('local')}
+    ondecks={() => open('decks')}
+  />
 {/if}
 
 <footer>

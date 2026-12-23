@@ -3,9 +3,17 @@
   import type { HistoryEntry } from 'server/protocol';
   import { END_REASONS } from './gameText.ts';
   import { type PlayerNames, pointsText } from './seriesText.ts';
+  import SaveSetupButton from './SaveSetupButton.svelte';
+  import type { SetupLibrary } from './setupLibrary.ts';
   import SetupStrip from './SetupStrip.svelte';
 
-  const { games, names }: { games: readonly HistoryEntry[]; names: PlayerNames } = $props();
+  interface Props {
+    library: SetupLibrary;
+    games: readonly HistoryEntry[];
+    names: PlayerNames;
+  }
+
+  const { library, games, names }: Props = $props();
 </script>
 
 <section class="panel" aria-label="Summary of the series">
@@ -16,7 +24,11 @@
         <SetupStrip code={game.setups[0]} color={colorOf(0, game.white)} />
         <strong>{scoreOf([game]).map(pointsText).join(' – ')}</strong>
         <SetupStrip code={game.setups[1]} color={colorOf(1, game.white)} />
-        <span class="reason">Game {index + 1} · {END_REASONS[game.reason]}</span>
+        <div>
+          <SaveSetupButton {library} code={game.setups[0]} playerName={names[0]} gameNumber={index + 1} />
+          <span>Game {index + 1} · {END_REASONS[game.reason]}</span>
+          <SaveSetupButton {library} code={game.setups[1]} playerName={names[1]} gameNumber={index + 1} />
+        </div>
       </li>
     {/each}
   </ol>
@@ -64,9 +76,11 @@
     white-space: nowrap;
   }
 
-  .reason {
+  li > div {
+    display: flex;
     grid-column: 1 / -1;
-    margin-top: 0.2rem;
+    align-items: center;
+    justify-content: space-between;
     color: var(--dim);
     font-size: 0.85rem;
   }

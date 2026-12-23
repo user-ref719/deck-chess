@@ -1,4 +1,5 @@
 import { isValidSetupCode } from 'rules';
+import { createSubscriber } from 'svelte/reactivity';
 
 export interface SavedSetup {
   id: string;
@@ -44,21 +45,30 @@ export const browserStorage = (): SetupStorage | undefined => {
 // Not crypto.randomUUID(): it is missing when the site is opened over plain HTTP, as on a phone in the local network.
 const newId = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
-/** The player's named setups. If the storage fails, they are kept in memory until the page is closed. */
+/**
+ * The player's named setups. If the storage fails, they are kept in memory until the page is closed.
+ * A component that reads them is updated after every change, wherever on the page it was made.
+ */
 export class SetupLibrary {
   #storage: SetupStorage | undefined;
   #setups: readonly SavedSetup[] = [];
+  #reportChange = (): void => {};
+  readonly #expectChanges = createSubscriber(update => {
+    this.#reportChange = update;
+  });
 
   constructor(storage: SetupStorage | undefined) {
     this.#storage = storage;
   }
 
   get isPersistent(): boolean {
+    this.#expectChanges();
     return this.#storage !== undefined;
   }
 
   /** Reads the storage every time, because another tab may have changed it. */
   list(): readonly SavedSetup[] {
+    this.#expectChanges();
     try {
       if (this.#storage) this.#setups = parseSetups(this.#storage.getItem(STORAGE_KEY));
     } catch {
@@ -75,8 +85,8 @@ export class SetupLibrary {
     this.#replace([...this.list(), { id: newId(), name, code }]);
   }
 
-  rename(id: string, name: string): void {
-    this.#replace(this.list().map(setup => (setup.id === id ? { ...setup, name } : setup)));
+  change(id: string, changes: Partial<Pick<SavedSetup, 'name' | 'code'>>): void {
+    this.#replace(this.list().map(setup => (setup.id === id ? { ...setup, ...changes } : setup)));
   }
 
   /** Without an id no setup is the default any more. */
@@ -95,5 +105,6 @@ export class SetupLibrary {
     } catch {
       this.#storage = undefined;
     }
+    this.#reportChange();
   }
 }

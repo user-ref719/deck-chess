@@ -49,6 +49,12 @@ test('the sound switch is on every screen, and nothing lies under it', async ({ 
   };
   await anna.page.goto('/');
   await expectSwitch();
+  await anna.button(/My decks/).click();
+  await expectSwitch();
+  await anna.button('New deck').click();
+  await expectSwitch();
+  const [bar, board] = [await switchOf.boundingBox(), await anna.page.locator('.half').boundingBox()];
+  expect(board?.y ?? 0).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0) - 1);
   const link = await anna.createRoom();
   await expectSwitch();
   await boris.join(link);

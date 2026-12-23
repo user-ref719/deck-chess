@@ -27,7 +27,7 @@ test('setups are saved, renamed and removed, and are still there after a reload'
   library.save('First', 'RNBQKBNR');
   library.save('Second', 'NRKBBQRN');
   library.save('Third', 'BKNNQBRR');
-  library.rename(idOf(library, 'Second'), 'Renamed');
+  library.change(idOf(library, 'Second'), { name: 'Renamed' });
   library.remove(idOf(library, 'First'));
   deepEqual(summary(new SetupLibrary(storage)), ['Renamed NRKBBQRN', 'Third BKNNQBRR']);
 });
@@ -40,7 +40,7 @@ test('one setup can be the default until it is removed or another one is chosen'
   equal(library.defaultSetup(), undefined);
   library.setDefault(idOf(library, 'First'));
   library.setDefault(idOf(library, 'Second'));
-  library.rename(idOf(library, 'Second'), 'Renamed');
+  library.change(idOf(library, 'Second'), { name: 'Renamed' });
   equal(new SetupLibrary(storage).defaultSetup()?.name, 'Renamed');
   equal(library.list().filter(({ isDefault }) => isDefault).length, 1);
   library.setDefault(undefined);
@@ -82,4 +82,22 @@ describe('without storage setups last as long as the page', () => {
       equal(library.isPersistent, false);
     });
   }
+});
+
+test('an edited setup keeps its place and the default mark, and decks of an older version stay as they are', () => {
+  const older = [
+    { id: 'a', name: 'First', code: 'RNBQKBNR' },
+    { id: 'b', name: 'Cannon', code: 'BBNNRRQK', isDefault: true },
+    { id: 'c', name: 'Third', code: 'BKNNQBRR' },
+  ];
+  const storage = memoryStorage(JSON.stringify(older));
+  const library = new SetupLibrary(storage);
+  deepEqual(library.list(), older);
+  library.change('b', { name: 'Big cannon', code: 'BBNNRRKQ' });
+  library.change('gone', { name: 'Nobody' });
+  library.save('New', 'NRKBBQRN');
+  deepEqual(summary(new SetupLibrary(storage)), [
+    'First RNBQKBNR', 'Big cannon BBNNRRKQ', 'Third BKNNQBRR', 'New NRKBBQRN',
+  ]);
+  equal(new SetupLibrary(storage).defaultSetup()?.name, 'Big cannon');
 });

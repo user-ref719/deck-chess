@@ -4,9 +4,10 @@
     isOnlineAvailable: boolean;
     ononline: () => void;
     onlocal: () => void;
+    ondecks: () => void;
   }
 
-  const { isOnlineAvailable, ononline, onlocal }: Props = $props();
+  const { isOnlineAvailable, ononline, onlocal, ondecks }: Props = $props();
 </script>
 
 <main class="card">
@@ -20,6 +21,10 @@
     <button onclick={onlocal}>
       <strong>Play on this device</strong>
       Two players take turns on one screen.
+    </button>
+    <button onclick={ondecks}>
+      <strong>My decks</strong>
+      Build setups in advance and look after the saved ones.
     </button>
   </div>
 </main>
