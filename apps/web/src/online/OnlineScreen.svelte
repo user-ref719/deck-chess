@@ -107,6 +107,7 @@
   <JoinForm
     {network}
     {memory}
+    roomId={roomId ?? ''}
     setupMinutes={invitedFor}
     error={view?.problem && problemText(view.problem)}
     onjoin={playerName => roomId && enter({ how: 'join', playerName, roomId })}

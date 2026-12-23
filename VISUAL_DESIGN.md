@@ -106,7 +106,7 @@ Reference size 1280 × 800.
 └ Free software, GPL-3.0. Source and credits                          ┘
 ```
 
-- **Header:** padding 8 / 24, gap 28 (18 on phones), links in `--text-2`, not underlined. It stands on every screen without a board. Screens with a board have the score line or a heading there, 44 high, with the sound switch in the corner.
+- **Header:** padding 8 / 24, gap 28 (18 on phones), links in `--text-2`, not underlined. It stands on every screen without a board. Screens with a board have the score line or a heading there, 44 high, with the sound switch in the corner. Up to 480 wide the links stand in a second row below the name, because they do not fit next to it.
 - **Main area:** padding 16 / 24 / 24; board and panel are centred as a pair, aligned at the top. The board shrinks with the window, so that board and panel stay visible without scrolling at 1280 × 800.
 - **Board:** a picture, not playable. Top row face-down cards, bottom row `RKBNQBRN`.
 - **Panel text:** "Both players arrange their back rank in secret. The rest is normal chess."
@@ -116,12 +116,12 @@ Reference size 1280 × 800.
 | --- | --- | --- | --- | --- |
 | Opponent | Friend, Computer, Same device | 3 | Friend | always |
 | Your name | text field | – | last name | Friend |
-| Level | 1 to 8 (1 to 5 until the new levels exist) | 4 | last level | Computer |
+| Level | 1 to 8 | 4 | last level | Computer |
 | Games in the series | Free, 4, 6, 8 | 4 | 4 | always |
 | Minutes + seconds per move | 3 + 2, 5 + 3, 10 + 0, 10 + 5, 15 + 10, 30 + 20 | 3 | 5 + 3 | Friend |
-| Time to build a setup | 1 min, 2 min, 5 min | 3 | 1 min | Friend, once it exists |
+| Time to build a setup | 1 min, 2 min, 5 min | 3 | 1 min | Friend |
 
-- The eight levels stand in two rows of four; the five of today stand in one row, because a fifth one alone in a second row looks like a mistake. The name of the chosen level stands on the right of the label.
+- The eight levels stand in two rows of four. The name of the chosen level stands on the right of the label.
 - Explanations of a choice (15, `--text-2`) stand directly below its group. An unfinished match or room stands above the first group, with a button to go on.
 - **Main button:** "Create a link" (Friend), "Play" (Computer), "Start" (Same device).
 - **Below 1024 wide:** one column. Instead of the whole board only a strip of two rows is shown, the face-down cards above the own back rank; then the panel in full width.
@@ -147,8 +147,10 @@ On wide screens the setups and the own board form the left column (at most 640 w
 
 - The board and the player bars are those of the game screen; nothing jumps when the game begins.
 - The opponent's back rank starts as eight face-down cards. They turn from the a-file to the h-file as seen on the screen from left to right: horizontal scale from 1 to 0 with the card, then 0 to 1 with the piece, 320 ms per card, each card 90 ms after the one before. The whole reveal takes 950 ms.
-- Both kings' squares have `--king-mark` until White's clock starts.
-- "White's clock starts in 8 s" stands in a panel, text 17, number bold on the right.
+- On one device nobody has seen both setups, so both back ranks turn over at the same time.
+- As soon as a move is made, all cards are gone; nobody has to wait for them. The computer's first move comes after the reveal.
+- Both kings' squares have `--king-mark` until White's clock starts, and without clocks until the first move.
+- "White's clock starts in 8 s" stands in the panel with the buttons, text 17, number bold on the right.
 - With `prefers-reduced-motion` the pieces appear at once.
 
 ## 8. Other screens
@@ -157,3 +159,5 @@ Game, analysis, decks, series summary, invitation and error screens keep their l
 
 - On phones the board of a game is as wide as the screen, without the page margin, so that the squares are easy to hit. Panels keep the margin.
 - Phones are screens up to 800 wide; there the column moves below the board.
+- **How to play:** a panel 520 wide with four short parts, each with a picture made of the same squares and pieces as the boards. The castling examples show the two lower ranks before and after the move, side by side, on phones below each other.
+- **Icon:** a face-down card on a light square. **Link preview:** 1200 × 630, name and one sentence on the left, the board of the home screen on the right.

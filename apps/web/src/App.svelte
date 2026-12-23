@@ -9,6 +9,7 @@
   import { freshMatch } from './computer/savedMatch.ts';
   import CreditsScreen from './CreditsScreen.svelte';
   import DecksScreen from './DecksScreen.svelte';
+  import HelpScreen from './HelpScreen.svelte';
   import HomeScreen from './home/HomeScreen.svelte';
   import { ChoiceMemory, type GameChoices, type Opponent } from './home/newGame.ts';
   import LocalScreen from './LocalScreen.svelte';
@@ -39,7 +40,7 @@
   const address = readAddress(location.search);
   let isMuted = $state(memory.isMuted);
   let roomId = $state(address.roomId);
-  let screen = $state<Screen>(address.roomId ? 'online' : (address.page ?? 'home'));
+  let screen = $state<Screen>(address.page ?? (address.roomId ? 'online' : 'home'));
   /** What was chosen on the home screen for the game that is played now. */
   let choices = $state.raw(choiceMemory.choices);
   let opponent = $state<Opponent>();
@@ -122,6 +123,8 @@
   <DecksScreen {library} />
 {:else if screen === 'analysis'}
   <AnalysisScreen {memory} {sounds} {liveGames} />
+{:else if screen === 'help'}
+  <HelpScreen invitation={address.roomId && roomAddress(address.roomId, address.setupMinutes)} />
 {:else if screen === 'credits'}
   <CreditsScreen />
 {:else}
