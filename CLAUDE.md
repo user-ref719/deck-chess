@@ -15,6 +15,7 @@ Read this file and `DESIGN.md` at the start of every session.
 ## Source of truth
 
 - `DESIGN.md` is the single source of truth. If a rule or design decision changes, update `DESIGN.md` first, then the code.
+- Every job that touches the interface follows `VISUAL_DESIGN.md`.
 - Use only the libraries named in `DESIGN.md`. If another package is needed, explain why and ask before adding it.
 
 ## How to work

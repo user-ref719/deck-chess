@@ -85,7 +85,7 @@ Two players meet in a room created through an invite link and play as many games
 - The series ends early as soon as one player leads by more points than there are games left. If the score is level after the last game, the series is drawn.
 - After a game, the next setup phase starts when both players have pressed "Next game", or after 30 seconds.
 - Abandoning a game (resigning, or staying away until the opponent claims the win) loses that game only. A separate "Leave the series" button, which asks for confirmation, ends the whole series: the opponent wins it, whatever the score is. A game that is running at that moment is lost by resignation.
-- The files on which the own king has already started are marked and blocked, with a short explanation. The files used by the opponent's king are visible too.
+- The files on which the own king has already started are blocked, with a short explanation, and marked as long as the king is in hand. The files used by the opponent's king are visible too: they are struck through below the opponent's earlier setups.
 - The previous setup is already on the board, but its king is back in the pocket.
 - "Random" obeys the king rule; "Classical" is disabled if the king rule forbids it; saved setups that break the rule are greyed out and cannot be loaded.
 - When the setup phase runs out, these are tried in order: the player's default setup, the mirror image of the previous setup, a random setup that obeys the king rule.
@@ -110,21 +110,24 @@ Both formats work on one device without the server, with the same rules. The pla
 
 Each player can name and save setups ("decks"). Version 1 has no accounts, so the library is stored in the browser (localStorage). One saved setup can be marked as the default setup, which an online game uses when the setup phase runs out (Sections 3.3 and 3.4). Setups are exported and imported as setup codes.
 
-- **My decks:** a page of its own, reached from the home screen, on which the library is looked after without a game. A new deck is built on the same half board as in the setup phase, with "Random" and "Classical"; it is always shown from White's side. Every deck can be edited (name and pieces), renamed, deleted after a confirmation, made the default, and its code can be copied. A pasted code opens as a new deck, which only needs a name.
+- **My decks:** a page of its own (`?decks`), reached from the header, on which the library is looked after without a game. A new deck is built on the same half board as in the setup phase, with "Random" and "Classical"; it is always shown from White's side. Every deck can be edited (name and pieces), renamed, deleted after a confirmation, made the default, and its code can be copied. A pasted code opens as a new deck, which only needs a name.
 - **Saving played setups:** next to every setup listed from an earlier game there is a "Save" button, for the own setups and the opponent's alike. They are listed in three places: in the setup phase (Section 3.1), with the result of a game, and in the summary of a series. One press saves the setup under the player's name and the number of the game, for example "Boris, game 2"; it can be renamed later. If the library already contains the setup, the button says "Saved".
 - **Only revealed setups** can be saved this way. While the second player builds on one device, the buttons do not tell what the first player has just saved (Section 3.5).
 
 ## 4. Interface and look
 
-The look follows Lichess: plain, dark theme by default, the board at the centre, no decoration.
+Colours, type, sizes and the layout of the screens are defined in [VISUAL_DESIGN.md](VISUAL_DESIGN.md). This section says what the screens do. In the code, all colours and sizes stand in one file, `apps/web/src/theme.css`.
 
 - **Board:** Chessground, Lichess's own board component. Dragging, last-move highlight, move destinations, premoves and arrows come ready.
-- **Piece and board themes:** open-source Lichess sets (for example the cburnett pieces and the brown or blue board). Each set's licence is checked and credited on the site.
+- **Pieces:** the open-source set cburnett. The licence of everything that comes from others, also of the font and the sounds, is checked and credited on the page "Source and credits" (`?credits`), to which the footer of every screen leads.
 - **Game screen:** board on the left; on the right the two clocks with the move list between them, and resign/draw buttons below. When a draw can be claimed (Section 2.4), the draw button becomes "Claim draw". On phones the clocks move above and below the board.
 - **Browsing through the moves:** Section 4.2.
-- **Home screen:** five choices, playing online with a friend, playing against the computer (Section 8.3), playing on the same device, "My decks" (Section 3.6) and "Analysis board" (Section 4.4). All but the first work without the server.
+- **Header:** the screens without a board have a header with links to the home screen, "My decks" (Section 3.6) and "Analysis board" (Section 4.4). Screens with a board have the score line instead; their way back is "Start page" in the footer.
+- **Home screen:** a panel on which every new game is set up at once, next to the picture of a board. The opponent is a friend, the computer (Section 8.3) or somebody on the same device (Section 3.5); the format, the time control and the level are chosen in the same place. Only playing with a friend needs the server; if this copy of the site knows none, that choice is switched off and the page says so.
+    - The last choices and the name are remembered in this browser.
+    - **Nothing is lost:** a room in which the player was less than 30 minutes ago (the server closes unused rooms after that time), a running online game and a match against the computer are offered above the choices, to go on with. If a game or a series against the computer is not over, a new match asks first.
 - **Score line:** a narrow line above the setup and game screens shows the number of the game and the score, for example "Game 2 of 4 · Anna 1 – 0 Boris".
-- **Setup screen:** the board shows only the player's own half; the 8 pieces wait in a pocket under the board and are dragged onto the back rank. Next to it: "Random", "Classical", "Saved setups" and "Ready" buttons. From the second game on, the opponent's earlier setups stand above the board (Section 3.1); files forbidden by the king rule are hatched. Unusual choices (same-colour bishops, king not between rooks) get a small informational note, never a warning.
+- **Setup screen:** the board shows only the player's own half; the 8 pieces wait in a pocket and are dragged onto the back rank, or pressed there one after the other. A piece on the board goes back when it is dragged off, or selected and sent back with "Take back". Further buttons: "My decks" (the saved setups, codes and saving), "Random", "Classical" and "Ready". From the second game on, the opponent's earlier setups stand above the board (Section 3.1), the two latest ones at first; files forbidden by the king rule are hatched while the king is in hand. The opponent is always called by name. Unusual choices (same-colour bishops, king not between rooks) get a small informational note, never a warning.
 - **Castling hints:** when the king is selected, the destination of every legal castling move and the square the rook will land on are highlighted, so players learn the rule by seeing it.
 - **Claiming a draw:** the draw button becomes "Claim draw" whenever the player to move has a valid claim (Section 2.4). If the position on the board already qualifies, one click ends the game. Otherwise the click highlights only the moves that would create a qualifying position; choosing one claims the draw without playing the move, and clicking anywhere else cancels. An invalid claim is therefore impossible in the UI; the server rejects one without a time penalty.
 - **Reveal moment:** both setups appear at the same time with a short animation. This is the one "show" moment, carrying the excitement of the hidden setup.
@@ -161,7 +164,7 @@ As on Lichess, every position of a game can be looked at again: online, on one d
 - **Four buttons** stand directly above the move list: to the start, one move back, one move forward, to the end. The start is the position before the first move.
 - **Keyboard:** left and right arrow go one move back and forward, the up arrow goes to the start and the down arrow to the end. While something is being typed, the arrows belong to the text field.
 - **Move list:** pressing a move shows the position after it. The move whose position is shown is highlighted and stays in view.
-- **During the game**, no piece can be moved in an earlier position. The board then loses most of its colour and gets an orange frame, and "Earlier position" stands between the buttons.
+- **During the game**, no piece can be moved in an earlier position. The board then loses most of its colour and gets a yellow frame, and "Earlier position" stands between the buttons.
 - **Back to the game:** as soon as a move is made, by either player, the board shows the latest position again. The end of a game without a move, for example by resignation, leaves the board where it is.
 - **Nothing else changes:** the clocks run on, and resigning, offering, accepting and claiming a draw work as usual. If a draw is claimed, the board first returns to the latest position.
 - **On phones**, the buttons and the move list stand between the board and the other buttons, the list as a single line that can be scrolled sideways. A pressed move and the board are thus always visible together.
@@ -188,7 +191,7 @@ When a game is over, online, on one device or against the computer, a chess engi
 
 A board on which one person moves the pieces of both sides, with the engine next to it.
 
-- **Opening it:** from the home screen, with two setup codes, a FEN or a PGN; from a finished game with "Analyse"; or through a link. From a PGN the main line is taken, without its variations. What cannot be read gets an explanation.
+- **Opening it:** from the header (`?analysis`), with two setup codes, a FEN or a PGN; from a finished game with "Analyse"; or through a link. From a PGN the main line is taken, without its variations. What cannot be read gets an explanation.
 - **Moves:** every legal move can be played, for both sides. A different move in an earlier position starts a variation; nothing that was there is lost. The move list shows variations in brackets. Buttons, arrow keys and sounds work as in Section 4.2.
 - **Engine:** it looks at the position on the board and shows the evaluation bar, the score, the depth and the three best continuations, whose first moves can be pressed to play them. It stops after 30 seconds per position. It can be switched off, and the browser remembers that.
 - **Link:** the page's address always describes what is shown: the starting position, the moves of the line that is being looked at, which of its positions is on the board, and the side from which it is seen. "Copy link" copies it; whoever opens it sees the same position and can go through the same line. Other variations are not part of the link. The FEN can be copied too.
@@ -221,7 +224,8 @@ Why these choices:
 
 ```
 deck-chess/
-  DESIGN.md
+  DESIGN.md               # what the site does
+  VISUAL_DESIGN.md        # how it looks
   CLAUDE.md
   package.json            # pnpm workspace root
   packages/
@@ -318,6 +322,7 @@ The rules engine is written first, and no UI work starts until its tests pass. T
 13. **Fair play test:** while an online game is running, no engine is started, none keeps running and no score is on the page, neither in the tab with the game nor in another tab of the same browser. The analysis board does not open.
 14. **Analysis board tests:** setup codes, FEN, PGN and links, also unreadable ones; variations; switching the engine off.
 15. **Computer opponent tests:** the function that chooses the setup never gets the player's new setup, and the choice is the same whatever the player builds; the king rule over whole series, the frequency of files and mirror images, the preference for the side of the player's king; the shortest and the longest time for a move, also with a slow engine; taking back, claiming, reloading in every phase and damaged storage. Levels 2 to 4 beat the one below in a few games with the real engine, and level 1 loses against the simulated beginner; level 5, whose games take minutes, is compared only in the measurement of Section 8.3. An end-to-end test plays on a phone, reloads the page, finishes a game and checks that nothing gives a score away while it is running and that an online game closes the match.
+16. **Tests of the look:** a unit test calculates the contrast of every text with its background from `theme.css`. End-to-end tests check that the home screen offers every option on a computer and on a phone, remembers the choices, leads back into rooms and matches, asks before it replaces a match, and switches "Friend" off without a server; and that all licences are on their page.
 
 Tests run automatically on every push (GitHub Actions). No new feature is added while a test is red.
 
@@ -335,7 +340,7 @@ Eight stages, each built on the previous one. A stage is not left until its exit
     - Exit: secrecy and clock tests pass; a full game is played between two different devices.
 5. **Free play and series.** Unlimited rematches and series of 4, 6 or 8 games with the king rule (Section 3), online and on one device.
     - Exit: the end-to-end tests pass for both formats.
-6. **Polish and launch.** Lichess-style theme, phone layout, sounds, browsing through the moves, the page for decks, reveal animation, PGN download, deployment.
+6. **Polish and launch.** Phone layout, sounds, browsing through the moves, the page for decks, deployment. Then the look of VISUAL_DESIGN.md with the new home screen, and after it: reveal animation, a page that explains the game, a choice of the time to build, eight levels of the computer, PGN download, icon and link preview.
     - Exit: one evening of games with friends runs without problems.
 7. **Engine and analysis.** Fairy-Stockfish in the browser, analysis of finished games, analysis board (Sections 4.3, 4.4 and 5.3).
     - Exit: tests 11–14 of Section 6 pass.
@@ -365,7 +370,7 @@ No real money is ever involved; only in-app points and time. Details (bidding wi
 
 ### 8.3 Playing against the computer
 
-One person plays against the engine of Section 5.3, in the own browser and without the game server. It is reached from the home screen with "Play against the computer".
+One person plays against the engine of Section 5.3, in the own browser and without the game server. It is set up on the home screen.
 
 **The match**
 
@@ -376,7 +381,7 @@ One person plays against the engine of Section 5.3, in the own browser and witho
 - **Take back** leads to the position before the player's own last move, so it removes the computer's answer as well. It also works while the computer is thinking. It can be pressed as often as there are own moves. A finished game stays finished.
 - **Draws:** the player can claim one as in Section 2.4. There are no draw offers. The computer claims a draw when it may and does not think that it is better.
 - **No help during the game:** as long as a game is running, the page shows no score, no evaluation bar and no best move, and the analysis of the earlier games pauses, which also leaves the whole device to the opponent. After the game everything of Section 4.3 is there.
-- **Reloading:** the match is kept in localStorage after every move, and the page's address (`?computer`) leads back to it. It goes on where it was, also when it is opened from the home screen later. A new match with another level or format can be started whenever neither a game nor a series is running. If two tabs show the match, both follow it.
+- **Reloading:** the match is kept in localStorage after every move, and the page's address (`?computer`) leads back to it. It goes on where it was, also from the home screen, which offers "Go on". "New match" leads to the home screen whenever neither a game nor a series is running. A new match set up there while one is still running asks before it takes its place. If two tabs show the match, both follow it.
 - **Online games:** while an online game is running in this browser, the match is closed in every tab, for the reason given in Section 4.3. The page says why and leads back to the online game; afterwards the match opens again by itself.
 - **If the engine cannot be loaded**, the page says so and offers to try again; the match is not lost.
 

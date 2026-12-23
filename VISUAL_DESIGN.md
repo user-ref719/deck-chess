@@ -35,6 +35,21 @@ All sizes are CSS pixels.
 | Light square | `#f0d9b5` | |
 | Dark square | `#b58863` | |
 
+Further colours, for what the table above does not cover:
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--raised-hover` | `#315247` | Hover of options and buttons inside a panel |
+| `--primary-hover` | `#b53828` | Hover of the main button |
+| `--error` | `#f7a898` | Errors, "disconnected" |
+| `--alert` | `#6b4213` | Background of the line about a lost connection |
+| `--earlier` | `#e9b44c` | "Earlier position" and the frame of the board |
+| `--mistake`, `--blunder` | `#f0b429`, `#ff9c8f` | Judgements of the analysis |
+| `--low-time` | `#f2a65a` | Background of a running clock below 20 seconds, with `--on-selected` |
+| `--bar-dark`, `--bar-light`, `--bar-unknown`, `--bar-middle` | `#0a1512`, `#f3ead8`, `#48635a`, `#c9812f` | Evaluation bar and graph |
+
+- The clock of the player to move has the colours of a selected option.
+- The best move, castling and draw claims are shown in green on the board; files forbidden for the king are hatched in red.
 - Text has a contrast of at least 4.5:1 against its background. This also holds for new colours that this table does not name (errors, warnings, "Earlier position", analysis judgements).
 - Colour is never the only sign: a used file is also struck through, a selected option is also marked for screen readers.
 
@@ -50,6 +65,8 @@ One family everywhere: **Figtree** (SIL Open Font License), served with the site
 | Navigation, options, explanations in a panel | 15 | 400 / 600 |
 | Labels above groups | 14 | 400 |
 | File letters, footer | 13 | 400 |
+| Clocks of the game | 28 | 700 |
+| Number in the evaluation bar, which is only 30 wide | 11 | 700 |
 
 Line height is 1.5 for running text and 1.2 for single lines. Clocks and countdowns use tabular figures.
 
@@ -66,7 +83,7 @@ Line height is 1.5 for running text and 1.2 for single lines. Clocks and countdo
 | Label to its group | 6 |
 | Page margin | 24; 16 on phones |
 
-- Everything that can be pressed is at least 44 high and 44 wide.
+- Everything that can be pressed is at least 44 high and 44 wide. Exceptions: links inside running text, and the moves in the move list, which are 32 high for a mouse and 44 for a finger.
 - Keyboard focus: outline of 3 in `--selected`, offset 3.
 - A piece fills 92 % of its square.
 - A face-down card fills 72 % of its square, centred, radius 4, plain `--primary`.
@@ -89,7 +106,7 @@ Reference size 1280 × 800.
 └ Free software, GPL-3.0. Source and credits                          ┘
 ```
 
-- **Header:** padding 8 / 24, gap 28, links in `--text-2`, not underlined.
+- **Header:** padding 8 / 24, gap 28 (18 on phones), links in `--text-2`, not underlined. It stands on every screen without a board. Screens with a board have the score line or a heading there, 44 high, with the sound switch in the corner.
 - **Main area:** padding 16 / 24 / 24; board and panel are centred as a pair, aligned at the top. The board shrinks with the window, so that board and panel stay visible without scrolling at 1280 × 800.
 - **Board:** a picture, not playable. Top row face-down cards, bottom row `RKBNQBRN`.
 - **Panel text:** "Both players arrange their back rank in secret. The rest is normal chess."
@@ -104,9 +121,11 @@ Reference size 1280 × 800.
 | Minutes + seconds per move | 3 + 2, 5 + 3, 10 + 0, 10 + 5, 15 + 10, 30 + 20 | 3 | 5 + 3 | Friend |
 | Time to build a setup | 1 min, 2 min, 5 min | 3 | 1 min | Friend, once it exists |
 
+- The eight levels stand in two rows of four; the five of today stand in one row, because a fifth one alone in a second row looks like a mistake. The name of the chosen level stands on the right of the label.
+- Explanations of a choice (15, `--text-2`) stand directly below its group. An unfinished match or room stands above the first group, with a button to go on.
 - **Main button:** "Create a link" (Friend), "Play" (Computer), "Start" (Same device).
 - **Below 1024 wide:** one column. Instead of the whole board only a strip of two rows is shown, the face-down cards above the own back rank; then the panel in full width.
-- **Footer:** one line, `--label`, padding 10 / 24 / 14. It is the same on every screen.
+- **Footer:** one line, `--label`, padding 10 / 24 / 14. It is the same on every screen, and on all but this one it ends with a link "Start page" on the right.
 
 ## 6. Setup screen
 
@@ -115,12 +134,12 @@ Reference size 390 × 844, padding 16, gap 14, from top to bottom:
 1. **Status line:** game number left (15, `--label`), score in the middle (17 / 700), countdown right (15 / 700, `--on-selected` on `--selected`, padding 5 / 10, radius 5).
 2. **Opponent's earlier setups**, newest first, each with a label such as "Boris, game 2" and its "Save" button. A setup is a strip of eight squares over the full width, so that its files stand exactly above those of the own board. The square of the king has `--king-mark`. The newest strip has full strength, older ones 70 % opacity.
 3. **File letters** a to h under the strips. Files that the opponent's king has used are struck through in `--used-file`. Below: "Boris can't put the king on b or h again." Only in a series.
-4. **Own setup:** label "Your setup", then two rows, pawns and back rank. Files forbidden for the own king stay hatched while the king is in hand.
-5. **Pocket:** panel with padding 10 / 14; pieces of 52 on a light square. When only one piece is left, a short text stands next to it, for example "Place your king. You can't use a or g again." An empty pocket takes no space.
+4. **Own setup:** label "Your setup", on the right "You play Black" once that is known, then two rows, pawns and back rank. While a piece on the board is selected, a button "Take back" stands on the right instead. Files forbidden for the own king stay hatched while the king is in hand.
+5. **Pocket:** panel with padding 10 / 14; pieces of 52 on a light square, more than five in two rows. When only one piece is left, a short text stands next to it, for example "Place your king. You can't use a or g again." An empty pocket takes no space.
 6. **Secondary buttons** in one row of three: My decks, Random, Classical.
 7. **Main button:** Ready, disabled until all eight pieces stand.
 
-Items 6 and 7 stand at the bottom of the screen. With more than two earlier setups the two newest are shown, the others after "Show earlier".
+Notes about the setup (15, `--text-2`) stand below the pocket, everything else (whether the opponent is ready, the own earlier setups, "Leave the series") below them. Items 6 and 7 stand at the bottom of the screen and stay there while the rest is scrolled. With more than two earlier setups the two newest are shown, the others after "Show earlier".
 
 On wide screens the setups and the own board form the left column (at most 640 wide), the pocket and the buttons the right one (340).
 
@@ -135,3 +154,6 @@ On wide screens the setups and the own board form the left column (at most 640 w
 ## 8. Other screens
 
 Game, analysis, decks, series summary, invitation and error screens keep their layout and take over colours, type and shapes from this file. "Resign" and "Leave the series" are secondary buttons.
+
+- On phones the board of a game is as wide as the screen, without the page margin, so that the squares are easy to hit. Panels keep the margin.
+- Phones are screens up to 800 wide; there the column moves below the board.
