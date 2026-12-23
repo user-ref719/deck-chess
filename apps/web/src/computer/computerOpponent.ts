@@ -6,10 +6,10 @@ import { type Level, STRENGTHS } from './levels.ts';
 import { chooseMove, type MoveChoice } from './moveChoice.ts';
 
 /** An answer that came sooner would look as if nobody had thought about it. It is drawn between these two. */
-export const SHORTEST_PAUSE_MS = 600;
-export const LONGEST_PAUSE_MS = 1200;
+const SHORTEST_PAUSE_MS = 600;
+const LONGEST_PAUSE_MS = 1200;
 /** On a very slow device the engine may miss its own time limit. Then the best move so far has to do. */
-export const LATEST_ANSWER_MS = 1800;
+const LATEST_ANSWER_MS = 1800;
 
 export interface PositionToAnswer {
   startFen: string;
