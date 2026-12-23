@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { RoomState } from 'server/protocol';
-  import CopyPgnButtons from '../CopyPgnButtons.svelte';
+  import PgnButtons from '../PgnButtons.svelte';
   import NextStep from './NextStep.svelte';
   import type { OnlineRoom, OnlineView } from './onlineRoom.ts';
   import { ticks } from './ticks.svelte.ts';
@@ -20,5 +20,5 @@
     now={time.now}
     onrequest={request => onlineRoom.request(request)}
   />
-  <CopyPgnButtons games={view.games} />
+  <PgnButtons games={view.games} />
 </main>

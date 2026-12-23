@@ -99,6 +99,14 @@ test('a whole series of 4 games, with a forbidden king file and a lost connectio
       '[Round "3"]\n[White "Anna"]',
       '[Round "4"]\n[White "Boris"]',
     ]);
+    const all = await anna.download('Download all games as one PGN file');
+    expect(all.name).toMatch(/^deck-chess-\d{4}-\d\d-\d\d-4-games\.pgn$/);
+    expect(all.text).toBe(await copied(anna));
+    expect(await anna.download('Download all')).toEqual(all);
+    const last = await anna.download('Download PGN');
+    expect(last.name).toMatch(/-game-4\.pgn$/);
+    expect(all.text.endsWith(last.text)).toBe(true);
+    expect(last.text.match(/\[Round "\d"\]/g)).toEqual(['[Round "4"]']);
   });
 
   await test.step('the rematch is a new series', async () => {

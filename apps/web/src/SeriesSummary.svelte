@@ -3,6 +3,7 @@
   import type { HistoryEntry } from 'server/protocol';
   import type { AnalysesView } from './analysis/gameAnalyses.ts';
   import StartEvaluation from './analysis/StartEvaluation.svelte';
+  import DownloadGamesButton from './DownloadGamesButton.svelte';
   import { END_REASONS } from './gameText.ts';
   import { type PlayerNames, pointsText } from './seriesText.ts';
   import SaveSetupButton from './SaveSetupButton.svelte';
@@ -39,12 +40,17 @@
       </li>
     {/each}
   </ol>
+  <DownloadGamesButton {games} label="Download all games as one PGN file" />
 </section>
 
 <style>
   section {
     width: min(100% - 2 * var(--page-margin), 960px);
     margin: 24px auto 0;
+  }
+
+  section > :global(button) {
+    justify-self: center;
   }
 
   h2 {

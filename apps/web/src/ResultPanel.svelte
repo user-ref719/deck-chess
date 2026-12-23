@@ -2,7 +2,7 @@
   import type { Outcome } from 'rules';
   import type { HistoryEntry } from 'server/protocol';
   import type { Snippet } from 'svelte';
-  import CopyPgnButtons from './CopyPgnButtons.svelte';
+  import PgnButtons from './PgnButtons.svelte';
   import GameSetups from './GameSetups.svelte';
   import { endText, scoreText } from './gameText.ts';
   import type { PlayerNames } from './seriesText.ts';
@@ -35,7 +35,7 @@
   {@render next()}
   {@render analysis()}
   <GameSetups {library} {games} {names} />
-  <CopyPgnButtons {pgn} {games} />
+  <PgnButtons {pgn} {games} />
   {@render footer?.()}
 </section>
 
