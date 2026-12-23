@@ -1,6 +1,8 @@
 <script lang="ts">
   import { colorOf, scoreOf } from 'rules';
   import type { HistoryEntry } from 'server/protocol';
+  import type { AnalysesView } from './analysis/gameAnalyses.ts';
+  import StartEvaluation from './analysis/StartEvaluation.svelte';
   import { END_REASONS } from './gameText.ts';
   import { type PlayerNames, pointsText } from './seriesText.ts';
   import SaveSetupButton from './SaveSetupButton.svelte';
@@ -11,22 +13,27 @@
     library: SetupLibrary;
     games: readonly HistoryEntry[];
     names: PlayerNames;
+    analyses: AnalysesView;
   }
 
-  const { library, games, names }: Props = $props();
+  const { library, games, names, analyses }: Props = $props();
 </script>
 
 <section class="panel" aria-label="Summary of the series">
   <h2><span>{names[0]}</span><span>{names[1]}</span></h2>
   <ol>
     {#each games as game, index (index)}
+      {const review = $derived(analyses.reviews.get(game.pgn))}
       <li>
         <SetupStrip code={game.setups[0]} color={colorOf(0, game.white)} />
         <strong>{scoreOf([game]).map(pointsText).join(' – ')}</strong>
         <SetupStrip code={game.setups[1]} color={colorOf(1, game.white)} />
         <div>
           <SaveSetupButton {library} code={game.setups[0]} playerName={names[0]} gameNumber={index + 1} />
-          <span>Game {index + 1} · {END_REASONS[game.reason]}</span>
+          <span>
+            Game {index + 1} · {END_REASONS[game.reason]}
+            {#if review}<br /><StartEvaluation {review} />{/if}
+          </span>
           <SaveSetupButton {library} code={game.setups[1]} playerName={names[1]} gameNumber={index + 1} />
         </div>
       </li>

@@ -1,0 +1,30 @@
+name: Engine
+
+# Compiles the chess engine from its source and checks that the compiled files in the repository are the result.
+on:
+  push:
+    paths:
+      - packages/engine/**
+      - .github/workflows/engine.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: packages/engine/build.sh "$RUNNER_TEMP/built"
+      # So that a different result can be looked at or put into the repository.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: engine
+          path: ${{ runner.temp }}/built
+      - run: |
+          for file in fairy-stockfish.js fairy-stockfish.wasm; do
+            cmp "$RUNNER_TEMP/built/$file" "packages/engine/built/$file"
+          done

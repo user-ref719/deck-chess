@@ -5,9 +5,10 @@
     ononline: () => void;
     onlocal: () => void;
     ondecks: () => void;
+    onanalysis: () => void;
   }
 
-  const { isOnlineAvailable, ononline, onlocal, ondecks }: Props = $props();
+  const { isOnlineAvailable, ononline, onlocal, ondecks, onanalysis }: Props = $props();
 </script>
 
 <main class="card">
@@ -25,6 +26,10 @@
     <button onclick={ondecks}>
       <strong>My decks</strong>
       Build setups in advance and look after the saved ones.
+    </button>
+    <button onclick={onanalysis}>
+      <strong>Analysis board</strong>
+      Try out moves for both sides with the help of a chess engine.
     </button>
   </div>
 </main>

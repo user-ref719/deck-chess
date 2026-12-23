@@ -1,6 +1,7 @@
 import { deepEqual } from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { parseUciMove } from 'rules';
+import { LiveGames } from '../../src/analysis/liveGames.ts';
 import type { Clocks, GameResult, GameStart, HistoryEntry, RoomState, ServerMessage } from 'server/protocol';
 import { type Entry, OnlineRoom } from '../../src/online/onlineRoom.ts';
 import { PlayerMemory } from '../../src/online/playerMemory.ts';
@@ -55,6 +56,7 @@ const enter = async (entry: Entry, ...messages: ServerMessage[]) => {
     memory: new PlayerMemory(undefined),
     sounds: { play: cues => void played.push(...cues.map(({ sound, at }) => (at === 0 ? sound : `${sound}@${at.toFixed(2)}`))) },
     defaultSetup: () => undefined,
+    liveGames: new LiveGames(undefined, network),
     onchange: () => {},
   });
   await network.acceptNext();

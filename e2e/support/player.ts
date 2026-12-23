@@ -36,6 +36,11 @@ export class Player {
     return player;
   }
 
+  /** The same person opens the site once more in the same browser. */
+  async openTab(): Promise<Player> {
+    return Player.open(await this.page.context().newPage(), this.name);
+  }
+
   button(name: string | RegExp): Locator {
     return this.page.getByRole('button', { name, exact: true });
   }

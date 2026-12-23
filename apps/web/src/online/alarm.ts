@@ -1,11 +1,11 @@
-import type { Network } from './network.ts';
+import type { Clock } from './network.ts';
 
 /** One call in the future. Setting it again replaces the earlier call. */
 export class Alarm {
-  readonly #network: Pick<Network, 'after'>;
+  readonly #network: Pick<Clock, 'after'>;
   #cancel: (() => void) | undefined;
 
-  constructor(network: Pick<Network, 'after'>) {
+  constructor(network: Pick<Clock, 'after'>) {
     this.#network = network;
   }
 

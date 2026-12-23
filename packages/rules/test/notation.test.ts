@@ -93,3 +93,9 @@ describe('SAN of relative castling', () => {
     throws(() => position.toSan(uci('b1d1')), /Illegal move/);
   });
 });
+
+test('a position knows the number of the next move', () => {
+  const start = Position.fromSetups(CLASSICAL_SETUP, CLASSICAL_SETUP);
+  equal(start.play(uci('e2e4')).fullmoves, 1);
+  equal(start.play(uci('e2e4')).play(uci('e7e5')).fullmoves, 2);
+});

@@ -59,6 +59,11 @@ export class Position {
     return this.#chess.halfmoves;
   }
 
+  /** The number of the next move, as it stands in the move list. */
+  get fullmoves(): number {
+    return this.#chess.fullmoves;
+  }
+
   toFen(): string {
     const fields = makeFen(this.#chess.toSetup()).split(' ');
     fields[2] = formatCastlingRights(this.#castlingRights);

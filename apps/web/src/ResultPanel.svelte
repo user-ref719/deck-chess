@@ -18,11 +18,13 @@
     names: PlayerNames;
     /** What comes next and the buttons for it. */
     next: Snippet;
+    /** What the engine says about the game. */
+    analysis: Snippet;
     /** Rarely used buttons at the bottom. */
     footer?: Snippet;
   }
 
-  const { outcome, verdict = '', pgn, library, games, names, next, footer }: Props = $props();
+  const { outcome, verdict = '', pgn, library, games, names, next, analysis, footer }: Props = $props();
 </script>
 
 <section class="panel">
@@ -31,6 +33,7 @@
     <p>{endText(outcome)}{verdict && `. ${verdict}`}</p>
   </div>
   {@render next()}
+  {@render analysis()}
   <GameSetups {library} {games} {names} />
   <CopyPgnButtons {pgn} {games} />
   {@render footer?.()}

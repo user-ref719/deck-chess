@@ -1,0 +1,16 @@
+{
+  "name": "engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "pnpm typecheck && node --test \"test/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "rules": "workspace:*",
+    "typescript": "^7.1.2"
+  }
+}

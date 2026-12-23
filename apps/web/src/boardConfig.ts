@@ -44,6 +44,12 @@ export const castlingHints = (position: Position, selected: BoardKey | undefined
   return hints(landings, new Map(landings.map(({ orig, piece }) => [orig, `castling-${piece.role}`])));
 };
 
+/** Adds the arrow of the engine's best move, below whatever is shown already. */
+export const withBestMove = (known: Hints, position: Position, move: NormalMove): Hints => {
+  const [orig, dest] = shownSquares(position, move);
+  return { ...known, drawable: { autoShapes: [{ orig, dest, brush: 'paleBlue' }, ...(known.drawable?.autoShapes ?? [])] } };
+};
+
 /**
  * Marks every piece that has a claiming move. Arrows show the moves of one piece only, the selected
  * one or the only one there is: with several pieces they would cover the whole board.

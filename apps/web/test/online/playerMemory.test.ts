@@ -53,3 +53,11 @@ test('without storage everything lasts as long as the page', () => {
     equal(memory.seat('one')?.playerToken, 'a');
   }
 });
+
+test('the engine of the analysis board is on until somebody switches it off', () => {
+  const storage = storageWith(new Map());
+  const memory = new PlayerMemory(storage);
+  equal(memory.isEngineOn, true);
+  memory.isEngineOn = false;
+  equal(new PlayerMemory(storage).isEngineOn, false);
+});

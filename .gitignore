@@ -163,3 +163,6 @@ vite.config.ts.timestamp-*
 # Playwright
 test-results/
 playwright-report/
+
+# Compiler and source code that packages/engine/build.sh fetches
+packages/engine/work/

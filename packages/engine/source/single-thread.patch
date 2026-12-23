@@ -1,0 +1,106 @@
+diff --git a/src/search.cpp b/src/search.cpp
+index 35e6d9e..52d2be7 100644
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -1946,6 +1946,10 @@ void MainThread::check_time() {
+     if (--callsCnt > 0)
+         return;
+ 
++#ifdef __EMSCRIPTEN__
++    let_page_act();
++#endif
++
+     // When using nodes, ensure checking rate is not lower than 0.1% of nodes
+     callsCnt = Limits.nodes ? std::min(1024, int(Limits.nodes / 1024)) : 1024;
+ 
+diff --git a/src/search.h b/src/search.h
+index ac2b4b3..ab8e10b 100644
+--- a/src/search.h
++++ b/src/search.h
+@@ -27,6 +27,11 @@
+ 
+ namespace Stockfish {
+ 
++#ifdef __EMSCRIPTEN__
++void let_page_act();  // See browser.cpp
++#endif
++
++
+ class Position;
+ 
+ namespace Search {
+diff --git a/src/thread.cpp b/src/thread.cpp
+index f57d06b..1f7703b 100644
+--- a/src/thread.cpp
++++ b/src/thread.cpp
+@@ -36,12 +36,19 @@ ThreadPool Threads;  // Global object
+ /// Thread constructor launches the thread and waits until it goes to sleep
+ /// in idle_loop(). Note that 'searching' and 'exit' should be already set.
+ 
++#ifndef __EMSCRIPTEN__
+ Thread::Thread(size_t n) :
+     idx(n),
+     stdThread(&Thread::idle_loop, this) {
+ 
+     wait_for_search_finished();
+ }
++#else  // The only thread is the one of the web worker, which does the searching itself
++Thread::Thread(size_t n) :
++    idx(n) {
++    searching = false;
++}
++#endif
+ 
+ 
+ /// Thread destructor wakes up the thread in idle_loop() and waits
+@@ -51,9 +58,11 @@ Thread::~Thread() {
+ 
+     assert(!searching);
+ 
++#ifndef __EMSCRIPTEN__
+     exit = true;
+     start_searching();
+     stdThread.join();
++#endif
+ }
+ 
+ 
+@@ -83,6 +92,12 @@ void Thread::clear() {
+ 
+ void Thread::start_searching() {
+ 
++#ifdef __EMSCRIPTEN__
++    searching = true;
++    search();
++    searching = false;
++    return;
++#endif
+     std::lock_guard<std::mutex> lk(mutex);
+     searching = true;
+     cv.notify_one();  // Wake up the thread in idle_loop()
+@@ -94,6 +109,9 @@ void Thread::start_searching() {
+ 
+ void Thread::wait_for_search_finished() {
+ 
++#ifdef __EMSCRIPTEN__
++    return;
++#endif
+     std::unique_lock<std::mutex> lk(mutex);
+     cv.wait(lk, [&] { return !searching; });
+ }
+diff --git a/src/tt.cpp b/src/tt.cpp
+index 4ae5db5..cade3f6 100644
+--- a/src/tt.cpp
++++ b/src/tt.cpp
+@@ -82,6 +82,11 @@ void TranspositionTable::resize(size_t mbSize) {
+ 
+ void TranspositionTable::clear() {
+ 
++#ifdef __EMSCRIPTEN__
++    std::memset(table, 0, clusterCount * sizeof(Cluster));
++    return;
++#endif
++
+     std::vector<std::thread> threads;
+ 
+     for (size_t idx = 0; idx < Options["Threads"]; ++idx)

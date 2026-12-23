@@ -2,6 +2,7 @@ import { deepEqual, equal } from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { makeUci, parseUciMove } from 'rules';
 import type { Clocks, GameStart, HistoryEntry, RoomState, ServerMessage } from 'server/protocol';
+import { LiveGames } from '../../src/analysis/liveGames.ts';
 import { type Entry, OnlineRoom, type OnlineView } from '../../src/online/onlineRoom.ts';
 import { PlayerMemory } from '../../src/online/playerMemory.ts';
 import { FakeNetwork } from './fakeNetwork.ts';
@@ -46,8 +47,9 @@ const enter = async (entry: Entry, defaultSetup?: string) => {
   const network = new FakeNetwork();
   const memory = new PlayerMemory(undefined);
   const views: OnlineView[] = [];
+  const liveGames = new LiveGames(undefined, network);
   const room = new OnlineRoom(entry, {
-    network, memory, sounds: { play: () => {} }, defaultSetup: () => defaultSetup, onchange: view => void views.push(view),
+    network, memory, liveGames, sounds: { play: () => {} }, defaultSetup: () => defaultSetup, onchange: view => void views.push(view),
   });
   await network.acceptNext();
   const reconnect = async (): Promise<void> => {
@@ -55,7 +57,7 @@ const enter = async (entry: Entry, defaultSetup?: string) => {
     await network.pass(1000);
     await network.acceptNext();
   };
-  return { network, memory, room, reconnect };
+  return { network, memory, liveGames, room, reconnect };
 };
 
 const seated = async (defaultSetup?: string) => {
@@ -239,5 +241,41 @@ describe('the game', () => {
     const { network, room } = await playing();
     room.claimDraw(move('g1f3'));
     deepEqual(network.socket.sent.at(-1), { type: 'draw:claim', uci: makeUci(move('g1f3')) });
+  });
+});
+
+describe('the chess engine stays off during a game', () => {
+  const end: ServerMessage = { type: 'game:end', result: '0-1', reason: 'resignation', pgn: 'the PGN', clocks: CLOCKS };
+
+  test('from the reveal to the result', async () => {
+    const { network, liveGames } = await seated();
+    network.socket.deliver(roomState('setup'));
+    equal(liveGames.isGameRunning, false);
+    network.socket.deliver({ type: 'game:start', ...START, clocks: { ...CLOCKS, startsInMs: 10_000 } });
+    equal(liveGames.runningRoom, 'room1');
+    network.socket.deliver(moveOk('e2e4'));
+    equal(liveGames.isGameRunning, true);
+    network.socket.deliver(end);
+    equal(liveGames.isGameRunning, false);
+  });
+
+  test('also while the connection is lost, until the clocks must have run out', async () => {
+    const { network, liveGames, reconnect } = await playing();
+    await reconnect();
+    equal(liveGames.isGameRunning, true);
+    network.socket.breakOff();
+    await network.pass(9 * 60_000);
+    equal(liveGames.isGameRunning, true);
+    await network.pass(2 * 60_000);
+    equal(liveGames.isGameRunning, false);
+  });
+
+  test('a reload does not end it, but the news that the room is gone does', async () => {
+    const { network, liveGames } = await enter({ how: 'return', seat: { roomId: 'room1', playerToken: 'secret' } });
+    liveGames.note('room1', network.now() + 60_000);
+    network.socket.deliver({ type: 'heartbeat' });
+    equal(liveGames.isGameRunning, true);
+    network.socket.deliver({ type: 'error', code: 'roomNotFound', message: '' });
+    equal(liveGames.isGameRunning, false);
   });
 });

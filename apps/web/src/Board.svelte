@@ -62,6 +62,7 @@
     };
   });
 
+  $effect(() => api?.set({ orientation }));
   $effect(() => showPosition(position));
   $effect(() => api?.set(hints));
 </script>

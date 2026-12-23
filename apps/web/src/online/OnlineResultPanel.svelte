@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { GameResult, RoomState } from 'server/protocol';
+  import type { Snippet } from 'svelte';
   import ResultPanel from '../ResultPanel.svelte';
   import type { SetupLibrary } from '../setupLibrary.ts';
   import OnlineLeaveSeries from './OnlineLeaveSeries.svelte';
@@ -16,16 +17,17 @@
     result: GameResult;
     isLinked: boolean;
     now: number;
+    analysis: Snippet;
     onrequest: (request: RoomRequest) => void;
   }
 
-  const { library, view, room, game, result, isLinked, now, onrequest }: Props = $props();
+  const { library, view, room, game, result, isLinked, now, analysis, onrequest }: Props = $props();
 
   const outcome = $derived(outcomeOf(result));
   const verdict = $derived(outcome.winner && (outcome.winner === game.you ? 'You won!' : 'You lost.'));
 </script>
 
-<ResultPanel {outcome} verdict={verdict ?? ''} pgn={result.pgn} {library} games={view.games} names={namesIn(room)}>
+<ResultPanel {outcome} verdict={verdict ?? ''} pgn={result.pgn} {library} games={view.games} names={namesIn(room)} {analysis}>
   {#snippet next()}
     <NextStep {view} {room} {isLinked} {now} {onrequest} />
   {/snippet}

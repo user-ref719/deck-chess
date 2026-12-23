@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import { analyseGames } from '../analysis/gameAnalyses.svelte.ts';
+  import type { LiveGames } from '../analysis/liveGames.ts';
   import { showTopOfPage } from '../page.ts';
   import ScoreLine from '../ScoreLine.svelte';
   import SeriesSummary from '../SeriesSummary.svelte';
@@ -20,16 +22,19 @@
     library: SetupLibrary;
     memory: PlayerMemory;
     sounds: Sounds;
+    liveGames: LiveGames;
     /** The room in the page's address, if there is one. */
     roomId: string | undefined;
     /** The player has a seat in this room now, so the page's address should lead there. */
     onenter: (roomId: string) => void;
   }
 
-  const { network, library, memory, sounds, roomId, onenter }: Props = $props();
+  const { network, library, memory, sounds, liveGames, roomId, onenter }: Props = $props();
 
   let onlineRoom = $state.raw<OnlineRoom>();
   let view = $state.raw<OnlineView>();
+  // svelte-ignore state_referenced_locally: it stays the same as long as the page is open.
+  const analyses = analyseGames(liveGames, () => view?.games ?? []);
 
   const showView = (next: OnlineView): void => {
     const hasEntered = !view?.seat && next.seat;
@@ -46,6 +51,7 @@
       network,
       memory,
       sounds,
+      liveGames,
       defaultSetup: () => library.defaultSetup()?.code,
       onchange: showView,
     });
@@ -113,13 +119,13 @@
   {:else if view.game}
     <!-- The board is built for one side. After a long absence this may be another game than before. -->
     {#key view.game.you}
-      <OnlineGameScreen {view} room={view.room} game={view.game} {onlineRoom} {library} {sounds} />
+      <OnlineGameScreen {view} room={view.room} game={view.game} {onlineRoom} {library} {sounds} {analyses} />
     {/key}
   {:else if view.room.seriesEnd}
     <SeriesLeftScreen {view} room={view.room} {onlineRoom} />
   {/if}
   {#if view.room.seriesEnd && view.games.length > 0}
-    <SeriesSummary {library} games={view.games} names={namesIn(view.room)} />
+    <SeriesSummary {library} games={view.games} names={namesIn(view.room)} analyses={analyses.view} />
   {/if}
   {#if view.problem || view.link !== 'connected'}
     <div class="banner" role="status">
