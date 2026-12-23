@@ -8,7 +8,7 @@ export type Score = { cp: number } | { mate: number; winner: Color };
 
 /** Both in tenths of a pawn, because that is what the player sees. */
 const tenths = (cp: number): number => Math.round(cp / 10);
-const EQUAL_UP_TO = 3;
+const EQUAL_UP_TO = 6;
 
 export const scoreText = (score: Score): string => {
   if ('mate' in score) return score.mate === 0 ? '#' : `#${score.winner === 'white' ? '' : '-'}${score.mate}`;

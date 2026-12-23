@@ -11,9 +11,9 @@ test('scores are written from White’s point of view', () => {
   equal(scoreText({ mate: 0, winner: 'black' }), '#');
 });
 
-test('from -0.3 to +0.3 a starting position is about equal', () => {
-  deepEqual([-40, -34, 0, 30, 34, 36].map(cp => startText({ cp })), [
-    '-0.4', 'about equal', 'about equal', 'about equal', 'about equal', '+0.4',
+test('from -0.6 to +0.6 a starting position is about equal', () => {
+  deepEqual([-70, -64, 0, 60, 64, 66].map(cp => startText({ cp })), [
+    '-0.7', 'about equal', 'about equal', 'about equal', 'about equal', '+0.7',
   ]);
   equal(startText({ mate: 5, winner: 'white' }), '#5');
 });
