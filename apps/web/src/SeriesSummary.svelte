@@ -50,7 +50,8 @@
   }
 
   section > :global(button) {
-    justify-self: center;
+    margin-inline: auto;
+    width: min(100%, 484px);
   }
 
   h2 {
