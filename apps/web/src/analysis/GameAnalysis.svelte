@@ -32,12 +32,12 @@
   const better = $derived(judgement && bestSan(review?.game.positions[shown - 1], review?.evaluations[shown - 1]));
 </script>
 
-<section aria-label="Analysis">
+<section class="section" aria-label="Analysis">
   {#if analyses.view.state === 'paused'}
     <p>The analysis goes on when your online game is over.</p>
   {:else}
     {#if review}
-      <p class="start"><StartEvaluation {review} /></p>
+      <p><StartEvaluation {review} /></p>
       {#if sans.length > 0}
         <EvaluationGraph {sans} evaluations={review.evaluations} {judgements} {shown} {onshow} />
         <p class="move">
@@ -55,7 +55,7 @@
       <p role="alert">The chess engine could not be loaded, so there is no analysis.</p>
       <button onclick={() => analyses.retry()}>Try again</button>
     {:else if progress}
-      <label>
+      <label class="label">
         {progress.isThisGame ? 'Analysing' : 'Analysing the other games'}: {progress.done} of {progress.total}
         <progress value={progress.done} max={progress.total}></progress>
       </label>
@@ -63,58 +63,29 @@
     {#if review}
       {const { startFen, moves } = $derived(review.game)}
       <!-- In a new tab, so that the room or the series stays open. -->
-      <a href="./{boardQuery({ startFen, moves, shown, side })}" target="_blank">Analyse</a>
+      <a class="button" href="./{boardQuery({ startFen, moves, shown, side })}" target="_blank">Analyse</a>
     {/if}
   {/if}
 </section>
 
 <style>
   section {
-    display: flex;
-    flex-direction: column;
-    border-top: 1px solid var(--line);
-  }
-
-  p {
-    margin: 0;
-    padding: 0.5rem 1rem;
-  }
-
-  .start {
-    color: #fff;
-    font-size: 1.1rem;
+    display: grid;
+    gap: var(--button-gap);
   }
 
   /* As high as two lines, so that nothing below it moves while somebody goes through the game. */
   .move {
-    min-height: 3.6rem;
-    font-size: 0.95rem;
+    min-height: 48px;
   }
 
   .move span {
     display: block;
   }
 
-  .move strong {
-    color: #fff;
-  }
-
-  a {
-    padding: 0.7rem;
-    text-align: center;
-    text-decoration: none;
-  }
-
-  a:hover {
-    background: var(--raised);
-  }
-
   label {
     display: grid;
-    gap: 0.3rem;
-    padding: 0 1rem 0.4rem;
-    color: var(--dim);
-    font-size: 0.85rem;
+    gap: var(--label-gap);
   }
 
   progress {
@@ -122,7 +93,6 @@
     height: 4px;
     border: 0;
     background: var(--line);
-    accent-color: var(--accent);
     appearance: none;
   }
 
@@ -131,10 +101,10 @@
   }
 
   progress::-webkit-progress-value {
-    background: var(--accent);
+    background: var(--selected);
   }
 
   progress::-moz-progress-bar {
-    background: var(--accent);
+    background: var(--selected);
   }
 </style>

@@ -31,9 +31,9 @@
     <label><input type="checkbox" role="switch" checked={isOn} onchange={event => onswitch(event.currentTarget.checked)} /> Engine</label>
     {#if evaluation}
       <strong>{scoreText(evaluation.score)}</strong>
-      {#if evaluation.depth > 0}<span>depth {evaluation.depth}{thoughts.state === 'working' ? '…' : ''}</span>{/if}
+      {#if evaluation.depth > 0}<span class="label">depth {evaluation.depth}{thoughts.state === 'working' ? '…' : ''}</span>{/if}
     {:else if thoughts.state === 'working' }
-      <span>thinking…</span>
+      <span class="label">thinking…</span>
     {/if}
   </div>
   {#if thoughts.state === 'failed'}
@@ -57,50 +57,44 @@
 <style>
   section {
     flex: none;
+    gap: 0;
+    padding-block: 4px;
   }
 
   .head {
     display: flex;
     align-items: center;
-    gap: 0.8rem;
-    min-height: 2.75rem;
-    padding: 0 1rem;
+    gap: 12px;
   }
 
   label {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
+    gap: 8px;
+    min-height: var(--touch);
     margin-right: auto;
     cursor: pointer;
   }
 
   input {
     flex: none;
-    width: 1.2rem;
-    height: 1.2rem;
-    accent-color: var(--accent);
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--selected);
   }
 
   strong {
-    color: #fff;
-    font-size: 1.2rem;
-  }
-
-  .head span {
-    color: var(--dim);
-    font-size: 0.85rem;
+    font-size: var(--size-main);
   }
 
   p {
-    margin: 0;
-    padding: 0.5rem 1rem;
+    padding: 8px 0;
   }
 
   /* The place for all lines is always there, so that nothing below moves while the engine is thinking. */
   ol {
-    height: calc(3 * 2.4rem + 1px);
+    height: calc(3 * var(--touch) + 1px);
     margin: 0;
     padding: 0;
     border-top: 1px solid var(--line);
@@ -110,27 +104,33 @@
   li {
     display: flex;
     align-items: center;
-    height: 2.4rem;
-    padding: 0 1rem;
-    font-size: 0.9rem;
+    height: var(--touch);
+    font-size: var(--size-option);
     white-space: nowrap;
   }
 
   b {
     flex: none;
-    width: 3rem;
-    color: #fff;
+    width: 48px;
   }
 
   li button {
     flex: none;
-    height: 100%;
-    padding: 0 0.4rem;
-    color: var(--accent);
+    justify-content: start;
+    padding: 0 8px;
+    background: none;
+    font-size: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  li button:hover {
+    background: var(--raised);
   }
 
   li span {
     overflow: hidden;
+    color: var(--text-2);
     text-overflow: ellipsis;
   }
 </style>

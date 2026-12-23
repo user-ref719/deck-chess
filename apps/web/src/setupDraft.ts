@@ -31,12 +31,12 @@ export const keepPieces = (draft: SetupDraft, isKept: (file: number) => boolean)
 export const swapSquares = (draft: SetupDraft, from: number, to: number): SetupDraft =>
   withSquare(withSquare(draft, from, draft.charAt(to)), to, draft.charAt(from));
 
-/** The fixed places of the eight pieces in the pocket; undefined where the piece is on the board. */
-export const pocketSlots = (draft: SetupDraft): (string | undefined)[] => {
+/** The pieces that are not on the board, always in the same order. */
+export const pocketPieces = (draft: SetupDraft): string[] => {
   let onBoard = draft;
-  return Array.from(POCKET_ORDER, letter => {
-    if (!onBoard.includes(letter)) return letter;
+  return Array.from(POCKET_ORDER).filter(letter => {
+    if (!onBoard.includes(letter)) return true;
     onBoard = onBoard.replace(letter, '');
-    return undefined;
+    return false;
   });
 };

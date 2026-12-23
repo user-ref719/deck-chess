@@ -21,38 +21,52 @@
 <style>
   .bar {
     display: flex;
-    gap: 1rem;
+    gap: 16px;
     align-items: center;
     justify-content: space-between;
+    overflow: hidden;
+    border-radius: var(--radius-control);
     background: var(--panel);
+    line-height: 1.2;
   }
 
   .name {
-    padding-left: 1rem;
+    padding-left: 14px;
     overflow: hidden;
+    font-weight: 700;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   small {
-    margin-left: 0.5rem;
-    color: #e88;
+    margin-left: 8px;
+    color: var(--error);
+    font-size: var(--size-label);
+    font-weight: 400;
   }
 
   .clock {
-    padding: 0.3rem 1rem;
-    color: var(--dim);
-    font-size: 1.8rem;
+    min-width: 96px;
+    padding: 6px 14px;
+    color: var(--text-2);
+    font-size: var(--size-clock);
     font-variant-numeric: tabular-nums;
-    font-weight: 600;
+    font-weight: 700;
+    text-align: right;
   }
 
   .running {
-    background: #384722;
-    color: #fff;
+    background: var(--selected);
+    color: var(--on-selected);
   }
 
   .running.low {
-    background: #7a2420;
+    background: var(--low-time);
+  }
+
+  @media (max-width: 800px) {
+    .bar {
+      border-radius: 0;
+    }
   }
 </style>

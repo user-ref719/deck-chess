@@ -1,67 +1,91 @@
 <script lang="ts">
   import { charToRole, type Color } from 'rules';
-  import { pocketSlots, type SetupDraft } from './setupDraft.ts';
+  import { pocketPieces, type SetupDraft } from './setupDraft.ts';
+  import { lastPieceText } from './setupText.ts';
 
   interface Props {
     color: Color;
     draft: SetupDraft;
+    barredKingFiles: readonly number[];
     held: string | undefined;
     onpickup: (letter: string, event: PointerEvent) => void;
     onrelease: () => void;
-    ontakeback: () => void;
   }
 
-  const { color, draft, held, onpickup, onrelease, ontakeback }: Props = $props();
+  const { color, draft, barredKingFiles, held, onpickup, onrelease }: Props = $props();
 
-  const slots = $derived(pocketSlots(draft));
-  const heldSlot = $derived(held ? slots.indexOf(held) : -1);
+  /** More pieces stand in two rows, because they would not fit next to each other. */
+  const LONGEST_ROW = 5;
+
+  const pieces = $derived(pocketPieces(draft));
+  const heldIndex = $derived(held ? pieces.indexOf(held) : -1);
+  const text = $derived(lastPieceText(pieces, barredKingFiles));
 </script>
 
-<!-- The cg-wrap class gives the pieces the same images as on the board. -->
-<div class="pocket cg-wrap" role="group" aria-label="Pieces to place">
-  {#each slots as letter, index (index)}
-    {#if letter}
-      <button
-        class={{ held: index === heldSlot }}
-        aria-label={charToRole(letter)}
-        aria-pressed={index === heldSlot}
-        onpointerdown={event => (index === heldSlot ? onrelease() : onpickup(letter, event))}
-      >
-        <piece class="{color} {charToRole(letter)}"></piece>
-      </button>
-    {:else}
-      <button aria-label="Take the selected piece back" onclick={ontakeback}></button>
-    {/if}
-  {/each}
-</div>
+{#if pieces.length > 0}
+  <div class="panel pocket" role="group" aria-label="Pieces to place">
+    <!-- The cg-wrap class gives the pieces the same images as on the board. -->
+    <div class="pieces cg-wrap" style:--columns={pieces.length > LONGEST_ROW ? 4 : pieces.length}>
+      {#each pieces as letter, index (index)}
+        <button
+          class={{ held: index === heldIndex }}
+          aria-label={charToRole(letter)}
+          aria-pressed={index === heldIndex}
+          onpointerdown={event => (index === heldIndex ? onrelease() : onpickup(letter, event))}
+        >
+          <piece class="{color} {charToRole(letter)}"></piece>
+        </button>
+      {/each}
+    </div>
+    {#if text}<p>{text}</p>{/if}
+  </div>
+{/if}
 
 <style>
   .pocket {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 14px;
+  }
+
+  .pieces {
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    /* Leaves room for the file letters under the board. */
-    margin-top: 1.4rem;
-    border-radius: 4px;
-    background: #6b6560;
+    flex: none;
+    grid-template-columns: repeat(var(--columns), 52px);
+    gap: 6px;
   }
 
   button {
     position: relative;
-    aspect-ratio: 1;
+    width: 52px;
+    min-height: 0;
+    height: 52px;
     padding: 0;
-    border: 0;
-    background: none;
-    cursor: pointer;
+    border-radius: var(--radius-board);
+    background: var(--light-square);
     /* Without this a finger on a piece would scroll the page instead of dragging the piece. */
     touch-action: none;
   }
 
+  button:hover {
+    background: var(--light-square);
+  }
+
   button.held {
-    background: rgb(20 85 30 / 70%);
+    outline: 3px solid var(--king-mark);
+    outline-offset: 0;
+    background: var(--king-mark);
   }
 
   piece {
     width: 100%;
     height: 100%;
+  }
+
+  p {
+    flex: 1;
+    font-size: var(--size-option);
+    line-height: 1.35;
   }
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SiteHeader from '../SiteHeader.svelte';
   import { type Opening, openSetups, openText } from './boardOpening.ts';
   import { Variations } from './variations.ts';
 
@@ -35,10 +36,12 @@
   };
 </script>
 
-<main class="card panel">
+<SiteHeader current="analysis" />
+<main class="sheet panel">
   <h1>Analysis board</h1>
+  <p class="note">Try out moves for both sides with the help of a chess engine.</p>
   {#if isLinkBroken}<p class="error" role="alert">This link is damaged. You can open a position by hand.</p>{/if}
-  <form autocomplete="off" onsubmit={submitSetups}>
+  <form class="section" autocomplete="off" onsubmit={submitSetups}>
     <h2>Two setups</h2>
     <label>
       White
@@ -48,58 +51,28 @@
       Black
       <input placeholder="RNBQKBNR" autocapitalize="characters" spellcheck="false" bind:value={black} />
     </label>
-    <p class="hint">Both are written from the a-file to the h-file.</p>
+    <p class="note">Both are written from the a-file to the h-file.</p>
     <p class="error" role="alert">{setupsProblem}</p>
-    <button class="active" disabled={!white.trim() || !black.trim()}>Open the setups</button>
+    <button class="main" disabled={!white.trim() || !black.trim()}>Open the setups</button>
   </form>
-  <form autocomplete="off" onsubmit={submitText}>
+  <form class="section" autocomplete="off" onsubmit={submitText}>
     <h2>FEN or PGN</h2>
     <textarea rows="5" aria-label="FEN or PGN" placeholder="Paste a position (FEN) or a game (PGN)" spellcheck="false" bind:value={text}
     ></textarea>
     <p class="error" role="alert">{textProblem}</p>
-    <button class="active" disabled={!text.trim()}>Open the position or game</button>
+    <button disabled={!text.trim()}>Open the position or game</button>
   </form>
 </main>
 
 <style>
   form {
     display: grid;
-    gap: 0.6rem;
-    padding-top: 1rem;
-  }
-
-  form + form {
-    margin-top: 1.5rem;
-    border-top: 1px solid var(--line);
-  }
-
-  h2 {
-    margin: 0;
-    font-size: 1.05rem;
+    gap: var(--button-gap);
   }
 
   label {
     display: grid;
-    grid-template-columns: 4rem 1fr;
+    grid-template-columns: 56px 1fr;
     align-items: center;
-  }
-
-  form p {
-    margin: 0;
-  }
-
-  .error:empty {
-    display: none;
-  }
-
-  textarea {
-    padding: 0.5rem 0.6rem;
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    background: var(--page);
-    color: inherit;
-    /* Phones zoom into fields with smaller text. */
-    font: inherit;
-    resize: vertical;
   }
 </style>

@@ -19,12 +19,12 @@
 </script>
 
 {#if view.seriesEnd}
-  <div class="status" role="status">
+  <div role="status">
     <strong>{seriesEndText(view.seriesEnd, names, scoreOf(view.games))}</strong>
-    <p>A rematch is a new series of {seriesLength} games.</p>
+    <p class="note">A rematch is a new series of {seriesLength} games.</p>
   </div>
 {/if}
 <div class="buttons">
-  <button class="active" onclick={onnext}>{isSeriesRunning ? 'Next game' : 'Rematch'}</button>
+  <button class="main" onclick={onnext}>{isSeriesRunning ? 'Next game' : 'Rematch'}</button>
   {#if !isSeriesRunning}{@render other?.()}{/if}
 </div>

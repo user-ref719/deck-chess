@@ -23,20 +23,16 @@
   <p>{question}</p>
   <div class="buttons">
     {#each answers as { label, onchoose } (label)}
-      <button class="danger" {disabled} onclick={onchoose}>{label}</button>
+      <button type="button" {disabled} onclick={onchoose}>{label}</button>
     {/each}
-    <button class="cancel" onclick={oncancel}>{cancelLabel}</button>
+    <button type="button" class="cancel" onclick={oncancel}>{cancelLabel}</button>
   </div>
 </div>
 
 <style>
   .question {
-    border-top: 1px solid var(--line);
-  }
-
-  p {
-    margin: 0;
-    padding: 0.7rem 1rem;
+    display: grid;
+    gap: var(--button-gap);
   }
 
   /* With two answers it stands alone in the second row. */

@@ -1,4 +1,5 @@
-import { hasSameColoredBishops, isKingBetweenRooks, isValidSetupCode } from 'rules';
+import { charToRole, hasSameColoredBishops, isKingBetweenRooks, isValidSetupCode } from 'rules';
+import { closedFilesText } from './seriesText.ts';
 import { MAX_NAME_LENGTH } from './setupLibrary.ts';
 
 export const INVALID_CODE_MESSAGE =
@@ -16,6 +17,14 @@ export const readSetupCode = (text: string): string | undefined => {
 export const playedSetupName = (playerName: string, gameNumber: number): string => {
   const suffix = `, game ${gameNumber}`;
   return playerName.slice(0, MAX_NAME_LENGTH - suffix.length) + suffix;
+};
+
+/** What stands next to the last piece in the pocket; undefined while there are more. */
+export const lastPieceText = (pieces: readonly string[], barredKingFiles: readonly number[]): string | undefined => {
+  const [piece, ...others] = pieces;
+  if (!piece || others.length > 0) return undefined;
+  const closed = piece === 'K' ? closedFilesText('You', barredKingFiles) : undefined;
+  return [`Place your ${charToRole(piece)}.`, closed].filter(Boolean).join(' ');
 };
 
 /** Neutral remarks about a finished setup that differs from what players are used to. */

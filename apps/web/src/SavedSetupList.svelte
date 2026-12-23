@@ -26,12 +26,12 @@
   };
 </script>
 
-<p role="status">{copyMessage}</p>
+<p class="note" role="status">{copyMessage}</p>
 {#if !library.isPersistent}
-  <p>This browser does not let the site store data. Saved setups are lost when you close or reload the page.</p>
+  <p class="note">This browser does not let the site store data. Saved setups are lost when you close or reload the page.</p>
 {/if}
 
-<ul aria-label="Saved setups">
+<ul class="section" aria-label="Saved setups">
   {#each setups as setup (setup.id)}
     <SavedSetupRow
       {setup}
@@ -44,30 +44,20 @@
       onremove={() => change(() => library.remove(setup.id))}
     />
   {:else}
-    <li>No saved setups yet.</li>
+    <li class="note">No saved setups yet.</li>
   {/each}
 </ul>
 
 <style>
   p {
-    margin: 0.4rem 1rem;
-    font-size: 0.85rem;
     overflow-wrap: anywhere;
   }
 
-  p:empty {
-    display: none;
-  }
-
   ul {
-    margin: 0.4rem 0 0;
+    display: grid;
+    gap: var(--button-gap);
+    margin: 0;
     padding: 0;
-    border-top: 1px solid var(--line);
     list-style: none;
-  }
-
-  li {
-    padding: 0.8rem 1rem;
-    color: var(--dim);
   }
 </style>

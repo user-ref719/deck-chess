@@ -12,29 +12,31 @@
 </button>
 
 <style>
-  /* Lies in the corner, on the score line if there is one, so that no screen has to make room for it. */
+  /* Lies in the corner, on the header, the score line or the heading of a board, so that no screen has to make room for it. */
   button {
     position: absolute;
     top: 0;
     right: 0;
     z-index: 20;
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2rem;
+    width: var(--touch);
+    height: var(--touch);
+    min-height: 0;
     padding: 0;
-    border: 0;
     background: none;
-    color: var(--text);
-    cursor: pointer;
+    color: var(--text-2);
+  }
+
+  :global(body:has(.site-header)) button {
+    top: 8px;
+    right: calc(var(--page-margin) - 11px);
   }
 
   button:hover {
-    color: #fff;
+    color: var(--text);
   }
 
   svg {
-    width: 1.35rem;
+    width: 22px;
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;

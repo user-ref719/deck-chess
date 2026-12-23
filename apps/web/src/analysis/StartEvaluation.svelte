@@ -12,7 +12,6 @@
 
 <style>
   strong {
-    color: #fff;
     white-space: nowrap;
   }
 </style>

@@ -2,7 +2,6 @@
   import type { SeriesLength } from 'rules';
   import { analyseGames } from './analysis/gameAnalyses.svelte.ts';
   import type { FairPlay } from './analysis/liveGames.ts';
-  import FormatChooser, { PRESELECTED_LENGTH } from './FormatChooser.svelte';
   import LocalGamePanel from './LocalGamePanel.svelte';
   import LocalLeaveSeries from './LocalLeaveSeries.svelte';
   import { LOCAL_NAMES, LocalPlay, type LocalView } from './localPlay.ts';
@@ -14,26 +13,25 @@
   import type { SetupLibrary } from './setupLibrary.ts';
   import type { Sounds } from './soundCues.ts';
 
-  const { library, sounds, fairPlay }: { library: SetupLibrary; sounds: Sounds; fairPlay: FairPlay } = $props();
+  interface Props {
+    library: SetupLibrary;
+    sounds: Sounds;
+    fairPlay: FairPlay;
+    /** Null for free play. */
+    seriesLength: SeriesLength | null;
+  }
 
-  let seriesLength = $state<SeriesLength | null>(PRESELECTED_LENGTH);
-  let play = $state.raw<LocalPlay>();
-  let view = $state.raw<LocalView>();
+  const { library, sounds, fairPlay, seriesLength }: Props = $props();
 
-  // svelte-ignore state_referenced_locally: it stays the same as long as the page is open.
-  const analyses = analyseGames(fairPlay, () => view?.games ?? []);
+  // svelte-ignore state_referenced_locally: all of them stay the same as long as the page is open.
+  const play = new LocalPlay(seriesLength, library);
+  let view = $state.raw<LocalView>(play.view);
+  // svelte-ignore state_referenced_locally
+  const analyses = analyseGames(fairPlay, () => view.games);
 
-  const start = (event: SubmitEvent): void => {
-    event.preventDefault();
-    play = new LocalPlay(seriesLength, library);
-    view = play.view;
-    showTopOfPage();
-  };
-
-  const change = (action: (play: LocalPlay) => void): void => {
-    if (!play || !view) return;
+  const change = (action: () => void): void => {
     const before = view;
-    action(play);
+    action();
     view = play.view;
     sounds.play(offlineCues(before, view));
     // Moves and the result of a game appear next to the board, where the players are already looking.
@@ -42,67 +40,48 @@
 </script>
 
 {#snippet leaving()}
-  {#if play?.seriesLength != null && !view?.seriesEnd}
-    <LocalLeaveSeries onleave={player => change(play => play.leaveSeries(player))} />
+  {#if seriesLength !== null && !view.seriesEnd}
+    <LocalLeaveSeries onleave={player => change(() => play.leaveSeries(player))} />
   {/if}
 {/snippet}
 
 {#snippet setup()}
-  {#if play && view}
-    <!-- A new screen for each player, so that nothing the first one did can stay visible. -->
-    {#key view.setupPhase.builder}
-      <LocalSetupScreen
-        {library}
-        {view}
-        seriesLength={play.seriesLength}
-        onready={code => change(play => play.submitSetup(code))}
-        footer={leaving}
-      />
-    {/key}
-  {/if}
+  <!-- A new screen for each player, so that nothing the first one did can stay visible. -->
+  {#key view.setupPhase.builder}
+    <LocalSetupScreen
+      {library}
+      {view}
+      {seriesLength}
+      onready={code => change(() => play.submitSetup(code))}
+      footer={leaving}
+    />
+  {/key}
 {/snippet}
 
 {#snippet controls({ claiming, press }: ClaimButton)}
-  {#if play && view?.game}
+  {#if view.game}
     <LocalGamePanel
       game={view.game}
       {claiming}
-      isSeries={play.seriesLength !== null}
+      isSeries={seriesLength !== null}
       onclaim={press}
-      onfinish={outcome => change(play => play.finishGame(outcome))}
+      onfinish={outcome => change(() => play.finishGame(outcome))}
       footer={leaving}
     />
   {/if}
 {/snippet}
 
-{#if !play || !view}
-  <main class="card panel">
-    <form onsubmit={start}>
-      <h1>Play on this device</h1>
-      <FormatChooser bind:seriesLength />
-      <button class="active">Start</button>
-    </form>
-  </main>
-{:else}
-  <OfflineMatch
-    {view}
-    names={LOCAL_NAMES}
-    seriesLength={play.seriesLength}
-    {library}
-    {sounds}
-    {analyses}
-    onplay={move => change(play => play.play(move))}
-    onclaim={nextMove => change(play => play.claimDraw(nextMove))}
-    onnext={() => change(play => play.startNextGame())}
-    {setup}
-    {controls}
-    {leaving}
-  />
-{/if}
-
-<style>
-  form {
-    display: grid;
-    gap: 1.1rem;
-  }
-</style>
+<OfflineMatch
+  {view}
+  names={LOCAL_NAMES}
+  {seriesLength}
+  {library}
+  {sounds}
+  {analyses}
+  onplay={move => change(() => play.play(move))}
+  onclaim={nextMove => change(() => play.claimDraw(nextMove))}
+  onnext={() => change(() => play.startNextGame())}
+  {setup}
+  {controls}
+  {leaving}
+/>

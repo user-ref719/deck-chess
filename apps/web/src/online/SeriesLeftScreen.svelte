@@ -11,7 +11,7 @@
   const time = ticks(1000);
 </script>
 
-<main class="card panel">
+<main class="sheet panel">
   <h1>The series is over</h1>
   <NextStep
     {view}

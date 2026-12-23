@@ -43,7 +43,7 @@
 <style>
   ol {
     flex: 1 1 0;
-    min-height: 8rem;
+    min-height: 128px;
     margin: 0;
     padding: 0;
     overflow-y: auto;
@@ -52,25 +52,22 @@
 
   li {
     display: grid;
-    grid-template-columns: 3rem 1fr 1fr;
-    line-height: 1.9;
+    grid-template-columns: 48px 1fr 1fr;
+    line-height: var(--move-height);
   }
 
   span {
-    background: var(--raised);
-    color: var(--dim);
+    color: var(--label);
     text-align: center;
   }
 
   button {
-    padding: 0 0.8rem;
-    border: 0;
+    justify-content: start;
+    min-height: var(--move-height);
+    padding: 0 12px;
+    border-radius: 0;
     background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    touch-action: manipulation;
+    font-weight: 400;
   }
 
   button:hover {
@@ -78,8 +75,9 @@
   }
 
   button[aria-current] {
-    background: rgb(54 146 231 / 35%);
-    color: #fff;
+    background: var(--selected);
+    color: var(--on-selected);
+    font-weight: 600;
   }
 
   /* One line that can be scrolled sideways, so that the board stays in view. */
@@ -87,7 +85,7 @@
     ol {
       display: flex;
       flex: none;
-      height: 2.75rem;
+      height: var(--touch);
       min-height: 0;
       overflow: auto hidden;
       scrollbar-width: none;
@@ -96,18 +94,17 @@
     li {
       display: flex;
       flex: none;
-      line-height: 2.75rem;
+      line-height: var(--touch);
     }
 
     span {
-      padding-left: 0.7rem;
-      background: none;
+      padding-left: 12px;
     }
 
     button {
-      min-width: 2.75rem;
-      padding: 0 0.6rem;
-      text-align: center;
+      justify-content: center;
+      min-height: var(--touch);
+      padding: 0 10px;
     }
   }
 </style>

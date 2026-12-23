@@ -62,12 +62,12 @@
   </div>
 
   {#if winClaimMs !== undefined && isLinked}
-    <div class="away">
+    <div class="section away">
       <p>
         {opponentName} has lost the connection.
         {#if winClaimMs > 0}You can claim the win in <strong>{countdownText(winClaimMs)}</strong>.{/if}
       </p>
-      <button class="active" disabled={winClaimMs > 0} onclick={() => onrequest('win:claim')}>Claim the win</button>
+      <button class="main" disabled={winClaimMs > 0} onclick={() => onrequest('win:claim')}>Claim the win</button>
     </div>
   {/if}
 
@@ -82,9 +82,9 @@
   {:else}
     <div class="buttons">
       {#if isOfferedDraw}
-        <button class="active" disabled={!isLinked} onclick={() => onrequest('draw:accept')}>Accept draw</button>
+        <button class="main" disabled={!isLinked} onclick={() => onrequest('draw:accept')}>Accept draw</button>
       {:else if canClaim}
-        <button data-claim-draw class={{ active: claiming }} onclick={onclaim}>Claim draw</button>
+        <button data-claim-draw class={{ on: claiming }} onclick={onclaim}>Claim draw</button>
       {:else}
         <button disabled={!isLinked || hasOfferedDraw} onclick={() => onrequest('draw:offer')}>
           {hasOfferedDraw ? 'Draw offered' : 'Offer draw'}
@@ -99,18 +99,13 @@
 </section>
 
 <style>
+  /* As high as two lines, so that no button moves away when an offer comes. */
   .status {
-    min-height: 4.4rem;
-  }
-
-  .away p {
-    margin: 0;
-    padding: 0.7rem 1rem;
+    min-height: 48px;
   }
 
   .away {
     display: grid;
-    border-top: 1px solid var(--line);
+    gap: var(--button-gap);
   }
-
 </style>

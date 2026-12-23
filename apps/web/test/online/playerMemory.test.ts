@@ -61,3 +61,16 @@ test('the engine of the analysis board is on until somebody switches it off', ()
   memory.isEngineOn = false;
   equal(new PlayerMemory(storage).isEngineOn, false);
 });
+
+test('the way back to the last room is offered as long as the server keeps it', () => {
+  const memory = new PlayerMemory(storageWith(new Map()));
+  equal(memory.recentRoom(0), undefined);
+  // An entry of an earlier version of the site.
+  memory.keepSeat({ roomId: 'old', playerToken: 'a' });
+  equal(memory.recentRoom(0), undefined);
+  memory.keepSeat({ roomId: 'one', playerToken: 'a', seenAt: 1_000 });
+  equal(memory.recentRoom(30 * 60_000), 'one');
+  equal(memory.recentRoom(31 * 60_000), undefined);
+  memory.forgetSeat('one');
+  equal(memory.recentRoom(2_000), undefined);
+});

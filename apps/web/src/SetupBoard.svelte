@@ -5,25 +5,34 @@
   import { onMount } from 'svelte';
   import { backRankFile, backRankSquare, setupBoardConfig, squareHints } from './setupBoardConfig.ts';
   import { isKingOn, keepPieces, placePiece, type SetupDraft, swapSquares } from './setupDraft.ts';
-  import SetupPocket from './SetupPocket.svelte';
 
   interface Props {
     color: Color;
     draft: SetupDraft;
     barredKingFiles: readonly number[];
     onchange: (draft: SetupDraft) => void;
+    /** The pocket piece that the next pressed square receives. */
+    held: string | undefined;
+    /** Whether a piece on the board is selected, which can then be taken back. */
+    hasSelection: boolean;
   }
 
-  const { color, draft, barredKingFiles, onchange }: Props = $props();
+  let {
+    color,
+    draft,
+    barredKingFiles,
+    onchange,
+    held = $bindable(),
+    hasSelection = $bindable(),
+  }: Props = $props();
 
   let element: HTMLElement;
   let api = $state.raw<Api>();
-  /** The pocket piece that the next pressed square receives. */
-  let held = $state<string>();
 
   const showDraft = (): void => {
     api?.cancelMove();
     api?.set(setupBoardConfig(draft, color, barredKingFiles));
+    hasSelection = false;
   };
 
   /** Also redraws an unchanged draft, because Chessground has already moved the piece on its own board. */
@@ -45,12 +54,12 @@
     if (fromFile !== undefined && toFile !== undefined) change(swapSquares(draft, fromFile, toFile));
   };
 
-  const takeBackSelected = (): void => {
+  export const takeBackSelected = (): void => {
     const selected = api?.state.selected;
     if (selected) change(keepPieces(draft, file => backRankSquare(color, file) !== selected));
   };
 
-  const pickUp = (letter: string, event: PointerEvent): void => {
+  export const pickUp = (letter: string, event: PointerEvent): void => {
     const role = charToRole(letter);
     if (!role || !api) return;
     api.selectSquare(null);
@@ -59,7 +68,7 @@
   };
 
   const pressElsewhere = ({ target }: PointerEvent): void => {
-    if (target instanceof Element && target.closest('cg-board, .pocket')) return;
+    if (target instanceof Element && target.closest('cg-board, .pocket, .take-back')) return;
     held = undefined;
     api?.selectSquare(null);
   };
@@ -90,49 +99,51 @@
       },
     });
     api = board;
-    return () => board.destroy();
+    // Chessground reports neither every selection nor its end. It listens on the document as well and was
+    // registered first, so its state is up to date here.
+    const reportSelection = (): void => {
+      hasSelection = board.state.selected !== undefined;
+    };
+    const releaseEvents = ['mouseup', 'touchend', 'click'] as const;
+    for (const name of releaseEvents) document.addEventListener(name, reportSelection);
+    return () => {
+      for (const name of releaseEvents) document.removeEventListener(name, reportSelection);
+      board.destroy();
+    };
   });
 
   $effect(showDraft);
-  $effect(() => api?.set(squareHints(color, held, barredKingFiles)));
+  $effect(() => api?.set(squareHints(draft, color, held, barredKingFiles)));
 </script>
 
 <svelte:document onpointerdown={pressElsewhere} />
 
-<div>
-  <div class="half">
-    <div class="whole cg-wrap" bind:this={element}></div>
-    <!-- Keeps the pawns from being picked up. -->
-    <div class="pawns"></div>
-  </div>
-  <SetupPocket
-    {color}
-    {draft}
-    {held}
-    onpickup={pickUp}
-    onrelease={() => (held = undefined)}
-    ontakeback={takeBackSelected}
-  />
+<div class="rows on-files">
+  <div class="whole cg-wrap" bind:this={element}></div>
+  <!-- Keeps the pawns from being picked up. -->
+  <div class="pawns"></div>
 </div>
 
 <style>
-  /* Cuts off the opponent's half of the board, but not a piece that is dragged past the other edges. */
-  .half {
+  /* Shows only the pawns and the back rank, but does not cut off a piece that is dragged past the other edges. */
+  .rows {
     position: relative;
     z-index: 1;
-    aspect-ratio: 2;
-    clip-path: inset(0 -100vw -100vh);
+    aspect-ratio: 4;
+    /* Leaves room for the file letters. */
+    margin-bottom: 20px;
+    clip-path: inset(0 -100vw -100vh round var(--radius-board));
   }
 
   .whole {
     position: absolute;
     bottom: 0;
     width: 100%;
-    height: 200%;
+    height: 400%;
   }
 
   .pawns {
     position: absolute;
-    inset: 0 0 25%;
+    inset: 0 0 50%;
   }
 </style>

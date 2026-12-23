@@ -29,6 +29,14 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
+    overflow: hidden;
+    border-radius: var(--radius-panel);
     background: var(--panel);
+  }
+
+  @media (max-width: 800px) {
+    div {
+      border-radius: 0;
+    }
   }
 </style>

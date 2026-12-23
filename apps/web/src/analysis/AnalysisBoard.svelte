@@ -118,7 +118,7 @@
   .side {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--button-gap);
     min-width: 0;
   }
 
@@ -127,6 +127,8 @@
     flex: 1;
     flex-direction: column;
     min-height: 0;
+    overflow: hidden;
+    border-radius: var(--radius-panel);
     background: var(--panel);
   }
 
@@ -135,6 +137,7 @@
     .moves {
       flex: none;
       order: -1;
+      border-radius: 0;
     }
   }
 </style>

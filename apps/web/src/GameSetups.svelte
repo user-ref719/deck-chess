@@ -19,10 +19,10 @@
 </script>
 
 {#if game}
-  <div class="setups" role="group" aria-label="Setups of this game">
+  <div class="section setups" role="group" aria-label="Setups of this game">
     {#each [0, 1] as const as player (player)}
       <div>
-        <span>{names[player]}</span>
+        <span class="label">{names[player]}</span>
         <SetupStrip code={game.setups[player]} color={colorOf(player, game.white)} />
         <SaveSetupButton {library} code={game.setups[player]} playerName={names[player]} gameNumber={games.length} />
       </div>
@@ -34,20 +34,17 @@
   .setups {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0.8rem;
-    padding: 0.6rem 0.8rem 0.2rem;
-    border-top: 1px solid var(--line);
-    font-size: 0.85rem;
+    gap: var(--group-gap);
     text-align: center;
   }
 
   .setups > div {
     display: grid;
+    gap: var(--label-gap);
     min-width: 0;
   }
 
-  .setups > div > span {
-    margin-bottom: 0.2rem;
+  .label {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

@@ -7,17 +7,6 @@
 
 <div role="status">
   {#each setupNotes(draft) as note (note)}
-    <p>{note}</p>
+    <p class="note">{note}</p>
   {/each}
 </div>
-
-<style>
-  div {
-    color: var(--dim);
-    font-size: 0.85rem;
-  }
-
-  p {
-    margin: 0.6rem 1rem;
-  }
-</style>

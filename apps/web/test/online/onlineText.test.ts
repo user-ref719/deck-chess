@@ -26,7 +26,7 @@ test("only the running player's clock moves, and only after the look time", () =
 });
 
 test('time controls and problems have a text', () => {
-  equal(timeControlText({ initialSeconds: 300, incrementSeconds: 3 }), '5+3');
+  equal(timeControlText({ initialSeconds: 300, incrementSeconds: 3 }), '5 + 3');
   equal(problemText({ code: 'roomNotFound', message: 'server text' }).includes('server restarts'), true);
   equal(problemText({ code: 'serverFull', message: 'server text' }), 'server text');
 });

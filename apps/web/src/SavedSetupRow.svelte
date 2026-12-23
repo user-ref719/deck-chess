@@ -39,7 +39,7 @@
   {#if mode === 'rename'}
     <form autocomplete="off" onsubmit={rename}>
       <input aria-label="New name" maxlength={MAX_NAME_LENGTH} bind:value={newName} {@attach focus} />
-      <div class="actions">
+      <div class="buttons">
         <button disabled={!newName.trim()}>Save name</button>
         <button type="button" onclick={() => (mode = 'show')}>Cancel</button>
       </div>
@@ -59,49 +59,49 @@
     </button>
     <div class={['actions', { roomy: isEditable }]}>
       {#if mode === 'delete'}
-        <button class="danger" onclick={onremove}>Delete for good</button>
-        <button onclick={() => (mode = 'show')}>Keep</button>
+        <button class="quiet" onclick={onremove}>Delete for good</button>
+        <button class="quiet" onclick={() => (mode = 'show')}>Keep</button>
       {:else}
-        {#if isEditable}<button onclick={onopen}>Edit</button>{/if}
-        <button onclick={ondefaultchange}>{setup.isDefault ? 'Not default' : 'Make default'}</button>
-        <button onclick={oncopy}>Copy code</button>
-        <button onclick={startRenaming}>Rename</button>
-        <button onclick={() => (mode = 'delete')}>Delete</button>
+        {#if isEditable}<button class="quiet" onclick={onopen}>Edit</button>{/if}
+        <button class="quiet" onclick={ondefaultchange}>{setup.isDefault ? 'Not default' : 'Make default'}</button>
+        <button class="quiet" onclick={oncopy}>Copy code</button>
+        <button class="quiet" onclick={startRenaming}>Rename</button>
+        <button class="quiet" onclick={() => (mode = 'delete')}>Delete</button>
       {/if}
     </div>
   {/if}
 </li>
 
 <style>
-  li {
-    border-bottom: 1px solid var(--line);
-  }
-
-  li:last-child {
-    border-bottom: 0;
+  li:not(:first-child) {
+    padding-top: var(--button-gap);
+    border-top: 1px solid var(--line);
   }
 
   form {
-    padding-top: 0.5rem;
-  }
-
-  form input {
-    width: calc(100% - 2rem);
-    margin: 0 1rem;
+    display: grid;
+    gap: var(--button-gap);
   }
 
   .open {
     display: flex;
-    gap: 0.8rem;
-    align-items: baseline;
+    gap: 12px;
     justify-content: space-between;
     width: 100%;
-    padding: 0.7rem 1rem 0.3rem;
+    background: none;
     text-align: left;
   }
 
-  .open:disabled:disabled {
-    opacity: 0.45;
+  /* Everything in the row begins at the same edge; only the background of the button is wider. */
+  .open,
+  .actions {
+    width: calc(100% + 16px);
+    margin: 0 -8px;
+    padding-inline: 8px;
+  }
+
+  .open:hover:enabled {
+    background: var(--raised);
   }
 
   .open > span:first-child {
@@ -109,43 +109,44 @@
   }
 
   small {
-    margin-left: 0.5rem;
-    padding: 0.1rem 0.4rem;
-    border-radius: 3px;
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 6px;
+    border-radius: var(--radius-control);
     background: var(--raised);
-    color: var(--dim);
+    color: var(--text-2);
+    font-size: var(--size-small);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  code {
+    font-weight: 400;
   }
 
   .actions {
     display: flex;
-    padding: 0 0.4rem;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding-inline: 4px;
   }
 
   .actions button {
-    padding: 0.6rem 0.45rem;
-    color: var(--dim);
-    font-size: 0.8rem;
+    padding-inline: 4px;
+    font-size: var(--size-label);
   }
 
-  .actions .danger {
-    color: #e88;
-  }
-
-  /* The page of the decks has room for the pieces and for buttons that a finger hits easily. */
   .open:has(+ .roomy) {
     display: grid;
-    grid-template-columns: minmax(0, 20rem);
-    gap: 0.4rem;
+    grid-template-columns: minmax(0, 320px);
+    gap: var(--label-gap);
     justify-content: start;
   }
 
-  .actions.roomy {
-    flex-wrap: wrap;
-    padding: 0 0.6rem 0.3rem;
-  }
-
-  .roomy button {
-    padding: 0.9rem 0.4rem;
-    font-size: 0.85rem;
+  @media (min-width: 801px) {
+    .roomy {
+      column-gap: 16px;
+      justify-content: start;
+    }
   }
 </style>

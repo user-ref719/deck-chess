@@ -11,7 +11,7 @@ const shownMove = (page: Page) => movesOf(page).locator('[aria-current]');
 
 const openText = async (player: Player, text: string): Promise<void> => {
   await player.page.goto('/');
-  await player.button(/Analysis board/).click();
+  await player.link('Analysis board').click();
   await player.page.getByLabel('FEN or PGN').fill(text);
   await player.button('Open the position or game').click();
 };
@@ -20,7 +20,7 @@ test('two setups are tried out with variations, the engine helps and can be swit
   const anna = await newPlayer('Anna', PHONE);
   const { page } = anna;
   await page.goto('/');
-  await anna.button(/Analysis board/).tap();
+  await anna.link('Analysis board').tap();
   await page.getByLabel('White', { exact: true }).fill('RNBQKBNR');
   await page.getByLabel('Black', { exact: true }).fill('BKNNQBR');
   await anna.button('Open the setups').tap();
@@ -140,7 +140,7 @@ test('fair play: during an online game the analysis board is closed; afterwards 
     const third = await anna.openTab();
     const engine = new EngineWatch(third.page);
     await third.page.goto('/');
-    await third.button(/Analysis board/).click();
+    await third.link('Analysis board').click();
     await expectClosed(third);
     await third.page.goto('/?analysis=4k3/8/8/8/8/8/8/4K2R_w_H_-_0_1');
     await expectClosed(third);

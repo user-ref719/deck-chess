@@ -14,4 +14,9 @@
   .blunder {
     color: var(--blunder);
   }
+
+  /* On the light background of the shown move. */
+  :global([aria-current]) b {
+    color: inherit;
+  }
 </style>

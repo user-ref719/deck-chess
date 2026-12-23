@@ -207,11 +207,17 @@ export class OnlineRoom {
   }
 
   #sitDown(seat: SavedSeat): void {
-    this.#surroundings.memory.keepSeat(seat);
+    this.#noteVisit(seat);
     this.#update({ seat });
   }
 
+  /** So that the home screen can offer the way back. */
+  #noteVisit(seat: SavedSeat): void {
+    this.#surroundings.memory.keepSeat({ ...seat, seenAt: Date.now() });
+  }
+
   #showRoom(room: RoomState, now: number): void {
+    if (this.#view.seat) this.#noteVisit(this.#view.seat);
     if (room.phase === 'setup') this.#game = undefined;
     // After a long absence the players may already be building for a later game.
     const isForSameGame = room.phase === 'setup' && room.gameNumber === this.#view.room?.gameNumber;

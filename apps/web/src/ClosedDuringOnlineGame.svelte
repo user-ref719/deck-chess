@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onDestroy, type Snippet } from 'svelte';
   import type { LiveGames } from './analysis/liveGames.ts';
+  import { roomAddress } from './pageAddress.ts';
+  import SiteHeader from './SiteHeader.svelte';
 
   /** Hides everything that runs a chess engine while an online game is running in this browser (Section 4.3 of DESIGN.md). */
   interface Props {
@@ -20,10 +22,11 @@
 </script>
 
 {#if runningRoom !== undefined}
-  <main class="card panel">
+  <SiteHeader />
+  <main class="sheet panel">
     <h1>{title}</h1>
     <p role="status">You are playing an online game in this browser. {text}</p>
-    <p><a href="./?room={encodeURIComponent(runningRoom)}">Back to the game</a></p>
+    <a class="button" href={roomAddress(runningRoom)}>Back to the game</a>
   </main>
 {:else}
   {@render children()}

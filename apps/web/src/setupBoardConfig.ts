@@ -35,12 +35,18 @@ export const setupBoardConfig = (draft: SetupDraft, color: Color, barredKingFile
 };
 
 /**
- * Marks the files that are closed to the king and, in the same way as Chessground marks moves, where the
- * piece `held` from the pocket can go.
+ * Marks the files that are closed to the king, until it stands on the board, and, in the same way as
+ * Chessground marks moves, where the piece `held` from the pocket can go.
  */
-export const squareHints = (color: Color, held: string | undefined, barredKingFiles: readonly number[]): Config => {
+export const squareHints = (
+  draft: SetupDraft,
+  color: Color,
+  held: string | undefined,
+  barredKingFiles: readonly number[],
+): Config => {
+  const isKingInHand = !draft.includes('K');
   const classesOf = (file: number): string => {
-    const isBarred = barredKingFiles.includes(file);
+    const isBarred = isKingInHand && barredKingFiles.includes(file);
     const isOpen = held !== undefined && !(isBarred && held === 'K');
     return [isBarred && 'king-barred', isOpen && 'move-dest'].filter(Boolean).join(' ');
   };

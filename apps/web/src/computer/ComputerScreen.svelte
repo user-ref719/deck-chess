@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { playerOf, type SeriesLength } from 'rules';
+  import { playerOf } from 'rules';
   import { onDestroy } from 'svelte';
   import { openEngineWorker } from '../analysis/browserEngine.ts';
   import { Engine } from '../analysis/engine.ts';
@@ -13,28 +13,25 @@
   import type { SetupLibrary } from '../setupLibrary.ts';
   import type { Sounds } from '../soundCues.ts';
   import { AnalysisPause } from './analysisPause.ts';
-  import ComputerForm from './ComputerForm.svelte';
   import ComputerGamePanel from './ComputerGamePanel.svelte';
   import { type ComputerMemory, MATCH_KEY } from './computerMemory.ts';
   import { ComputerOpponent } from './computerOpponent.ts';
-  import { type ComputerMatchOptions, ComputerPlay, type ComputerView, PLAYER, type SavedMatch } from './computerPlay.ts';
+  import { ComputerPlay, type ComputerView, PLAYER, type SavedMatch } from './computerPlay.ts';
   import ComputerSetupScreen from './ComputerSetupScreen.svelte';
-  import type { Level } from './levels.ts';
 
   interface Props {
     library: SetupLibrary;
     sounds: Sounds;
     liveGames: FairPlay;
     memory: ComputerMemory;
-    /** Empty if the player has never given one. */
-    playerName: string;
+    /** There is no match any more, because it was given up here or in another tab. */
+    onclose: () => void;
   }
 
-  const { library, sounds, liveGames, memory, playerName }: Props = $props();
+  const { library, sounds, liveGames, memory, onclose }: Props = $props();
 
   let play = $state.raw<ComputerPlay>();
   let view = $state.raw<ComputerView>();
-  let level = $state<Level>(1);
 
   // svelte-ignore state_referenced_locally: they stay the same as long as the page is open.
   const pause = new AnalysisPause(liveGames);
@@ -52,11 +49,10 @@
     if (!isSameScreen) showTopOfPage();
   };
 
-  const openMatch = (options: ComputerMatchOptions, saved?: SavedMatch): void => {
+  const openMatch = (saved: SavedMatch): void => {
     play?.close();
-    level = options.level;
     const opened = new ComputerPlay(
-      options,
+      saved,
       {
         opponent,
         sounds,
@@ -75,6 +71,7 @@
     play?.close();
     play = undefined;
     show(undefined);
+    onclose();
   };
 
   /** Shows what the browser remembers, also when another tab has changed it. */
@@ -82,17 +79,12 @@
     const saved = memory.match;
     if (!saved) return closeMatch();
     try {
-      openMatch(saved, saved);
+      openMatch(saved);
     } catch {
       // The rules do not allow what is stored, so it is damaged.
       memory.match = undefined;
       closeMatch();
     }
-  };
-
-  const start = (chosenLevel: Level, seriesLength: SeriesLength | null): void => {
-    openMatch({ level: chosenLevel, seriesLength, playerName: playerName || 'Player' });
-    memory.match = play?.saved;
   };
 
   const forget = (): void => {
@@ -131,7 +123,7 @@
       onready={code => play?.submitSetup(code)}
     >
       {#snippet footer()}
-        {#if isSeriesRunning}{@render leaving()}{:else}<div class="buttons">{@render newMatch()}</div>{/if}
+        {#if isSeriesRunning}{@render leaving()}{:else}{@render newMatch()}{/if}
       {/snippet}
     </ComputerSetupScreen>
   {/if}
@@ -172,6 +164,4 @@
     {leaving}
     other={newMatch}
   />
-{:else}
-  <ComputerForm firstLevel={level} onstart={start} />
 {/if}

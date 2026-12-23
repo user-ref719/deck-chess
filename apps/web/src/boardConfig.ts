@@ -47,7 +47,7 @@ export const castlingHints = (position: Position, selected: BoardKey | undefined
 /** Adds the arrow of the engine's best move, below whatever is shown already. */
 export const withBestMove = (known: Hints, position: Position, move: NormalMove): Hints => {
   const [orig, dest] = shownSquares(position, move);
-  return { ...known, drawable: { autoShapes: [{ orig, dest, brush: 'paleBlue' }, ...(known.drawable?.autoShapes ?? [])] } };
+  return { ...known, drawable: { autoShapes: [{ orig, dest, brush: 'paleGreen' }, ...(known.drawable?.autoShapes ?? [])] } };
 };
 
 /**
@@ -63,7 +63,7 @@ export const claimHints = (
   const origins = [...new Set(shown.map(([from]) => from))];
   const piece = selected ?? (origins.length === 1 ? origins[0] : undefined);
   return hints(
-    shown.filter(([from]) => from === piece).map(([orig, dest]) => ({ orig, dest, brush: 'blue' })),
+    shown.filter(([from]) => from === piece).map(([orig, dest]) => ({ orig, dest, brush: 'green' })),
     new Map(origins.map(from => [from, 'claim-origin'])),
   );
 };

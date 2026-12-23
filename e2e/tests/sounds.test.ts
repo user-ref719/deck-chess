@@ -49,11 +49,11 @@ test('the sound switch is on every screen, and nothing lies under it', async ({ 
   };
   await anna.page.goto('/');
   await expectSwitch();
-  await anna.button(/My decks/).click();
+  await anna.link('My decks').click();
   await expectSwitch();
   await anna.button('New deck').click();
   await expectSwitch();
-  const [bar, board] = [await switchOf.boundingBox(), await anna.page.locator('.half').boundingBox()];
+  const [bar, board] = [await switchOf.boundingBox(), await anna.page.locator('.rows').boundingBox()];
   expect(board?.y ?? 0).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0) - 1);
   const link = await anna.createRoom();
   await expectSwitch();
@@ -74,7 +74,7 @@ test('on one device the players hear the moves and the result, also without the 
   const players = await newPlayer('Anna and Boris');
   await listenTo(players.page);
   await players.page.goto('/');
-  await players.button(/Play on this device/).click();
+  await players.option('Same device').check();
   await players.button('Start').click();
   await players.submitClassicalSetup();
   await players.submitClassicalSetup();

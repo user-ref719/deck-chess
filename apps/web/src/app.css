@@ -1,244 +1,279 @@
-:root {
-  --page: #161512;
-  --panel: #262421;
-  --raised: #302e2c;
-  --line: #404040;
-  --text: #bababa;
-  --dim: #8c8c8c;
-  --accent: #3692e7;
-  /* Marks an earlier position while the game goes on. */
-  --earlier: #e0a35c;
-  --mistake: #e69f00;
-  --blunder: #e5484d;
-}
+/* The general rules stand in :where(), so that every component can overrule them. */
 
 * {
   box-sizing: border-box;
+}
+
+html {
+  /* Phones enlarge some texts by themselves otherwise. */
+  text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   background: var(--page);
   color: var(--text);
-  font-family: 'Noto Sans', system-ui, sans-serif;
+  font: 400 var(--size-body) / 1.5 Figtree, system-ui, sans-serif;
 }
 
-a {
-  color: var(--accent);
-}
-
-/* The column next to the board, on every screen. */
-.panel {
+#app {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--panel);
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
-.panel button {
-  padding: 0.9rem;
+:where(h1, h2, p) {
+  margin: 0;
+}
+
+:where(h1) {
+  font-size: var(--size-heading);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+:where(h2) {
+  font-size: var(--size-main);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+:where(a) {
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 3px solid var(--selected);
+  outline-offset: 3px;
+}
+
+/* Secondary buttons, and links that look like them. Their background depends on where they stand. */
+:where(button, .button) {
+  --background: var(--panel);
+  --hover: var(--raised);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch);
+  min-height: var(--button-height);
+  padding: 4px 12px;
   border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
+  border-radius: var(--radius-control);
+  background: var(--background);
+  color: var(--text);
+  font: 600 var(--size-body) / 1.2 Figtree, system-ui, sans-serif;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
-.panel button:hover:enabled {
-  background: var(--raised);
+:where(.panel) :where(button, .button) {
+  --background: var(--raised);
+  --hover: var(--raised-hover);
 }
 
-.panel button:disabled {
-  color: var(--dim);
+:where(button:hover:enabled, .button:hover) {
+  background: var(--hover);
+}
+
+:where(button:disabled) {
+  color: var(--label);
   cursor: default;
-  opacity: 0.6;
 }
 
-.panel button.active:enabled {
-  background: var(--accent);
-  color: #fff;
+/* The one main action of a screen. */
+:where(button.main) {
+  --background: var(--primary);
+  --hover: var(--primary-hover);
+
+  min-height: var(--main-button-height);
+  color: var(--on-primary);
+  font-size: var(--size-main);
+  font-weight: 700;
 }
 
-.panel input {
-  flex: 1;
+:where(button.main:disabled) {
+  --background: var(--primary-off);
+
+  color: var(--on-primary-off);
+}
+
+/* A switch that is on. */
+:where(button.on) {
+  --background: var(--selected);
+  --hover: var(--selected);
+
+  color: var(--on-selected);
+}
+
+/* A less important button that only shows its text. */
+:where(button.quiet) {
+  --background: none;
+
+  min-height: var(--touch);
+  color: var(--text-2);
+  font-size: var(--size-option);
+}
+
+:where(input:not([type='radio'], [type='checkbox']), textarea) {
+  width: 100%;
   min-width: 0;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--line);
-  border-radius: 3px;
+  height: var(--touch);
+  padding: 0 12px;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-control);
   background: var(--page);
-  color: inherit;
+  color: var(--text);
   /* Phones zoom into fields with smaller text. */
   font: inherit;
 }
 
-.panel .status {
-  padding: 0.7rem 1rem;
+:where(textarea) {
+  height: auto;
+  padding: 8px 12px;
+  resize: vertical;
 }
 
-.panel .status strong {
-  display: block;
-  font-size: 1.2rem;
+::placeholder {
+  color: var(--label);
+  opacity: 1;
 }
 
-.panel .status p {
-  margin: 0.2rem 0;
+/* Groups of a panel stand below each other. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--group-gap);
+  min-width: 0;
+  padding: var(--panel-padding);
+  border-radius: var(--radius-panel);
+  background: var(--panel);
 }
 
-.panel .buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+.panel > .section {
+  padding-top: var(--group-gap);
   border-top: 1px solid var(--line);
 }
 
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--button-gap);
+}
+
 /* A button without a neighbour. */
-.panel .buttons > button:only-child {
+.buttons > button:only-of-type {
   grid-column: 1 / -1;
 }
 
-.panel .danger:enabled {
-  color: #e88;
+/* A label or a field with what belongs to it. */
+.group {
+  display: grid;
+  gap: var(--label-gap);
+  min-width: 0;
+}
+
+.label {
+  color: var(--label);
+  font-size: var(--size-label);
+  line-height: 1.2;
+}
+
+.note {
+  color: var(--text-2);
+  font-size: var(--size-option);
+}
+
+.error {
+  color: var(--error);
+  font-size: var(--size-option);
+}
+
+.note:empty,
+.error:empty {
+  display: none;
+}
+
+/* A screen without a board. */
+.sheet {
+  width: min(100% - 2 * var(--page-margin), 520px);
+  margin: 16px auto 0;
+}
+
+/* The line above a board: the score, or the heading of a page. The corner belongs to the sound switch. */
+.title-line {
+  display: grid;
+  place-content: center;
+  min-height: var(--touch);
+  padding: 0 var(--touch);
+  background: var(--panel);
+  font-size: var(--size-main);
 }
 
 /* A board with a column next to it; on phones the column moves below the board. */
 .board-screen {
-  --board-size: min(100vh - 9rem, 100vw - 24.7rem);
+  /* The rest of the height: score line, margins, file letters and footer. Chessground needs whole pixels per square. */
+  --board-size: round(
+    down,
+    min(100vh - 148px, 100vw - var(--column) - var(--column-gap) - 2 * var(--page-margin) - 14px),
+    8px
+  );
 
   display: grid;
-  grid-template-columns: var(--board-size) 19rem;
+  grid-template-columns: var(--board-size) var(--column);
   /* Wide enough for the evaluation bar. */
-  gap: 2.2rem;
+  gap: calc(var(--column-gap) + 10px);
   justify-content: center;
-  padding: 1.5rem 1.5rem 0;
-}
-
-/* Half a board, but with the pocket below it and the opponent's earlier setups above it. */
-.board-screen.setup {
-  --board-size: min((100vh - 9rem) / 1.2, 100vw - 24rem);
+  padding: 16px var(--page-margin) 0;
 }
 
 @media (max-width: 800px) {
-  .board-screen,
-  .board-screen.setup {
+  .board-screen {
+    /* As wide as the screen, so that the squares are easy to hit. */
     --board-size: 100vw;
 
     grid-template-columns: 100%;
-    gap: 0.5rem;
+    gap: var(--button-gap);
     padding: 0;
     /* A piece may be dragged past the edge of the screen. */
     overflow-x: clip;
   }
-}
 
-/* The heading of a screen with a board: as high as the sound switch, which would otherwise lie on the board. */
-.title-line {
-  margin: 0;
-  padding: 0.35rem 2.75rem;
-  background: var(--panel);
-  font-size: 1rem;
-  line-height: 1.3;
-  text-align: center;
-}
-
-/* A screen without a board. */
-.card {
-  max-width: 30rem;
-  margin: 1.5rem auto 0;
-  padding: 1.5rem;
-}
-
-.card h1 {
-  margin: 0 0 0.5rem;
-  font-size: 1.4rem;
-}
-
-.card p {
-  margin: 0.5rem 0;
-}
-
-.card button {
-  border-radius: 3px;
-}
-
-.hint {
-  color: var(--dim);
-  font-size: 0.9rem;
-}
-
-.error {
-  color: #e88;
-}
-
-/* Squares that Chessground draws, marked by boardConfig.ts and setupBoardConfig.ts. */
-cg-board square.king-barred {
-  background-image: repeating-linear-gradient(135deg, rgb(160 30 25 / 75%) 0 5px, transparent 5px 11px);
-}
-
-cg-board square.castling-king {
-  background-color: rgb(54 146 231 / 60%);
-}
-
-cg-board square.castling-rook {
-  background-color: rgb(230 145 0 / 60%);
-}
-
-cg-board square.claim-origin {
-  background-color: rgb(54 146 231 / 50%);
-}
-
-.cg-wrap cg-auto-pieces piece {
-  opacity: 0.6;
-}
-
-/*
- * Coordinates stand next to the board, where no piece covers them. Chessground's own colours alternate
- * and are hard to read; the :nth-child(n) only makes these rules strong enough to override them.
- */
-.cg-wrap coords {
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  opacity: 1;
-}
-
-.cg-wrap coords.files coord:nth-child(n),
-.cg-wrap coords.ranks coord:nth-child(n) {
-  color: var(--text);
-  transform: none;
-}
-
-.cg-wrap coords.files {
-  top: calc(100% + 4px);
-  bottom: auto;
-  left: 0;
-  height: auto;
-}
-
-.cg-wrap coords.files coord {
-  flex-basis: 0;
-}
-
-.cg-wrap coords.ranks {
-  top: 0;
-  left: -14px;
-}
-
-.cg-wrap coords.ranks coord {
-  display: flex;
-  flex-basis: 0;
-  align-items: center;
-}
-
-/* No room next to the board on phones: the numbers move into the corners of the squares. */
-@media (max-width: 800px) {
-  .cg-wrap coords.ranks {
-    top: 2px;
-    left: 2px;
-    z-index: 3;
+  .board-screen .panel {
+    margin-inline: var(--page-margin);
   }
+}
 
-  .cg-wrap coords.ranks coord:nth-child(n) {
-    align-items: start;
-    color: #3d2b16;
+/* Whatever stands above or below a half board, so that its files are where Chessground draws them. */
+.on-files {
+  width: round(down, 100%, 8px);
+}
+
+/* The half board on which a setup is built, with everything around it. */
+.setup-screen {
+  display: grid;
+  grid-template-columns: minmax(0, var(--board-limit)) var(--column);
+  gap: var(--column-gap);
+  align-items: start;
+  justify-content: center;
+  padding: 16px var(--page-margin) 0;
+}
+
+@media (max-width: 800px) {
+  .setup-screen {
+    display: flex;
+    flex-direction: column;
+    gap: var(--group-gap);
+    align-items: stretch;
+    justify-content: flex-start;
+    /* Fills the screen below the score line. */
+    min-height: calc(100vh - var(--touch));
+    min-height: calc(100dvh - var(--touch));
+    padding: var(--page-margin) var(--page-margin) 0;
+    /* A piece may be dragged past the edge of the screen. */
+    overflow-x: clip;
   }
 }

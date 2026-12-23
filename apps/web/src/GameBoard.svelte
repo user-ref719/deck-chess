@@ -149,7 +149,8 @@
     position: absolute;
     inset: 0;
     z-index: 5;
-    box-shadow: inset 0 0 0 4px var(--earlier);
+    border: 4px solid var(--earlier);
+    border-radius: var(--radius-board);
     content: '';
     pointer-events: none;
   }
@@ -159,24 +160,20 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    left: calc(100% + 0.3rem);
+    left: calc(100% + 4px);
     display: grid;
-    width: 1.6rem;
+    width: 30px;
   }
 
   @media (max-width: 800px) {
-    /* There is no gap, so the board gives a little of its width. */
-    .evaluated {
-      margin-right: 1.9rem;
-    }
-
-    .evaluation {
-      left: calc(100% + 0.2rem);
-    }
-
     .board {
       /* Leaves room for the file letters under the board. */
-      margin-bottom: 0.9rem;
+      margin-bottom: 14px;
+    }
+
+    /* There is no gap, so the board gives a little of its width. */
+    .evaluated {
+      margin-right: 36px;
     }
   }
 </style>

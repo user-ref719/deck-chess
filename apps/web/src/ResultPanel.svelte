@@ -28,7 +28,7 @@
 </script>
 
 <section class="panel">
-  <div class="status" role="status">
+  <div role="status">
     <strong>{scoreText(outcome)}</strong>
     <p>{endText(outcome)}{verdict && `. ${verdict}`}</p>
   </div>
@@ -38,3 +38,11 @@
   <CopyPgnButtons {pgn} {games} />
   {@render footer?.()}
 </section>
+
+<style>
+  strong {
+    display: block;
+    font-size: var(--size-heading);
+    line-height: 1.2;
+  }
+</style>

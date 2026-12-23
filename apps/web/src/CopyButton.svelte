@@ -23,9 +23,9 @@
   };
 </script>
 
-<button class={{ active: isMain }} onclick={copy}>{outcome === 'copied' ? 'Copied ✓' : label}</button>
+<button class={{ main: isMain }} onclick={copy}>{outcome === 'copied' ? 'Copied ✓' : label}</button>
 {#if outcome === 'blocked'}
-  <p role="alert">The browser blocked copying. Select the text and copy it by hand:</p>
+  <p class="note" role="alert">The browser blocked copying. Select the text and copy it by hand:</p>
   <textarea readonly rows="3" aria-label={label} onfocus={event => event.currentTarget.select()}>{text}</textarea>
 {/if}
 
@@ -34,16 +34,5 @@
   p,
   textarea {
     grid-column: 1 / -1;
-  }
-
-  p {
-    margin: 0.6rem 1rem;
-    font-size: 0.85rem;
-  }
-
-  textarea {
-    margin: 0 1rem 0.8rem;
-    background: var(--page);
-    color: inherit;
   }
 </style>
