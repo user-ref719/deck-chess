@@ -122,7 +122,7 @@ The look follows Lichess: plain, dark theme by default, the board at the centre,
 - **Piece and board themes:** open-source Lichess sets (for example the cburnett pieces and the brown or blue board). Each set's licence is checked and credited on the site.
 - **Game screen:** board on the left; on the right the two clocks with the move list between them, and resign/draw buttons below. When a draw can be claimed (Section 2.4), the draw button becomes "Claim draw". On phones the clocks move above and below the board.
 - **Browsing through the moves:** Section 4.2.
-- **Home screen:** four choices, playing online with a friend, playing on the same device, "My decks" (Section 3.6) and "Analysis board" (Section 4.4). The last three work without the server.
+- **Home screen:** five choices, playing online with a friend, playing against the computer (Section 8.3), playing on the same device, "My decks" (Section 3.6) and "Analysis board" (Section 4.4). All but the first work without the server.
 - **Score line:** a narrow line above the setup and game screens shows the number of the game and the score, for example "Game 2 of 4 · Anna 1 – 0 Boris".
 - **Setup screen:** the board shows only the player's own half; the 8 pieces wait in a pocket under the board and are dragged onto the back rank. Next to it: "Random", "Classical", "Saved setups" and "Ready" buttons. From the second game on, the opponent's earlier setups stand above the board (Section 3.1); files forbidden by the king rule are hatched. Unusual choices (same-colour bishops, king not between rooks) get a small informational note, never a warning.
 - **Castling hints:** when the king is selected, the destination of every legal castling move and the square the rook will land on are highlighted, so players learn the rule by seeing it.
@@ -156,7 +156,7 @@ There are six short sounds: move, capture, win, loss, draw and notification. The
 
 ### 4.2 Browsing through the moves
 
-As on Lichess, every position of a game can be looked at again: online and on one device, during the game and after it.
+As on Lichess, every position of a game can be looked at again: online, on one device and against the computer, during the game and after it.
 
 - **Four buttons** stand directly above the move list: to the start, one move back, one move forward, to the end. The start is the position before the first move.
 - **Keyboard:** left and right arrow go one move back and forward, the up arrow goes to the start and the down arrow to the end. While something is being typed, the arrows belong to the text field.
@@ -169,7 +169,7 @@ As on Lichess, every position of a game can be looked at again: online and on on
 
 ### 4.3 Analysis of finished games
 
-When a game is over, online or on one device, a chess engine (Section 5.3) looks at every position of it, by itself and in the player's own browser.
+When a game is over, online, on one device or against the computer, a chess engine (Section 5.3) looks at every position of it, by itself and in the player's own browser.
 
 - **Order:** one position after the other. The starting positions come first, those of all games on the page, because they say how good the two setups are against each other; then the moves, those of the latest game first. How far it has come is shown. Nobody has to wait for it: the next game can start at any time, and the earlier games are finished in the background.
 - **Effort:** 2,000,000 nodes for a starting position and 300,000 for every other one, so that the result does not depend on how fast the device is.
@@ -202,7 +202,7 @@ Everything is written in TypeScript, in one repository (pnpm workspaces), except
 | --- | --- | --- |
 | `packages/rules` | TypeScript + chessops | Board, move generation, relative castling, check/mate/stalemate, FEN, SAN and PGN; score, colours and king rule of a series. No UI or network dependencies. |
 | `apps/server` | Node.js + Fastify + WebSocket, SQLite | Rooms, secret setups, move validation, clocks. Finished games are written to SQLite as PGN. |
-| `packages/engine` | Fairy-Stockfish (C++), compiled to WebAssembly with Emscripten | Evaluates positions in the browser (Section 5.3). Knows nothing about rooms or screens. |
+| `packages/engine` | Fairy-Stockfish (C++), compiled to WebAssembly with Emscripten | Evaluates positions in the browser (Section 5.3) and is the opponent of Section 8.3. Knows nothing about rooms or screens. |
 | `apps/web` | Vite + TypeScript + Svelte + Chessground | Room, setup, game and analysis screens. |
 
 Why these choices:
@@ -295,7 +295,7 @@ All messages are JSON over one WebSocket connection per player.
     `castling-rights-at-root.patch` corrects it for the case that both rooks start on the same side of the king and one of them has moved. Castling is written as "king captures own rook", as in Section 2.3. The engine only ever receives positions and moves that the rules engine has accepted.
 - **One thread:** the usual WebAssembly builds need `SharedArrayBuffer`, and with it two HTTP headers that GitHub Pages does not send. `single-thread.patch` therefore lets the engine search in the thread that calls it. Every 40 ms it lets waiting messages through (Emscripten's Asyncify), so that a search can be stopped.
 - **Building:** `packages/engine/build.sh` fetches exactly this commit and exactly one version of the Emscripten compiler, applies the patches and compiles. The compiled engine is in the repository, so that nobody needs the compiler to work on the site. A workflow on GitHub builds it again whenever something in `packages/engine` changes, and fails unless the result is the same byte for byte.
-- **In the browser:** it runs in a web worker of its own and is only downloaded when something is to be analysed for the first time (about 1 MB).
+- **In the browser:** it runs in a web worker of its own and is only downloaded when something is to be analysed or the computer is to play for the first time (about 1 MB).
 - **Licence:** the site names Fairy-Stockfish and its licence and links to the exact source, that is the patches and the build script.
 
 ## 6. Testing strategy
@@ -317,6 +317,7 @@ The rules engine is written first, and no UI work starts until its tests pass. T
 12. **Analysis tests:** scores and their texts, mistakes and blunders, the order of the work, stopping, going on, and an engine that cannot be loaded. An end-to-end test analyses a real game, also on a phone.
 13. **Fair play test:** while an online game is running, no engine is started, none keeps running and no score is on the page, neither in the tab with the game nor in another tab of the same browser. The analysis board does not open.
 14. **Analysis board tests:** setup codes, FEN, PGN and links, also unreadable ones; variations; switching the engine off.
+15. **Computer opponent tests:** the function that chooses the setup never gets the player's new setup, and the choice is the same whatever the player builds; the king rule over whole series, the frequency of files and mirror images, the preference for the side of the player's king; the shortest and the longest time for a move, also with a slow engine; taking back, claiming, reloading in every phase and damaged storage. Every level beats the one below in games with the real engine, and level 1 loses against the simulated beginner. An end-to-end test plays on a phone, reloads the page, finishes a game and checks that nothing gives a score away while it is running and that an online game closes the match.
 
 Tests run automatically on every push (GitHub Actions). No new feature is added while a test is red.
 
@@ -339,11 +340,11 @@ Eight stages, each built on the previous one. A stage is not left until its exit
 7. **Engine and analysis.** Fairy-Stockfish in the browser, analysis of finished games, analysis board (Sections 4.3, 4.4 and 5.3).
     - Exit: tests 11–14 of Section 6 pass.
 8. **Playing against the computer** (Section 8.3).
-    - Exit: to be decided together with the design.
+    - Exit: test 15 of Section 6 passes, each level scores at least 75 % against the one below in a measurement of at least 100 games, and on a phone every move of the computer comes within 2 seconds.
 
 ## 8. Future plans
 
-Larger extensions that are kept out of version 1. Order: playing against the computer first, then the clock-bidding mode, and the real site if the player base grows.
+Larger extensions beyond version 1. Order: playing against the computer first (Section 8.3, stage 8 of the roadmap), then the clock-bidding mode, and the real site if the player base grows.
 
 ### 8.1 Clock-bidding mode
 
@@ -364,7 +365,46 @@ No real money is ever involved; only in-app points and time. Details (bidding wi
 
 ### 8.3 Playing against the computer
 
-The engine of Section 5.3 as an opponent. Open: how strong it plays, how it chooses its setup, and whether a series against it is possible.
+One person plays against the engine of Section 5.3, in the own browser and without the game server. It is reached from the home screen with "Play against the computer".
+
+**The match**
+
+- **Formats:** free play and series of 4, 6 or 8 games, with the rules of Section 3. The king rule holds for both sides. There are no clocks and no time limit for building.
+- **Colours:** in a series they are drawn for the first game and then alternate. In free play the player chooses White, Black or Random before every game; the first time Random is preselected, afterwards the colour that the player did not have in the last game.
+- **Rules:** `packages/rules` alone decides which moves are legal and when a game is over. A move of the engine is checked like one of the player.
+- **Buttons during the game:** "Take back", "Claim draw", "Resign" and, in a series, "Leave the series". Browsing (Section 4.2) and sounds (Section 4.1, from the player's side) work as in an online game.
+- **Take back** leads to the position before the player's own last move, so it removes the computer's answer as well. It also works while the computer is thinking. It can be pressed as often as there are own moves. A finished game stays finished.
+- **Draws:** the player can claim one as in Section 2.4. There are no draw offers. The computer claims a draw when it may and does not think that it is better.
+- **No help during the game:** as long as a game is running, the page shows no score, no evaluation bar and no best move, and the analysis of the earlier games pauses, which also leaves the whole device to the opponent. After the game everything of Section 4.3 is there.
+- **Reloading:** the match is kept in localStorage after every move, and the page's address (`?computer`) leads back to it. It goes on where it was, also when it is opened from the home screen later. A new match with another level or format can be started whenever neither a game nor a series is running. If two tabs show the match, both follow it.
+- **Online games:** while an online game is running in this browser, the match is closed in every tab, for the reason given in Section 4.3. The page says why and leads back to the online game; afterwards the match opens again by itself.
+- **If the engine cannot be loaded**, the page says so and offers to try again; the match is not lost.
+
+**Five levels**
+
+The engine names several good moves with their scores. A level is defined by how much the engine may look at and by how carefully the computer then chooses:
+
+- **Effort:** a limit in depth or nodes, so that a level is equally strong on slow and fast devices. Only level 5 may reach the time limit first.
+- **Inaccuracy:** every score gets a random error before the best one is taken. The larger the errors, the more often a worse move is played.
+- **Carelessness:** the chance of playing any legal move without looking at all.
+
+The levels are calibrated by letting them play against each other from the setups they would choose, with `pnpm --filter web measure-levels`. Each level has to score at least 75 % against the one below. Level 1 also has to lose against a simulated beginner, who sees only what can be taken or mated in one move.
+
+**Time for a move:** the computer never answers sooner than after 0.6 to 1.2 seconds (drawn anew for every move), and it always answers within 2 seconds: the search ends after 1.5 seconds, and after 1.8 seconds the page takes the best that has been found so far. The engine is loaded while the player is still building.
+
+**How the computer chooses its setup**
+
+- **It never sees the player's new setup.** It chooses before the player starts to build, and the function that chooses gets nothing but the level, the format and the finished games. Its choice is neither on the page nor in the storage before the reveal.
+- **Levels 1 and 2** play any legal setup that the king rule allows; all of them are equally likely.
+- **Levels 3 to 5** choose from the list below, half of the time mirrored, so that every king file occurs. First every king file that is still allowed is equally likely, then every setup with the king on that file. So the weak files (c, d, e and f) are neither avoided nor saved for the end, and the order in which the files are used cannot be foreseen.
+- **Levels 4 and 5** also look at the finished games and guess on which side the player's king will stand next. In a series only the files count that the king rule leaves to the player; a, b, g and h count three times as much as the others, because players prefer them. In free play every earlier king file counts as well, because players like to repeat a setup. The more a setup aims at that side, the more likely it becomes, by up to 40 %; the more it aims at the other side, the less likely, by up to 40 %. Rooks and the queen aim at the side on which they stand, bishops along their long diagonal at the opposite one.
+
+| King file | Setups |
+| --- | --- |
+| a (mirrored: h) | `KBBNNRRQ` `KBNNRQRB` `KBBRNQRN` `KNBRNRQB` `KNNRRQBB` `KBNRBNRQ` `KBNBRQNR` `KQNNRRBB` |
+| b (mirrored: g) | `BKBRRQNN` `BKNQRNRB` `NKNRBRQB` `NKBRNQRB` `NKBRRQNB` `BKNRBNRQ` `NKNRQBRB` `NKQRRBBN` |
+| c (mirrored: f) | `NBKNQRRB` `NBKNRRQB` `NBKNRQRB` `BNKNRRQB` `NNKRRQBB` `BNKNQRRB` `BNKNRQRB` `NRKNBRQB` |
+| d (mirrored: e) | `BRBKNRQN` `BRBKNQRN` `BQBKNRRN` `BNBKRRQN` `BRBKRQNN` `BRBKQRNN` `BRBKRNQN` |
 
 ## 9. Open questions
 
