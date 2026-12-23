@@ -14,6 +14,11 @@ export interface LocalChoice {
   setups?: readonly [string, string];
 }
 
+export interface ComputerChoice {
+  level: 1 | 2 | 3 | 4 | 5;
+  seriesLength?: 4 | 6 | 8;
+}
+
 /** One person with a browser of their own. */
 export class Player {
   readonly page: Page;
@@ -75,6 +80,15 @@ export class Player {
       if (setups) await this.submitSetup(setups[index]);
       else await this.submitClassicalSetup();
     }
+  }
+
+  /** Leads to the setup of the first game. */
+  async startAgainstComputer({ level, seriesLength }: ComputerChoice): Promise<void> {
+    await this.page.goto('/');
+    await this.button(/Play against the computer/).click();
+    await this.page.getByRole('radio', { name: new RegExp(`^${level} ·`) }).check();
+    await this.chooseFormat(seriesLength);
+    await this.button('Start').click();
   }
 
   async join(inviteLink: string): Promise<void> {
